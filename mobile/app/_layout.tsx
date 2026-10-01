@@ -1,0 +1,39 @@
+import "react-native-gesture-handler";
+
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { colors } from "../constants/theme";
+import { GlucoseProvider } from "../features/glucose/GlucoseProvider";
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <GlucoseProvider>
+        <StatusBar style="dark" />
+        <Stack
+          screenOptions={{
+            contentStyle: { backgroundColor: colors.background },
+            headerShadowVisible: false,
+            headerStyle: { backgroundColor: colors.background },
+            headerTintColor: colors.text,
+            headerTitleStyle: {
+              fontWeight: "700"
+            }
+          }}
+        >
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="glucose/add"
+            options={{
+              title: "Add glucose",
+              presentation: "card"
+            }}
+          />
+        </Stack>
+      </GlucoseProvider>
+    </SafeAreaProvider>
+  );
+}

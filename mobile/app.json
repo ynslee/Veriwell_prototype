@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "VeriWell",
+    "slug": "veriwell-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "veriwell",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
+
