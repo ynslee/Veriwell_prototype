@@ -78,6 +78,13 @@ export default function TabsLayout() {
           title: "Care"
         }}
       />
+      <Tabs.Screen
+        name="medications"
+        options={{
+          href: null,
+          title: "Medications"
+        }}
+      />
     </Tabs>
   );
 }

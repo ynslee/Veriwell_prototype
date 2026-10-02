@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 
@@ -11,12 +11,16 @@ import type { GlucoseMeasurement } from "../../types/glucose";
 import { formatDayLabel, formatTime } from "../../utils/date";
 import { glucoseContextLabels } from "../../utils/glucose";
 
-const chartWidth = 176;
-const chartHeight = 84;
-const chartPadding = 10;
+const chartWidth = 156;
+const chartHeight = 104;
+const chartPadding = 12;
+const glucoseTargetLow = 70;
+const glucoseTargetHigh = 180;
+const dashboardMenuItems = ["Glucose", "Meal", "Medication", "Fasting", "Activity"];
 
 export default function TodayScreen() {
   const { latestMeasurement, measurements } = useGlucose();
+  const [isDashboardMenuOpen, setIsDashboardMenuOpen] = useState(false);
 
   const todayMeasurements = useMemo(
     () =>
@@ -28,10 +32,61 @@ export default function TodayScreen() {
 
   const recentLog = todayMeasurements.length > 0 ? todayMeasurements : measurements;
 
+  const selectDashboardMenuItem = (item: string) => {
+    setIsDashboardMenuOpen(false);
+
+    if (item === "Medication") {
+      router.push("/medications");
+    }
+  };
+
   return (
     <ScreenContainer>
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerCopy}>
+          <View style={styles.dashboardMenuWrap}>
+            <Pressable
+              accessibilityLabel="Open health area menu"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isDashboardMenuOpen }}
+              onPress={() => setIsDashboardMenuOpen((isOpen) => !isOpen)}
+              style={({ pressed }) => [
+                styles.dashboardMenuButton,
+                pressed && styles.cardPressed
+              ]}
+            >
+              <View style={styles.menuIcon}>
+                <View style={styles.menuIconLine} />
+                <View style={styles.menuIconLine} />
+                <View style={styles.menuIconLine} />
+              </View>
+              <Text style={styles.dashboardMenuButtonText}>Health areas</Text>
+              <Text style={styles.dashboardMenuChevron}>
+                {isDashboardMenuOpen ? "^" : "v"}
+              </Text>
+            </Pressable>
+
+            {isDashboardMenuOpen ? (
+              <View style={styles.dashboardMenu}>
+                {dashboardMenuItems.map((item) => (
+                  <Pressable
+                    accessibilityRole="menuitem"
+                    key={item}
+                    onPress={() => selectDashboardMenuItem(item)}
+                    style={({ pressed }) => [
+                      styles.dashboardMenuItem,
+                      pressed && styles.cardPressed
+                    ]}
+                  >
+                    <Text style={styles.dashboardMenuItemText}>{item}</Text>
+                    {item === "Medication" ? (
+                      <Text style={styles.dashboardMenuItemArrow}>{">"}</Text>
+                    ) : null}
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </View>
           <Text style={styles.greeting}>Good morning, Alex</Text>
           <Text style={styles.subtitle}>Here is your summary for today.</Text>
         </View>
@@ -70,11 +125,11 @@ export default function TodayScreen() {
                 <View style={styles.contextRow}>
                   <View style={styles.contextDot} />
                   <Text style={styles.contextText}>
-                    {glucoseContextLabels[latestMeasurement.context]}
+                    In Range
                   </Text>
                 </View>
 
-                <Text style={styles.detailText}>Latest measurement</Text>
+                <Text style={styles.detailText}>Target: 80 - 130 mg/dL</Text>
               </View>
 
               <Pressable
@@ -83,10 +138,10 @@ export default function TodayScreen() {
                 onPress={() => router.push("/history")}
                 style={styles.chartArea}
               >
-                <Sparkline measurements={measurements} />
                 <View style={styles.arrowCircle}>
                   <Text style={styles.arrowText}>{">"}</Text>
                 </View>
+                <Sparkline measurements={measurements} />
               </Pressable>
             </View>
           </>
@@ -108,31 +163,32 @@ export default function TodayScreen() {
       <View style={styles.metricGrid}>
         <MetricTile
           accentColor={colors.accent}
-          caption="Glucose log"
-          label="Entries"
+          caption="Goal: >70%"
+          label="Time in Range"
           progress={0.78}
-          value={String(todayMeasurements.length)}
+          value="78%"
         />
         <MetricTile
           accentColor={colors.primary}
-          caption="Coming later"
+          caption="Goal: 8,000"
           label="Steps"
           progress={0.68}
-          value="0"
+          value="6,842"
         />
         <MetricTile
           accentColor={colors.purple}
-          caption="Not set up"
-          label="Medication"
+          caption="On Board"
+          label="Active Insulin"
           progress={0.52}
-          value="Later"
+          unit="U"
+          value="1.2"
         />
       </View>
 
       <Pressable
-        accessibilityLabel="Add glucose measurement"
+        accessibilityLabel="View lunch reminder"
         accessibilityRole="button"
-        onPress={() => router.push("/glucose/add")}
+        onPress={() => router.push("/coach")}
         style={({ pressed }) => [
           styles.nextCard,
           pressed && styles.cardPressed
@@ -144,26 +200,26 @@ export default function TodayScreen() {
         </View>
         <View style={styles.nextCopy}>
           <Text style={styles.nextTitle}>Next up</Text>
-          <Text style={styles.nextText}>Add a glucose measurement</Text>
+          <Text style={styles.nextText}>Lunch reminder</Text>
         </View>
-        <Text style={styles.nextTiming}>Ready</Text>
+        <Text style={styles.nextTiming}>in 45 min</Text>
         <Text style={styles.rowArrow}>{">"}</Text>
       </Pressable>
 
       <View style={styles.summaryCard}>
         <View style={styles.summaryTextBlock}>
-          <Text style={styles.summaryTitle}>Today summary</Text>
+          <Text style={styles.summaryTitle}>AI Insight</Text>
           <Text style={styles.summaryText}>
-            Latest glucose is above. Other areas will appear as entries are
-            added.
+            Your glucose tends to rise after high-carb lunches. A 10-15 min walk
+            after eating may help.
           </Text>
           <Pressable
-            accessibilityLabel="Open review"
+            accessibilityLabel="Open coach"
             accessibilityRole="button"
-            onPress={() => router.push("/history")}
+            onPress={() => router.push("/coach")}
             style={styles.summaryButton}
           >
-            <Text style={styles.summaryButtonText}>View in Review</Text>
+            <Text style={styles.summaryButtonText}>View in Coach</Text>
             <Text style={styles.summaryButtonArrow}>{">"}</Text>
           </Pressable>
         </View>
@@ -186,12 +242,9 @@ export default function TodayScreen() {
       </View>
 
       <View style={styles.logCard}>
-        {recentLog.slice(0, 3).map((measurement, index) => (
-          <LogRow
-            key={measurement.id}
-            measurement={measurement}
-            showDivider={index < Math.min(recentLog.length, 3) - 1}
-          />
+        <MealLogRow />
+        {recentLog.slice(0, 2).map((measurement) => (
+          <LogRow key={measurement.id} measurement={measurement} />
         ))}
       </View>
     </ScreenContainer>
@@ -212,9 +265,6 @@ function Sparkline({ measurements }: { measurements: GlucoseMeasurement[] }) {
     .reverse()
     .map((measurement) => measurement.value);
   const displayValues = values.length > 1 ? values : [values[0] ?? 0, values[0] ?? 0];
-  const min = Math.min(...displayValues);
-  const max = Math.max(...displayValues);
-  const range = Math.max(max - min, 1);
   const points = displayValues.map((value, index) => {
     const x =
       displayValues.length === 1
@@ -222,15 +272,21 @@ function Sparkline({ measurements }: { measurements: GlucoseMeasurement[] }) {
         : (index / (displayValues.length - 1)) * chartWidth;
     const y =
       chartPadding +
-      (1 - (value - min) / range) * (chartHeight - chartPadding * 2);
+      (1 - (value - glucoseTargetLow) / (glucoseTargetHigh - glucoseTargetLow)) *
+        (chartHeight - chartPadding * 2);
 
-    return { x, y };
+    return { x, y: Math.min(chartHeight - chartPadding, Math.max(chartPadding, y)) };
   });
 
   return (
     <View style={styles.sparkline}>
+      <View style={styles.chartGridLineFirst} />
+      <View style={styles.chartGridLineSecond} />
+      <View style={styles.chartGridLineThird} />
       <View style={[styles.guideLine, styles.guideLineTop]} />
       <View style={[styles.guideLine, styles.guideLineBottom]} />
+      <Text style={[styles.rangeLabel, styles.rangeLabelHigh]}>180</Text>
+      <Text style={[styles.rangeLabel, styles.rangeLabelLow]}>70</Text>
 
       {points.slice(0, -1).map((point, index) => {
         const nextPoint = points[index + 1];
@@ -270,6 +326,7 @@ function Sparkline({ measurements }: { measurements: GlucoseMeasurement[] }) {
       <View style={styles.chartLabels}>
         <Text style={styles.chartLabel}>12 AM</Text>
         <Text style={styles.chartLabel}>6 AM</Text>
+        <Text style={styles.chartLabel}>12 PM</Text>
         <Text style={styles.chartLabel}>Now</Text>
       </View>
     </View>
@@ -281,18 +338,23 @@ function MetricTile({
   caption,
   label,
   progress,
+  unit,
   value
 }: {
   accentColor: string;
   caption: string;
   label: string;
   progress: number;
+  unit?: string;
   value: string;
 }) {
   return (
     <View style={styles.metricTile}>
       <Text style={styles.metricLabel}>{label}</Text>
-      <Text style={styles.metricValue}>{value}</Text>
+      <View style={styles.metricValueRow}>
+        <Text style={styles.metricValue}>{value}</Text>
+        {unit ? <Text style={styles.metricUnit}>{unit}</Text> : null}
+      </View>
       <Text style={styles.metricCaption}>{caption}</Text>
       <View style={styles.progressTrack}>
         <View
@@ -310,11 +372,9 @@ function MetricTile({
 }
 
 function LogRow({
-  measurement,
-  showDivider
+  measurement
 }: {
   measurement: GlucoseMeasurement;
-  showDivider: boolean;
 }) {
   return (
     <Pressable
@@ -323,7 +383,7 @@ function LogRow({
       )} ${measurement.unit}`}
       accessibilityRole="button"
       onPress={() => router.push("/history")}
-      style={[styles.logRow, showDivider && styles.logDivider]}
+      style={styles.logRow}
     >
       <View style={styles.logIcon}>
         <View style={styles.logDrop} />
@@ -341,12 +401,38 @@ function LogRow({
   );
 }
 
+function MealLogRow() {
+  return (
+    <Pressable
+      accessibilityLabel="Breakfast, 7:15 AM, 45 grams carbs"
+      accessibilityRole="button"
+      onPress={() => router.push("/history")}
+      style={styles.logRow}
+    >
+      <View style={styles.mealThumb}>
+        <View style={styles.plate}>
+          <View style={styles.leafOne} />
+          <View style={styles.leafTwo} />
+          <View style={styles.tomatoOne} />
+          <View style={styles.tomatoTwo} />
+          <View style={styles.grain} />
+        </View>
+      </View>
+      <View style={styles.logDetails}>
+        <Text style={styles.logName}>Breakfast</Text>
+        <Text style={styles.logMeta}>7:15 AM - 45g carbs</Text>
+      </View>
+      <Text style={styles.rowArrow}>{">"}</Text>
+    </Pressable>
+  );
+}
+
 const cardShadow = {
   elevation: 3,
   shadowColor: colors.shadow,
   shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.08,
-  shadowRadius: 18
+  shadowOpacity: 0.07,
+  shadowRadius: 16
 };
 
 const styles = StyleSheet.create({
@@ -354,19 +440,95 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: spacing.lg
+    marginBottom: spacing.lg,
+    paddingTop: spacing.xs,
+    zIndex: 10
+  },
+  headerCopy: {
+    flex: 1,
+    paddingRight: spacing.md
+  },
+  dashboardMenuWrap: {
+    alignSelf: "flex-start",
+    marginBottom: spacing.md,
+    position: "relative",
+    zIndex: 20
+  },
+  dashboardMenuButton: {
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    gap: spacing.sm,
+    minHeight: 36,
+    paddingHorizontal: spacing.md
+  },
+  menuIcon: {
+    gap: 3,
+    justifyContent: "center",
+    width: 16
+  },
+  menuIconLine: {
+    backgroundColor: colors.primary,
+    borderRadius: 1,
+    height: 2,
+    width: 16
+  },
+  dashboardMenuButtonText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "800"
+  },
+  dashboardMenuChevron: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: "900"
+  },
+  dashboardMenu: {
+    ...cardShadow,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    left: 0,
+    minWidth: 196,
+    overflow: "hidden",
+    position: "absolute",
+    top: 44,
+    zIndex: 30
+  },
+  dashboardMenuItem: {
+    alignItems: "center",
+    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 44,
+    paddingHorizontal: spacing.lg
+  },
+  dashboardMenuItemText: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "800"
+  },
+  dashboardMenuItemArrow: {
+    color: colors.disabled,
+    fontSize: 18,
+    fontWeight: "800"
   },
   greeting: {
     color: colors.text,
     fontSize: 27,
-    fontWeight: "800",
+    fontWeight: "900",
     letterSpacing: 0,
     marginBottom: spacing.sm
   },
   subtitle: {
     color: colors.textMuted,
     fontSize: 16,
-    fontWeight: "600"
+    fontWeight: "700"
   },
   notificationButton: {
     alignItems: "center",
@@ -401,7 +563,7 @@ const styles = StyleSheet.create({
     width: 4
   },
   notificationDot: {
-    backgroundColor: "#F04438",
+    backgroundColor: colors.danger,
     borderColor: colors.background,
     borderRadius: 7,
     borderWidth: 2,
@@ -417,14 +579,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: spacing.md,
-    padding: spacing.md
+    marginBottom: spacing.lg,
+    padding: spacing.lg
   },
   glucoseTopRow: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: spacing.md
+    marginBottom: spacing.lg
   },
   cardTitle: {
     color: colors.text,
@@ -439,23 +601,24 @@ const styles = StyleSheet.create({
   glucoseContent: {
     alignItems: "center",
     flexDirection: "row",
-    gap: spacing.lg,
+    flexWrap: "wrap",
+    gap: spacing.sm,
     justifyContent: "space-between"
   },
   glucoseValueBlock: {
     flex: 1,
-    minWidth: 110
+    minWidth: 96
   },
   valueRow: {
     alignItems: "baseline",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.sm,
-    marginBottom: spacing.md
+    marginBottom: spacing.lg
   },
   glucoseValue: {
     color: colors.text,
-    fontSize: 42,
+    fontSize: 44,
     fontWeight: "900",
     letterSpacing: 0,
     lineHeight: 48
@@ -485,11 +648,11 @@ const styles = StyleSheet.create({
   detailText: {
     color: colors.textMuted,
     fontSize: 13,
-    fontWeight: "600"
+    fontWeight: "700"
   },
   chartArea: {
-    minHeight: 116,
-    minWidth: 188,
+    minHeight: 128,
+    minWidth: 166,
     position: "relative"
   },
   arrowCircle: {
@@ -498,10 +661,11 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     height: 36,
     justifyContent: "center",
-    left: -28,
+    left: -42,
     position: "absolute",
-    top: 34,
-    width: 36
+    top: 30,
+    width: 36,
+    zIndex: 2
   },
   arrowText: {
     color: colors.textMuted,
@@ -510,12 +674,40 @@ const styles = StyleSheet.create({
     lineHeight: 24
   },
   sparkline: {
-    height: 116,
+    height: 128,
+    marginLeft: spacing.xs,
     position: "relative",
-    width: chartWidth
+    width: chartWidth + 18
+  },
+  chartGridLineFirst: {
+    backgroundColor: colors.border,
+    height: chartHeight,
+    left: 39,
+    opacity: 0.5,
+    position: "absolute",
+    top: 12,
+    width: 1
+  },
+  chartGridLineSecond: {
+    backgroundColor: colors.border,
+    height: chartHeight,
+    left: 78,
+    opacity: 0.5,
+    position: "absolute",
+    top: 12,
+    width: 1
+  },
+  chartGridLineThird: {
+    backgroundColor: colors.border,
+    height: chartHeight,
+    left: 117,
+    opacity: 0.5,
+    position: "absolute",
+    top: 12,
+    width: 1
   },
   guideLine: {
-    borderColor: "#B7F0CF",
+    borderColor: colors.accent,
     borderStyle: "dashed",
     borderTopWidth: 1,
     left: 0,
@@ -523,10 +715,24 @@ const styles = StyleSheet.create({
     width: chartWidth
   },
   guideLineTop: {
-    top: 25
+    top: chartPadding
   },
   guideLineBottom: {
-    top: 78
+    top: chartHeight - chartPadding
+  },
+  rangeLabel: {
+    fontSize: 11,
+    fontWeight: "800",
+    position: "absolute",
+    right: 0
+  },
+  rangeLabelHigh: {
+    color: colors.danger,
+    top: 4
+  },
+  rangeLabelLow: {
+    color: colors.accent,
+    top: chartHeight - 20
   },
   sparkSegment: {
     backgroundColor: colors.accent,
@@ -568,7 +774,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
     flex: 1,
-    minHeight: 96,
+    minHeight: 112,
     padding: spacing.md
   },
   metricLabel: {
@@ -577,18 +783,28 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     marginBottom: spacing.sm
   },
+  metricValueRow: {
+    alignItems: "baseline",
+    flexDirection: "row",
+    gap: spacing.xs,
+    minHeight: 32
+  },
   metricValue: {
     color: colors.text,
-    fontSize: 26,
+    fontSize: 27,
     fontWeight: "900",
-    letterSpacing: 0,
-    marginBottom: spacing.xs
+    letterSpacing: 0
+  },
+  metricUnit: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "900"
   },
   metricCaption: {
     color: colors.textMuted,
     fontSize: 12,
     fontWeight: "700",
-    marginBottom: spacing.md
+    marginBottom: spacing.lg
   },
   progressTrack: {
     backgroundColor: colors.surfaceMuted,
@@ -610,7 +826,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: spacing.md,
     marginBottom: spacing.md,
-    minHeight: 66,
+    minHeight: 70,
     padding: spacing.md
   },
   cardPressed: {
@@ -671,14 +887,14 @@ const styles = StyleSheet.create({
   summaryCard: {
     ...cardShadow,
     alignItems: "center",
-    backgroundColor: "#F7F5FF",
-    borderColor: "#DDD6FE",
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.border,
     borderRadius: radii.md,
     borderWidth: 1,
     flexDirection: "row",
     gap: spacing.md,
-    marginBottom: spacing.md,
-    padding: spacing.md
+    marginBottom: spacing.xl,
+    padding: spacing.lg
   },
   summaryTextBlock: {
     flex: 1
@@ -691,15 +907,15 @@ const styles = StyleSheet.create({
   },
   summaryText: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: "600",
-    lineHeight: 21,
+    fontSize: 16,
+    fontWeight: "700",
+    lineHeight: 24,
     marginBottom: spacing.md
   },
   summaryButton: {
     alignItems: "center",
     alignSelf: "flex-start",
-    borderColor: "#A5B4FC",
+    borderColor: colors.border,
     borderRadius: radii.pill,
     borderWidth: 1,
     flexDirection: "row",
@@ -719,7 +935,7 @@ const styles = StyleSheet.create({
   },
   summaryOrb: {
     alignItems: "center",
-    backgroundColor: "#EDE9FE",
+    backgroundColor: colors.surface,
     borderRadius: 30,
     height: 60,
     justifyContent: "center",
@@ -734,7 +950,7 @@ const styles = StyleSheet.create({
     width: 36
   },
   summarySparkOne: {
-    backgroundColor: "#FACC15",
+    backgroundColor: colors.orange,
     borderRadius: 3,
     height: 6,
     position: "absolute",
@@ -743,7 +959,7 @@ const styles = StyleSheet.create({
     width: 6
   },
   summarySparkTwo: {
-    backgroundColor: "#FACC15",
+    backgroundColor: colors.orange,
     borderRadius: 2,
     bottom: 14,
     height: 4,
@@ -778,26 +994,24 @@ const styles = StyleSheet.create({
   },
   logRow: {
     alignItems: "center",
+    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: spacing.md,
     minHeight: 82,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md
   },
-  logDivider: {
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth
-  },
   logIcon: {
     alignItems: "center",
-    backgroundColor: "#EFF6FF",
+    backgroundColor: colors.surfaceMuted,
     borderRadius: radii.md,
     height: 52,
     justifyContent: "center",
     width: 52
   },
   logDrop: {
-    backgroundColor: "#F97066",
+    backgroundColor: colors.danger,
     borderBottomLeftRadius: 10,
     borderBottomRightRadius: 10,
     borderTopLeftRadius: 10,
@@ -818,5 +1032,72 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 14,
     fontWeight: "600"
+  },
+  mealThumb: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.md,
+    height: 52,
+    justifyContent: "center",
+    overflow: "hidden",
+    width: 52
+  },
+  plate: {
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 18,
+    borderWidth: 2,
+    height: 36,
+    justifyContent: "center",
+    position: "relative",
+    width: 36
+  },
+  leafOne: {
+    backgroundColor: colors.accent,
+    borderRadius: 7,
+    height: 14,
+    left: 8,
+    position: "absolute",
+    top: 9,
+    transform: [{ rotate: "-30deg" }],
+    width: 8
+  },
+  leafTwo: {
+    backgroundColor: colors.accent,
+    borderRadius: 7,
+    height: 13,
+    position: "absolute",
+    right: 9,
+    top: 10,
+    transform: [{ rotate: "28deg" }],
+    width: 8
+  },
+  tomatoOne: {
+    backgroundColor: colors.danger,
+    borderRadius: 4,
+    bottom: 9,
+    height: 8,
+    left: 12,
+    position: "absolute",
+    width: 8
+  },
+  tomatoTwo: {
+    backgroundColor: colors.orange,
+    borderRadius: 4,
+    height: 7,
+    position: "absolute",
+    right: 10,
+    top: 8,
+    width: 7
+  },
+  grain: {
+    backgroundColor: colors.orange,
+    borderRadius: 6,
+    bottom: 8,
+    height: 7,
+    position: "absolute",
+    right: 13,
+    width: 12
   }
 });

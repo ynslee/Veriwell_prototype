@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { router } from "expo-router";
 
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
@@ -18,6 +19,7 @@ interface DetailRowProps {
   accentColor: string;
   icon: string;
   label: string;
+  onPress?: () => void;
   status: string;
   subtitle: string;
 }
@@ -26,7 +28,6 @@ export default function CareScreen() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [glucoseRemindersEnabled, setGlucoseRemindersEnabled] = useState(true);
   const [mealTrackingEnabled, setMealTrackingEnabled] = useState(false);
-  const [medicationTrackingEnabled, setMedicationTrackingEnabled] = useState(false);
   const [activityTrackingEnabled, setActivityTrackingEnabled] = useState(false);
 
   return (
@@ -84,14 +85,13 @@ export default function CareScreen() {
           status={mealTrackingEnabled ? "On" : "Later"}
           subtitle="Meal, snack, and food logging preferences"
         />
-        <ToggleRow
+        <DetailRow
           accentColor={colors.purple}
-          enabled={medicationTrackingEnabled}
           icon="Rx"
           label="Medications"
-          onToggle={setMedicationTrackingEnabled}
-          status={medicationTrackingEnabled ? "On" : "Later"}
-          subtitle="Medication schedule and dose tracking preferences"
+          onPress={() => router.push("/medications")}
+          status="Open"
+          subtitle="Medication schedule, dose reminders, and logging"
         />
         <ToggleRow
           accentColor="#2E90FA"
@@ -173,6 +173,7 @@ function DetailRow({
   accentColor,
   icon,
   label,
+  onPress,
   status,
   subtitle
 }: DetailRowProps) {
@@ -180,6 +181,7 @@ function DetailRow({
     <Pressable
       accessibilityLabel={`${label}, ${status}`}
       accessibilityRole="button"
+      onPress={onPress}
       style={({ pressed }) => [styles.settingRow, pressed && styles.pressedRow]}
     >
       <View style={[styles.settingIcon, { backgroundColor: `${accentColor}18` }]}>
@@ -372,4 +374,3 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   }
 });
-

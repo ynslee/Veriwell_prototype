@@ -17,24 +17,52 @@ const yesterdayAt = (hour: number, minute: number): string => {
 
 export const mockGlucoseMeasurements: GlucoseMeasurement[] = [
   {
-    id: "mock-today-0815",
-    value: 6.4,
-    unit: "mmol/L",
-    context: "fasting",
-    measuredAt: todayAt(8, 15)
+    id: "mock-today-0930",
+    value: 112,
+    unit: "mg/dL",
+    context: "before_meal",
+    measuredAt: todayAt(9, 30)
   },
   {
-    id: "mock-yesterday-1330",
-    value: 7.2,
-    unit: "mmol/L",
-    context: "after_meal",
-    measuredAt: yesterdayAt(13, 30)
+    id: "mock-today-0730",
+    value: 126,
+    unit: "mg/dL",
+    context: "fasting",
+    measuredAt: todayAt(7, 30)
+  },
+  {
+    id: "mock-today-0600",
+    value: 129,
+    unit: "mg/dL",
+    context: "fasting",
+    measuredAt: todayAt(6, 0)
+  },
+  {
+    id: "mock-today-0330",
+    value: 118,
+    unit: "mg/dL",
+    context: "other",
+    measuredAt: todayAt(3, 30)
+  },
+  {
+    id: "mock-today-0100",
+    value: 111,
+    unit: "mg/dL",
+    context: "other",
+    measuredAt: todayAt(1, 0)
   },
   {
     id: "mock-yesterday-1815",
-    value: 5.8,
-    unit: "mmol/L",
+    value: 103,
+    unit: "mg/dL",
     context: "before_meal",
     measuredAt: yesterdayAt(18, 15)
+  },
+  {
+    id: "mock-yesterday-1330",
+    value: 138,
+    unit: "mg/dL",
+    context: "after_meal",
+    measuredAt: yesterdayAt(13, 30)
   }
 ];

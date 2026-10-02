@@ -32,6 +32,9 @@ export default function RootLayout() {
               presentation: "card"
             }}
           />
+          <Stack.Screen name="medications/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="medications/[id]/edit" options={{ headerShown: false }} />
+          <Stack.Screen name="medications/log/[id]" options={{ headerShown: false }} />
         </Stack>
       </GlucoseProvider>
     </SafeAreaProvider>
