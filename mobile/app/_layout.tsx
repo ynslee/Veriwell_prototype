@@ -32,6 +32,14 @@ export default function RootLayout() {
               presentation: "card"
             }}
           />
+          <Stack.Screen name="medications/add" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="medications/search"
+            options={{ headerShown: false, presentation: "modal" }}
+          />
+          <Stack.Screen name="medications/schedule" options={{ headerShown: false }} />
+          <Stack.Screen name="medications/summary" options={{ headerShown: false }} />
+          <Stack.Screen name="medications/reminders" options={{ headerShown: false }} />
           <Stack.Screen name="medications/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="medications/[id]/edit" options={{ headerShown: false }} />
           <Stack.Screen name="medications/log/[id]" options={{ headerShown: false }} />

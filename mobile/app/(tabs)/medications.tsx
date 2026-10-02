@@ -119,7 +119,7 @@ export default function MedicationsScreen() {
       <PrimaryButton
         accessibilityLabel="Add medication"
         label="+ Add Medication"
-        onPress={() => logMedication(nextReminder?.medicationId ?? medications[0].id)}
+        onPress={() => router.push("/medications/add")}
         style={styles.addButton}
         variant="secondary"
       />

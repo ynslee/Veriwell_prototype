@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
@@ -42,8 +42,8 @@ export default function EditMedicationScreen() {
 
   const typeLabel = medication.type === "pill" ? "Tablet" : "Insulin";
 
-  const saveMedication = () => {
-    Alert.alert("Medication updated", "This mock medication has been updated for the prototype.");
+  const goToSchedule = () => {
+    router.push(`/medications/schedule?mode=edit&id=${medication.id}`);
   };
 
   return (
@@ -118,7 +118,7 @@ export default function EditMedicationScreen() {
       />
 
       <View style={styles.actionRow}>
-        <PrimaryButton label="Next" onPress={saveMedication} style={styles.actionButton} />
+        <PrimaryButton label="Next" onPress={goToSchedule} style={styles.actionButton} />
         <PrimaryButton
           label="Cancel"
           onPress={() => router.back()}

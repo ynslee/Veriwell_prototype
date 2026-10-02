@@ -65,6 +65,36 @@ export function CalendarGlyph({ color = colors.textMuted }: { color?: string }) 
   );
 }
 
+export function SearchGlyph({ color = colors.textMuted }: { color?: string }) {
+  return (
+    <View style={styles.searchGlyph}>
+      <View style={[styles.searchCircle, { borderColor: color }]} />
+      <View style={[styles.searchHandle, { backgroundColor: color }]} />
+    </View>
+  );
+}
+
+export function EditGlyph({ color = colors.primary }: { color?: string }) {
+  return (
+    <View style={styles.editGlyph}>
+      <View style={[styles.editBody, { backgroundColor: color }]} />
+      <View style={[styles.editTip, { borderTopColor: color }]} />
+    </View>
+  );
+}
+
+export function TrashGlyph({ color = colors.danger }: { color?: string }) {
+  return (
+    <View style={styles.trashGlyph}>
+      <View style={[styles.trashLid, { backgroundColor: color }]} />
+      <View style={[styles.trashCan, { borderColor: color }]}>
+        <View style={[styles.trashLine, { backgroundColor: color }]} />
+        <View style={[styles.trashLine, { backgroundColor: color }]} />
+      </View>
+    </View>
+  );
+}
+
 export function CheckGlyph({ color = colors.surface }: { color?: string }) {
   return (
     <View style={styles.checkGlyph}>
@@ -213,6 +243,88 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 0,
     top: 5
+  },
+  searchGlyph: {
+    height: 22,
+    position: "relative",
+    width: 22
+  },
+  searchCircle: {
+    borderRadius: 7,
+    borderWidth: 2,
+    height: 14,
+    left: 2,
+    position: "absolute",
+    top: 2,
+    width: 14
+  },
+  searchHandle: {
+    borderRadius: 1,
+    height: 2,
+    position: "absolute",
+    right: 2,
+    top: 15,
+    transform: [{ rotate: "45deg" }],
+    width: 8
+  },
+  editGlyph: {
+    height: 22,
+    position: "relative",
+    width: 22
+  },
+  editBody: {
+    borderRadius: 2,
+    height: 5,
+    left: 5,
+    position: "absolute",
+    top: 10,
+    transform: [{ rotate: "-45deg" }],
+    width: 14
+  },
+  editTip: {
+    borderLeftColor: "transparent",
+    borderLeftWidth: 4,
+    borderRightColor: "transparent",
+    borderRightWidth: 4,
+    borderTopWidth: 6,
+    height: 0,
+    left: 2,
+    position: "absolute",
+    top: 14,
+    transform: [{ rotate: "-45deg" }],
+    width: 0
+  },
+  trashGlyph: {
+    alignItems: "center",
+    height: 22,
+    justifyContent: "center",
+    position: "relative",
+    width: 22
+  },
+  trashLid: {
+    borderRadius: 1,
+    height: 3,
+    position: "absolute",
+    top: 3,
+    width: 14
+  },
+  trashCan: {
+    alignItems: "center",
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+    borderWidth: 2,
+    flexDirection: "row",
+    gap: 3,
+    height: 14,
+    justifyContent: "center",
+    position: "absolute",
+    top: 6,
+    width: 13
+  },
+  trashLine: {
+    borderRadius: 1,
+    height: 8,
+    width: 2
   },
   checkGlyph: {
     height: 18,
