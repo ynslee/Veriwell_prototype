@@ -11,23 +11,16 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarIconStyle: {
-          marginTop: 8
-        },
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: "800",
-          marginBottom: 8
         },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           height: 82,
           paddingHorizontal: 10,
-          shadowColor: colors.shadow,
-          shadowOffset: { width: 0, height: -8 },
-          shadowOpacity: 0.08,
-          shadowRadius: 18
+          boxShadow: "0px -8px 18px rgba(16, 24, 40, 0.08)"
         }
       }}
     >
@@ -35,11 +28,7 @@ export default function TabsLayout() {
         name="today"
         options={{
           tabBarIcon: ({ focused }) => (
-           <TabIcon
-             color={focused ? colors.primary : colors.textMuted}
-             focused={focused}
-             name="home"
-           />
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="home" />
           ),
           title: "Home"
         }}
@@ -48,45 +37,28 @@ export default function TabsLayout() {
         name="history"
         options={{
           tabBarIcon: ({ focused }) => (
-           <TabIcon
-             color={focused ? colors.primary : colors.textMuted}
-             focused={focused}
-             name="review"
-           />
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="review" />
           ),
           title: "Review"
         }}
       />
       <Tabs.Screen
         name="add"
-        listeners={{
-          tabPress: (event) => {
-            event.preventDefault();
-            router.push("/glucose/add");
-          },
-        }}
+        listeners={{ tabPress: (event) => { event.preventDefault(); router.push("/glucose/add"); } }}
         options={{
           tabBarAccessibilityLabel: "Add",
           tabBarIcon: ({ focused }) => (
-            <TabIcon
-              color={focused ? colors.primary : colors.textMuted}
-              focused={focused}
-              name="add"
-            />
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="add" />
           ),
           tabBarLabel: "",
-          title: "Add",
+          title: "Add"
         }}
       />
       <Tabs.Screen
         name="coach"
         options={{
           tabBarIcon: ({ focused }) => (
-           <TabIcon
-             color={focused ? colors.primary : colors.textMuted}
-             focused={focused}
-             name="coach"
-           />
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="coach" />
           ),
           tabBarItemStyle: { opacity: 0.48 },
           title: "Coach"
@@ -96,11 +68,7 @@ export default function TabsLayout() {
         name="settings"
         options={{
           tabBarIcon: ({ focused }) => (
-           <TabIcon
-             color={focused ? colors.primary : colors.textMuted}
-             focused={focused}
-             name="care"
-           />
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="care" />
           ),
           title: "Care"
         }}

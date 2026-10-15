@@ -16,6 +16,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.anonymous.veriwellmobile"
     },
+    "android": {
+      "package": "com.anonymous.veriwellmobile"
+    },
     "web": {
       "bundler": "metro"
     }

@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-
-import { colors, spacing } from "../constants/theme";
+import { Text, View } from "react-native";
 
 interface EmptyStateProps {
   title: string;
@@ -10,23 +8,9 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, action }: EmptyStateProps) {
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>{title}</Text>
-      {action ? <View style={styles.action}>{action}</View> : null}
+    <View className="gap-md">
+      <Text className="text-[16px] leading-[23px] text-text-muted">{title}</Text>
+      {action ? <View className="self-start">{action}</View> : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.md
-  },
-  text: {
-    color: colors.textMuted,
-    fontSize: 16,
-    lineHeight: 23
-  },
-  action: {
-    alignSelf: "flex-start"
-  }
-});

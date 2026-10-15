@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
 import {
-  StyleSheet,
   Text,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle
 } from "react-native";
-
-import { colors, radii, spacing } from "../constants/theme";
 
 interface SectionCardProps {
   title: string;
@@ -19,26 +16,9 @@ interface SectionCardProps {
 
 export function SectionCard({ children, style, title, titleStyle }: SectionCardProps) {
   return (
-    <View style={[styles.card, style]}>
-      <Text style={[styles.title, titleStyle]}>{title}</Text>
+    <View className="mb-lg rounded-md border border-border bg-surface p-lg" style={style}>
+      <Text className="mb-md text-[17px] font-bold text-text" style={titleStyle}>{title}</Text>
       {children}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: spacing.lg,
-    padding: spacing.lg
-  },
-  title: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: "700",
-    marginBottom: spacing.md
-  }
-});

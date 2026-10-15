@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ColorValue } from "react-native";
 import {
   HouseIcon,
   ChartBarIcon,
@@ -11,7 +11,7 @@ import CareTeam from "../assets/icons/care-team.svg";
 type TabIconName = "home" | "review" | "add" | "coach" | "care";
 
 interface TabIconProps {
-  color: string;
+  color: ColorValue;
   focused: boolean;
   name: TabIconName;
 }
@@ -45,7 +45,7 @@ export function TabIcon({ color, focused, name }: TabIconProps) {
     <View style={[styles.iconShell, focused && styles.focusedShell]}>
       <SelectedIcon
         size={22}
-        color={iconColor}
+        color={String(iconColor)}
       />
     </View>
   );

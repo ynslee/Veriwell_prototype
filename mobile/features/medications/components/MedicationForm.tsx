@@ -8,7 +8,7 @@ import {
   type TextInputProps
 } from "react-native";
 
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 
 import { BackGlyph, CheckGlyph } from "./MedicationGlyphs";
 
@@ -19,16 +19,17 @@ interface MedicationScreenHeaderProps {
 
 export function MedicationScreenHeader({ onBack, title }: MedicationScreenHeaderProps) {
   return (
-    <View style={styles.screenHeader}>
+    <View className="mb-xl flex-row items-center gap-sm">
       <Pressable
         accessibilityLabel="Go back"
         accessibilityRole="button"
         onPress={onBack}
-        style={({ pressed }) => [styles.backButton, pressed && styles.controlPressed]}
+        className="h-[44px] w-[44px] items-center justify-center rounded-pill"
+        style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
       >
         <BackGlyph />
       </Pressable>
-      <Text style={styles.screenTitle}>{title}</Text>
+      <Text className="flex-1 text-[26px] font-black text-text">{title}</Text>
     </View>
   );
 }
@@ -41,17 +42,18 @@ interface FormFieldProps extends TextInputProps {
 
 export function FormField({ helper, label, multiline, style, trailing, ...props }: FormFieldProps) {
   return (
-    <View style={styles.fieldWrap}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      {helper ? <Text style={styles.fieldHelper}>{helper}</Text> : null}
-      <View style={[styles.inputWrap, multiline && styles.multilineWrap]}>
+    <View className="mb-lg gap-sm">
+      <Text className="text-[15px] font-extrabold text-text">{label}</Text>
+      {helper ? <Text className="-mt-xs text-[12px] font-semibold leading-[17px] text-text-muted">{helper}</Text> : null}
+      <View className={`min-h-[48px] flex-row items-center rounded-md border border-border bg-surface-muted px-md ${multiline ? "items-start min-h-[96px] pt-sm" : ""}`} style={{ borderWidth: StyleSheet.hairlineWidth }}>
         <TextInput
+          className={`min-h-[46px] flex-1 p-0 text-[15px] font-bold text-text ${multiline ? "min-h-[84px]" : ""}`}
           multiline={multiline}
           placeholderTextColor={colors.disabled}
-          style={[styles.input, multiline && styles.multilineInput, style]}
+          style={[multiline && { textAlignVertical: "top" }, style]}
           {...props}
         />
-        {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+        {trailing ? <View className="ml-sm">{trailing}</View> : null}
       </View>
     </View>
   );
@@ -64,9 +66,9 @@ interface DetailRowProps {
 
 export function DetailRow({ label, value }: DetailRowProps) {
   return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value}</Text>
+    <View className="flex-row justify-between gap-lg border-t border-border py-md" style={{ borderTopWidth: StyleSheet.hairlineWidth }}>
+      <Text className="flex-1 text-[14px] font-bold text-text-muted">{label}</Text>
+      <Text className="flex-1 text-right text-[14px] font-extrabold text-text">{value}</Text>
     </View>
   );
 }
@@ -79,7 +81,7 @@ interface StatusSegmentsProps {
 
 export function StatusSegments({ onChange, options, value }: StatusSegmentsProps) {
   return (
-    <View style={styles.segments}>
+    <View className="mb-lg flex-row gap-xs rounded-md bg-surface-muted p-xs">
       {options.map((option) => {
         const isSelected = value === option;
         return (
@@ -88,13 +90,10 @@ export function StatusSegments({ onChange, options, value }: StatusSegmentsProps
             accessibilityRole="button"
             key={option}
             onPress={() => onChange(option)}
-            style={({ pressed }) => [
-              styles.segment,
-              isSelected && styles.selectedSegment,
-              pressed && styles.controlPressed
-            ]}
+            className={`min-h-[42px] flex-1 items-center justify-center rounded-sm px-sm ${isSelected ? "bg-primary" : ""}`}
+            style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
           >
-            <Text style={[styles.segmentText, isSelected && styles.selectedSegmentText]}>
+            <Text className={`text-[14px] font-extrabold ${isSelected ? "text-surface" : "text-text-muted"}`}>
               {option}
             </Text>
           </Pressable>
@@ -117,163 +116,16 @@ export function ToggleRow({ enabled, label, onPress }: ToggleRowProps) {
       accessibilityRole="checkbox"
       accessibilityState={{ checked: enabled }}
       onPress={onPress}
-      style={({ pressed }) => [styles.toggleRow, pressed && styles.controlPressed]}
+      className="mb-xl min-h-[58px] flex-row items-center gap-md rounded-md border border-border bg-surface-muted px-lg"
+      style={({ pressed }) => [
+        { borderWidth: StyleSheet.hairlineWidth },
+        pressed && { opacity: 0.72 }
+      ]}
     >
-      <View style={[styles.checkbox, enabled && styles.checkedBox]}>
+      <View className={`h-[22px] w-[22px] items-center justify-center rounded-sm border-2 ${enabled ? "border-primary bg-primary" : "border-text-muted bg-surface"}`}>
         {enabled ? <CheckGlyph /> : null}
       </View>
-      <Text style={styles.toggleLabel}>{label}</Text>
+      <Text className="flex-1 text-[14px] font-extrabold text-text">{label}</Text>
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  screenHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginBottom: spacing.xl
-  },
-  backButton: {
-    alignItems: "center",
-    borderRadius: radii.pill,
-    height: 44,
-    justifyContent: "center",
-    width: 44
-  },
-  controlPressed: {
-    opacity: 0.72
-  },
-  screenTitle: {
-    color: colors.text,
-    flex: 1,
-    fontSize: 26,
-    fontWeight: "900"
-  },
-  fieldWrap: {
-    gap: spacing.sm,
-    marginBottom: spacing.lg
-  },
-  fieldLabel: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "800"
-  },
-  fieldHelper: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17,
-    marginTop: -spacing.xs
-  },
-  inputWrap: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    minHeight: 48,
-    paddingHorizontal: spacing.md
-  },
-  multilineWrap: {
-    alignItems: "flex-start",
-    minHeight: 96,
-    paddingTop: spacing.sm
-  },
-  input: {
-    color: colors.text,
-    flex: 1,
-    fontSize: 15,
-    fontWeight: "700",
-    minHeight: 46,
-    padding: 0
-  },
-  multilineInput: {
-    minHeight: 84,
-    textAlignVertical: "top"
-  },
-  trailing: {
-    marginLeft: spacing.sm
-  },
-  detailRow: {
-    borderTopColor: colors.border,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.lg,
-    justifyContent: "space-between",
-    paddingVertical: spacing.md
-  },
-  detailLabel: {
-    color: colors.textMuted,
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "700"
-  },
-  detailValue: {
-    color: colors.text,
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "800",
-    textAlign: "right"
-  },
-  segments: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.md,
-    flexDirection: "row",
-    gap: spacing.xs,
-    marginBottom: spacing.lg,
-    padding: spacing.xs
-  },
-  segment: {
-    alignItems: "center",
-    borderRadius: radii.sm,
-    flex: 1,
-    minHeight: 42,
-    justifyContent: "center",
-    paddingHorizontal: spacing.sm
-  },
-  selectedSegment: {
-    backgroundColor: colors.primary
-  },
-  segmentText: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  selectedSegmentText: {
-    color: colors.surface
-  },
-  toggleRow: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.xl,
-    minHeight: 58,
-    paddingHorizontal: spacing.lg
-  },
-  checkbox: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.textMuted,
-    borderRadius: radii.sm,
-    borderWidth: 2,
-    height: 22,
-    justifyContent: "center",
-    width: 22
-  },
-  checkedBox: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary
-  },
-  toggleLabel: {
-    color: colors.text,
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "800"
-  }
-});

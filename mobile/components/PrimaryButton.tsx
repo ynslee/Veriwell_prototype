@@ -1,16 +1,16 @@
-import type { ReactNode } from "react";
 import {
   Pressable,
-  StyleSheet,
   Text,
   type PressableProps,
   type StyleProp,
   type ViewStyle
 } from "react-native";
+import type { ReactNode } from "react";
 
-import { colors, radii, spacing } from "../constants/theme";
+import { colors } from "../constants/theme";
 
 interface PrimaryButtonProps extends PressableProps {
+  className?: string;
   label: string;
   leadingIcon?: ReactNode;
   variant?: "primary" | "secondary";
@@ -22,6 +22,7 @@ export function PrimaryButton({
   leadingIcon,
   variant = "primary",
   disabled,
+  className,
   style,
   ...pressableProps
 }: PrimaryButtonProps) {
@@ -29,59 +30,19 @@ export function PrimaryButton({
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
+      className={`min-h-[52px] items-center justify-center rounded-md px-xl py-md ${variant === "secondary" ? "bg-surface-muted" : "bg-primary"} ${disabled ? "bg-border" : ""} ${className ?? ""}`}
       style={({ pressed }) => [
-        styles.button,
-        variant === "secondary" && styles.secondaryButton,
-        pressed && !disabled && styles.pressed,
-        disabled && styles.disabled,
+        pressed && !disabled && { backgroundColor: colors.primaryPressed },
         style
       ]}
       {...pressableProps}
     >
       {leadingIcon}
       <Text
-        style={[
-          styles.label,
-          variant === "secondary" && styles.secondaryLabel,
-          disabled && styles.disabledLabel
-        ]}
+        className={`text-[17px] font-bold ${variant === "secondary" ? "text-primary" : "text-surface"} ${disabled ? "text-disabled" : ""}`}
       >
         {label}
       </Text>
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    backgroundColor: colors.primary,
-    borderRadius: radii.md,
-    minHeight: 52,
-    justifyContent: "center",
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md
-  },
-  secondaryButton: {
-    backgroundColor: colors.surfaceMuted
-  },
-  pressed: {
-    backgroundColor: colors.primaryPressed
-  },
-  disabled: {
-    backgroundColor: colors.border
-  },
-  label: {
-    color: colors.surface,
-    fontSize: 17,
-    fontWeight: "700"
-  },
-  secondaryLabel: {
-    color: colors.primary
-  },
-  disabledLabel: {
-    color: colors.disabled
-  }
-});
