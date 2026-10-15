@@ -9,7 +9,7 @@ import { colors, spacing } from "../../constants/theme";
 import {
   defaultScheduleDoses,
   getMedicationById
-} from "../../features/medications/mockMedications";
+} from "../../features/medications/api/mockMedications";
 import {
   MedicationScreenHeader,
   ToggleRow

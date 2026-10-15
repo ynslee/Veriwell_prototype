@@ -6,7 +6,7 @@ import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { SectionCard } from "../../components/SectionCard";
 import { colors, spacing } from "../../constants/theme";
-import { medicationSearchItems } from "../../features/medications/mockMedications";
+import { medicationSearchItems } from "../../features/medications/api/mockMedications";
 import {
   FormField,
   MedicationScreenHeader

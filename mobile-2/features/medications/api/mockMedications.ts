@@ -1,6 +1,6 @@
-import { colors } from "../../constants/theme";
+import { colors } from "../../../constants/theme";
 
-import type { Medication, MedicationScheduleDose, MedicationSearchItem, TodayMedicationDose } from "./types";
+import type { Medication, MedicationScheduleDose, MedicationSearchItem, TodayMedicationDose } from "../types";
 
 export const defaultScheduleDoses: MedicationScheduleDose[] = [
   {

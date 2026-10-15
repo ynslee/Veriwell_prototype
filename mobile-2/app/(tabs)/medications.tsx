@@ -7,7 +7,7 @@ import { ScreenContainer } from "../../components/ScreenContainer";
 import { SectionCard } from "../../components/SectionCard";
 import { colors, radii, spacing } from "../../constants/theme";
 import { useMedication } from "../../features/medications/MedicationProvider";
-import { getMedicationById, medications } from "../../features/medications/mockMedications";
+import { getMedicationById, medications } from "../../features/medications/api/mockMedications";
 import {
   ClockGlyph,
   SyringeGlyph

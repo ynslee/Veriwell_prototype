@@ -1,4 +1,4 @@
-import type { GlucoseRecommendation, GlucoseSettings, GlucoseTarget } from "../../types/glucose";
+import type { GlucoseRecommendation, GlucoseSettings, GlucoseTarget } from "../../../types/glucose";
 
 export const glucoseSettingsKey = "veriwell.glucose.settings.v1";
 const legacyUnitKey = "veriwell.glucose.preferredUnit.v1";

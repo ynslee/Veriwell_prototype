@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
-import { todayMedicationDoses } from "./mockMedications";
+import { todayMedicationDoses } from "./api/mockMedications";
 import type { TodayMedicationDose } from "./types";
 
 interface MedicationContextValue {

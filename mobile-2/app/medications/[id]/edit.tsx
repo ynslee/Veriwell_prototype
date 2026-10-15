@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { colors, spacing } from "../../../constants/theme";
-import { getMedicationById } from "../../../features/medications/mockMedications";
+import { getMedicationById } from "../../../features/medications/api/mockMedications";
 import { CalendarGlyph } from "../../../features/medications/components/MedicationGlyphs";
 import {
   FormField,

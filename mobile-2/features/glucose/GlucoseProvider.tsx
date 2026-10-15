@@ -5,7 +5,7 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, View } from "react-native";
 
-import { mockGlucoseMeasurements } from "../../fixtures/mockGlucose";
+import { mockGlucoseMeasurements } from "./api/mockGlucose";
 import type {
   GlucoseMeasurement, GlucoseRecommendation, GlucoseSettings, GlucoseTarget, GlucoseUnit
 } from "../../types/glucose";
@@ -14,7 +14,7 @@ import {
   createGlucoseSettingsRepository, createInitialGlucoseSettings,
   demoGlucoseRecommendation, isValidGlucoseTarget,
   type GlucoseSettingsBackend, type SettingsSyncStatus
-} from "./settingsRepository";
+} from "./api/settingsRepository";
 
 type NewGlucoseMeasurement = Omit<GlucoseMeasurement, "id">;
 
