@@ -86,6 +86,16 @@ reject imports from forbidden layers, cross-feature imports, and React or
 navigation imports from services and APIs. Run `npm run lint` when adding or
 moving code; do not bypass the rule by reaching through another layer.
 
+### Styling
+
+The app uses NativeWind 4 with Tailwind CSS 3 for component styling. The
+NativeWind theme mirrors the existing values in `constants/theme.ts` through
+`tailwind.config.cjs`; keep those color, spacing, and radius tokens aligned
+when changing the visual system. Prefer `className` utilities for static
+styles. Inline `style` values remain appropriate for runtime geometry,
+progress widths, chart positions, and other values that cannot be known at
+build time.
+
 ### Adding a feature or screen
 
 1. Keep the Expo Router file in `app/` and make it a thin route wrapper.

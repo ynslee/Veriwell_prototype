@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
-import { colors, spacing } from "../../../constants/theme";
 import { useMedicationCatalog, useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
 import {
   FormField,
@@ -98,20 +97,20 @@ export function SearchMedicationScreen() {
             onChangeText={setEditingName}
             value={editingName}
           />
-          <View style={styles.editActions}>
-            <PrimaryButton label="Save" onPress={saveEditing} style={styles.editButton} />
+          <View className="flex-row gap-md">
+            <PrimaryButton label="Save" onPress={saveEditing} className="flex-1" />
             <PrimaryButton
               label="Cancel"
               onPress={() => setEditingId(undefined)}
-              style={styles.editButton}
+              className="flex-1"
               variant="secondary"
             />
           </View>
         </SectionCard>
       ) : null}
 
-      <Text style={styles.sectionTitle}>Your medication</Text>
-      <View style={styles.listShell}>
+      <Text className="mb-md mt-xl text-[17px] font-black text-text">Your medication</Text>
+      <View className="overflow-hidden border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>
         {manualItems.map((item) => (
           <MedicationSearchRow
             item={item}
@@ -122,12 +121,12 @@ export function SearchMedicationScreen() {
           />
         ))}
         {manualItems.length === 0 ? (
-          <Text style={styles.emptyText}>No manually added medication matches.</Text>
+          <Text className="p-lg text-[14px] font-semibold leading-[20px] text-text-muted">No manually added medication matches.</Text>
         ) : null}
       </View>
 
-      <Text style={styles.sectionTitle}>Listed medication</Text>
-      <View style={styles.listShell}>
+      <Text className="mb-md mt-xl text-[17px] font-black text-text">Listed medication</Text>
+      <View className="overflow-hidden border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>
         {listedItems.map((item) => (
           <MedicationSearchRow
             item={item}
@@ -136,7 +135,7 @@ export function SearchMedicationScreen() {
           />
         ))}
         {listedItems.length === 0 ? (
-          <Text style={styles.emptyText}>No listed medication matches.</Text>
+          <Text className="p-lg text-[14px] font-semibold leading-[20px] text-text-muted">No listed medication matches.</Text>
         ) : null}
       </View>
 
@@ -144,44 +143,10 @@ export function SearchMedicationScreen() {
         <PrimaryButton
           label={`Add "${query.trim()}" manually`}
           onPress={() => chooseMedication(query.trim())}
-          style={styles.manualButton}
+          className="mt-xl"
           variant="secondary"
         />
       ) : null}
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: "900",
-    marginBottom: spacing.md,
-    marginTop: spacing.xl
-  },
-  listShell: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 0,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden"
-  },
-  emptyText: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20,
-    padding: spacing.lg
-  },
-  editActions: {
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  editButton: {
-    flex: 1
-  },
-  manualButton: {
-    marginTop: spacing.xl
-  }
-});

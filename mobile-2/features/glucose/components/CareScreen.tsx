@@ -7,7 +7,7 @@ import { GlucoseUnitSelector } from "./GlucoseUnitSelector";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import { ScreenContainer } from "../../../components/ScreenContainer";
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 
 export function CareScreen() {
   const { preferredUnit, setPreferredUnit, preferenceError, target, targetSource, syncStatus, retrySettingsSync } = useGlucose();
@@ -20,23 +20,23 @@ export function CareScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.header}>
-        <Text style={styles.eyebrow}>CARE PLAN</Text>
-        <Text style={styles.title}>Settings</Text>
-        <Text style={styles.subtitle}>
+      <View className="mb-xl">
+        <Text className="mb-sm text-[13px] font-black text-primary">CARE PLAN</Text>
+        <Text className="mb-sm text-[30px] font-black text-text">Settings</Text>
+        <Text className="text-base font-semibold leading-[23px] text-text-muted">
           Choose what VeriWell should help you track in this prototype.
         </Text>
       </View>
 
-      <View style={[styles.summaryCard, styles.placeholderSummary]}>
-        <View style={styles.summaryIcon}>
-          <View style={styles.heartLeft} />
-          <View style={styles.heartRight} />
-          <View style={styles.heartPoint} />
+      <View className="mb-xl flex-row items-center gap-lg rounded-md border border-placeholder-border bg-placeholder-surface p-lg opacity-[0.72]" style={[cardShadow, { borderWidth: StyleSheet.hairlineWidth }]}>
+        <View className="relative h-[60px] w-[60px] items-center justify-center rounded-full bg-[#ECFDF3]">
+          <View className="absolute left-[19px] top-[19px] h-[18px] w-[14px] rounded-[9px] bg-[#2FC3B4] rotate-[-38deg]" />
+          <View className="absolute right-[19px] top-[19px] h-[18px] w-[14px] rounded-[9px] bg-[#2FC3B4] rotate-[38deg]" />
+          <View className="absolute left-[23px] top-[27px] h-[15px] w-[15px] bg-[#2FC3B4] rotate-[45deg]" />
         </View>
-        <View style={styles.summaryCopy}>
-          <Text style={styles.summaryTitle}>Care plan setup</Text>
-          <Text style={styles.summaryText}>
+        <View className="flex-1 gap-sm">
+          <Text className="text-[18px] font-black text-text">Care plan setup</Text>
+          <Text className="text-[15px] font-semibold leading-[22px] text-text-muted">
             Glucose is active. Other areas are ready as settings placeholders.
           </Text>
         </View>
@@ -66,11 +66,11 @@ export function CareScreen() {
       </CareSettingsSection>
 
       <CareSettingsSection title="Glucose units">
-        <View style={{ padding: spacing.lg, gap: spacing.md }}>
-          <Text style={styles.settingSubtitle}>Preferred unit for entry, Home, History, and charts.</Text>
+        <View className="gap-md p-lg">
+          <Text className="text-[14px] font-semibold leading-[20px] text-text-muted">Preferred unit for entry, Home, History, and charts.</Text>
           <GlucoseUnitSelector value={preferredUnit} onChange={setPreferredUnit} />
-          <Text style={styles.settingSubtitle}>Target: {formatGlucoseTarget(preferredUnit, target)}.</Text>
-          {preferenceError ? <Text accessibilityLiveRegion="polite" style={styles.settingSubtitle}>{preferenceError}</Text> : null}
+          <Text className="text-[14px] font-semibold leading-[20px] text-text-muted">Target: {formatGlucoseTarget(preferredUnit, target)}.</Text>
+          {preferenceError ? <Text accessibilityLiveRegion="polite" className="text-[14px] font-semibold leading-[20px] text-text-muted">{preferenceError}</Text> : null}
         </View>
       </CareSettingsSection>
 
@@ -83,8 +83,8 @@ export function CareScreen() {
           subtitle={`${formatGlucoseTarget(preferredUnit, target)} · ${targetSource === "user" ? "Set by you" : "Suggested range"}`}
           onPress={() => router.push("/glucose/target")}
         />
-        <View style={{ padding: spacing.lg, gap: spacing.sm }}>
-          <Text accessibilityLiveRegion="polite" style={styles.settingSubtitle}>
+        <View className="gap-sm p-lg">
+          <Text accessibilityLiveRegion="polite" className="text-[14px] font-semibold leading-[20px] text-text-muted">
             {syncStatus === "local-only" ? "Saved on this device. Backend not connected." :
               syncStatus === "pending" ? "Saving glucose settings…" :
               syncStatus === "synced" ? "Saved and synced." :
@@ -92,7 +92,7 @@ export function CareScreen() {
           </Text>
           {syncStatus === "sync-error" ? (
             <Pressable accessibilityRole="button" onPress={() => { void retrySettingsSync().catch(() => undefined); }}>
-              <Text style={styles.settingLabel}>Retry sync</Text>
+              <Text className="text-base font-black text-text">Retry sync</Text>
             </Pressable>
           ) : null}
         </View>
@@ -151,111 +151,3 @@ const cardShadow = {
   shadowOpacity: 0.08,
   shadowRadius: 18
 };
-
-const styles = StyleSheet.create({
-  header: {
-    marginBottom: spacing.xl
-  },
-  eyebrow: {
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: "900",
-    letterSpacing: 0,
-    marginBottom: spacing.sm
-  },
-  title: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: "900",
-    letterSpacing: 0,
-    marginBottom: spacing.sm
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 16,
-    fontWeight: "600",
-    lineHeight: 23
-  },
-  summaryCard: {
-    ...cardShadow,
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.lg,
-    marginBottom: spacing.xl,
-    padding: spacing.lg
-  },
-  placeholderSummary: {
-    backgroundColor: colors.placeholderSurface,
-    borderColor: colors.placeholderBorder,
-    opacity: 0.72
-  },
-  summaryIcon: {
-    alignItems: "center",
-    backgroundColor: "#ECFDF3",
-    borderRadius: 30,
-    height: 60,
-    justifyContent: "center",
-    position: "relative",
-    width: 60
-  },
-  heartLeft: {
-    backgroundColor: "#2FC3B4",
-    borderRadius: 9,
-    height: 18,
-    left: 19,
-    position: "absolute",
-    top: 19,
-    transform: [{ rotate: "-38deg" }],
-    width: 14
-  },
-  heartRight: {
-    backgroundColor: "#2FC3B4",
-    borderRadius: 9,
-    height: 18,
-    position: "absolute",
-    right: 19,
-    top: 19,
-    transform: [{ rotate: "38deg" }],
-    width: 14
-  },
-  heartPoint: {
-    backgroundColor: "#2FC3B4",
-    height: 15,
-    left: 23,
-    position: "absolute",
-    top: 27,
-    transform: [{ rotate: "45deg" }],
-    width: 15
-  },
-  summaryCopy: {
-    flex: 1,
-    gap: spacing.sm
-  },
-  summaryTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "900"
-  },
-  summaryText: {
-    color: colors.textMuted,
-    fontSize: 15,
-    fontWeight: "600",
-    lineHeight: 22
-  },
-  settingLabel: {
-    color: colors.text,
-    flexShrink: 1,
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  settingSubtitle: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20
-  }
-});

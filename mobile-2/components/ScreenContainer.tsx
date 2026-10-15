@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-import { colors, spacing } from "../constants/theme";
 
 interface ScreenContainerProps {
   children: ReactNode;
@@ -15,16 +13,16 @@ export function ScreenContainer({
 }: ScreenContainerProps) {
   if (!scroll) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.content}>{children}</View>
+      <SafeAreaView className="flex-1 bg-background">
+        <View className="flex-1 px-xl pt-lg">{children}</View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerClassName="grow px-xl pb-[118px] pt-lg"
         keyboardShouldPersistTaps="handled"
       >
         {children}
@@ -32,21 +30,3 @@ export function ScreenContainer({
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    paddingBottom: 118
-  }
-});

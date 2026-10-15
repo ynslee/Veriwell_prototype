@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 import { useMedicationCatalog, useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
 import {
   CalendarGlyph,
@@ -52,17 +52,17 @@ export function MedicationSummaryScreen() {
       <MedicationScreenHeader onBack={() => router.back()} title="Summary" />
 
       <SectionCard title={name}>
-        <View style={styles.summaryHeader}>
-          <View style={[styles.medicationIconShell, { borderColor: accentColor }]}>
+        <View className="mb-lg flex-row items-center gap-lg border-b border-border pb-lg" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
+          <View className="h-[54px] w-[54px] items-center justify-center rounded-md border bg-surface-muted" style={{ borderColor: accentColor, borderWidth: StyleSheet.hairlineWidth }}>
             <MedicationIcon color={accentColor} type={type} />
           </View>
-          <View style={styles.summaryTitleWrap}>
-            <Text style={styles.medicationName}>{name}</Text>
-            <Text style={styles.medicationType}>{type === "pill" ? "Tablet" : "Insulin"}</Text>
+          <View className="flex-1">
+            <Text className="mb-xs text-[19px] font-black text-text">{name}</Text>
+            <Text className="text-[13px] font-bold text-text-muted">{type === "pill" ? "Tablet" : "Insulin"}</Text>
           </View>
         </View>
 
-        <View style={styles.metricRow}>
+        <View className="mb-xl flex-row gap-md">
           <SummaryMetric label="Dosage" value={dosage} />
           <SummaryMetric label="Frequency" value={frequency} />
         </View>
@@ -72,87 +72,23 @@ export function MedicationSummaryScreen() {
         <SummaryInfoRow icon={<PillGlyph color={colors.primary} />} label="Tag" value={tags} />
         <SummaryInfoRow icon={<CalendarGlyph />} label="Instructions" value={instructions} />
 
-        <View style={styles.remindersBand}>
-          <Text style={styles.remindersLabel}>Reminders</Text>
+        <View className="mt-xl min-h-[58px] flex-row items-center justify-between rounded-md bg-surface-muted px-lg">
+          <Text className="text-[15px] font-black text-text">Reminders</Text>
           <StatusBadge label="Enabled" />
         </View>
       </SectionCard>
 
-      <View style={styles.actionRow}>
-        <PrimaryButton
+      <View className="flex-row gap-md">
+        <View className="flex-1"><PrimaryButton
           label="Save & Continue"
           onPress={goToReminders}
-          style={styles.actionButton}
-        />
-        <PrimaryButton
+        /></View>
+        <View className="flex-1"><PrimaryButton
           label="Cancel"
           onPress={() => router.back()}
-          style={styles.actionButton}
           variant="secondary"
-        />
+        /></View>
       </View>
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  summaryHeader: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.lg,
-    marginBottom: spacing.lg,
-    paddingBottom: spacing.lg
-  },
-  medicationIconShell: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    height: 54,
-    justifyContent: "center",
-    width: 54
-  },
-  summaryTitleWrap: {
-    flex: 1
-  },
-  medicationName: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: "900",
-    marginBottom: spacing.xs
-  },
-  medicationType: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: "700"
-  },
-  metricRow: {
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.xl
-  },
-  remindersBand: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.md,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: spacing.xl,
-    minHeight: 58,
-    paddingHorizontal: spacing.lg
-  },
-  remindersLabel: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "900"
-  },
-  actionRow: {
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  actionButton: {
-    flex: 1
-  }
-});

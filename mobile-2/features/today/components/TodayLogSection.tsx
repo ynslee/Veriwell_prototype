@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 import { useGlucose } from "../../glucose/hooks/GlucoseProvider";
 import { useGlucoseView } from "../../glucose/hooks/useGlucoseView";
 import type { GlucoseMeasurement } from "../../glucose/types";
@@ -13,18 +13,18 @@ interface TodayLogSectionProps {
 export function TodayLogSection({ measurements, onOpenHistory }: TodayLogSectionProps) {
   return (
     <>
-      <View style={styles.logHeader}>
-        <Text style={styles.logTitle}>Today log</Text>
+      <View className="mb-md flex-row items-center justify-between px-sm">
+        <Text className="text-[18px] font-black text-text">Today log</Text>
         <Pressable
           accessibilityLabel="See all glucose history"
           accessibilityRole="button"
           onPress={onOpenHistory}
         >
-          <Text style={styles.seeAll}>See all</Text>
+          <Text className="text-[16px] font-black text-primary">See all</Text>
         </Pressable>
       </View>
 
-      <View style={styles.logCard}>
+      <View className="overflow-hidden rounded-md border border-border bg-surface" style={cardShadow}>
         <MealLogRow onOpenHistory={onOpenHistory} />
         {measurements.slice(0, 2).map((measurement) => (
           <LogRow
@@ -54,20 +54,20 @@ function LogRow({
       )} ${preferredUnit}`}
       accessibilityRole="button"
       onPress={onOpenHistory}
-      style={styles.logRow}
+      className="min-h-[82px] flex-row items-center gap-md border-b border-border px-lg py-md"
     >
-      <View style={styles.logIcon}>
-        <View style={styles.logDrop} />
+      <View className="h-[52px] w-[52px] items-center justify-center rounded-md bg-surface-muted">
+        <View className="h-[20px] w-[20px] rotate-45 rounded-bl-[10px] rounded-br-[10px] rounded-tl-[10px] bg-danger" />
       </View>
-      <View style={styles.logDetails}>
-        <Text style={styles.logName}>
+      <View className="flex-1 gap-xs">
+        <Text className="text-[16px] font-black text-text">
           {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
         </Text>
-        <Text style={styles.logMeta}>
+        <Text className="text-[14px] font-semibold text-text-muted">
           {formatTime(measurement.measuredAt)} - {glucoseContextLabels[measurement.context]}
         </Text>
       </View>
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <Text className="text-[24px] font-bold text-disabled">{">"}</Text>
     </Pressable>
   );
 }
@@ -78,22 +78,22 @@ function MealLogRow({ onOpenHistory }: { onOpenHistory: () => void }) {
       accessibilityLabel="Breakfast, 7:15 AM, 45 grams carbs"
       accessibilityRole="button"
       onPress={onOpenHistory}
-      style={[styles.logRow, styles.mockedSurface]}
+      className="min-h-[82px] flex-row items-center gap-md border-b border-mock-border bg-mock-surface px-lg py-md opacity-[0.72]"
     >
-      <View style={styles.mealThumb}>
-        <View style={styles.plate}>
-          <View style={styles.leafOne} />
-          <View style={styles.leafTwo} />
-          <View style={styles.tomatoOne} />
-          <View style={styles.tomatoTwo} />
-          <View style={styles.grain} />
+      <View className="h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-md bg-surface-muted">
+        <View className="relative h-[36px] w-[36px] items-center justify-center rounded-[18px] border-2 border-border bg-surface">
+          <View className="absolute left-[8px] top-[9px] h-[14px] w-[8px] rotate-[-30deg] rounded-[7px] bg-accent" />
+          <View className="absolute right-[9px] top-[10px] h-[13px] w-[8px] rotate-[28deg] rounded-[7px] bg-accent" />
+          <View className="absolute bottom-[9px] left-[12px] h-[8px] w-[8px] rounded-[4px] bg-danger" />
+          <View className="absolute right-[10px] top-[8px] h-[7px] w-[7px] rounded-[4px] bg-orange" />
+          <View className="absolute bottom-[8px] right-[13px] h-[7px] w-[12px] rounded-[6px] bg-orange" />
         </View>
       </View>
-      <View style={styles.logDetails}>
-        <Text style={styles.logName}>Breakfast</Text>
-        <Text style={styles.logMeta}>7:15 AM - 45g carbs</Text>
+      <View className="flex-1 gap-xs">
+        <Text className="text-[16px] font-black text-text">Breakfast</Text>
+        <Text className="text-[14px] font-semibold text-text-muted">7:15 AM - 45g carbs</Text>
       </View>
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <Text className="text-[24px] font-bold text-disabled">{">"}</Text>
     </Pressable>
   );
 }
@@ -105,149 +105,3 @@ const cardShadow = {
   shadowOpacity: 0.07,
   shadowRadius: 16
 };
-
-const styles = StyleSheet.create({
-  mockedSurface: {
-    backgroundColor: colors.mockSurface,
-    borderColor: colors.mockBorder,
-    opacity: 0.72
-  },
-  rowArrow: {
-    color: colors.disabled,
-    fontSize: 24,
-    fontWeight: "700"
-  },
-  logHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: spacing.md,
-    paddingHorizontal: spacing.sm
-  },
-  logTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "900"
-  },
-  seeAll: {
-    color: colors.primary,
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  logCard: {
-    ...cardShadow,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden"
-  },
-  logRow: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.md,
-    minHeight: 82,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md
-  },
-  logIcon: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.md,
-    height: 52,
-    justifyContent: "center",
-    width: 52
-  },
-  logDrop: {
-    backgroundColor: colors.danger,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 10,
-    borderTopLeftRadius: 10,
-    height: 20,
-    transform: [{ rotate: "45deg" }],
-    width: 20
-  },
-  logDetails: {
-    flex: 1,
-    gap: spacing.xs
-  },
-  logName: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  logMeta: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  mealThumb: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.md,
-    height: 52,
-    justifyContent: "center",
-    overflow: "hidden",
-    width: 52
-  },
-  plate: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 18,
-    borderWidth: 2,
-    height: 36,
-    justifyContent: "center",
-    position: "relative",
-    width: 36
-  },
-  leafOne: {
-    backgroundColor: colors.accent,
-    borderRadius: 7,
-    height: 14,
-    left: 8,
-    position: "absolute",
-    top: 9,
-    transform: [{ rotate: "-30deg" }],
-    width: 8
-  },
-  leafTwo: {
-    backgroundColor: colors.accent,
-    borderRadius: 7,
-    height: 13,
-    position: "absolute",
-    right: 9,
-    top: 10,
-    transform: [{ rotate: "28deg" }],
-    width: 8
-  },
-  tomatoOne: {
-    backgroundColor: colors.danger,
-    borderRadius: 4,
-    bottom: 9,
-    height: 8,
-    left: 12,
-    position: "absolute",
-    width: 8
-  },
-  tomatoTwo: {
-    backgroundColor: colors.orange,
-    borderRadius: 4,
-    height: 7,
-    position: "absolute",
-    right: 10,
-    top: 8,
-    width: 7
-  },
-  grain: {
-    backgroundColor: colors.orange,
-    borderRadius: 6,
-    bottom: 8,
-    height: 7,
-    position: "absolute",
-    right: 13,
-    width: 12
-  }
-});

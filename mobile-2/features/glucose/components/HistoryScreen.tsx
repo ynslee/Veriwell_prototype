@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { EmptyState } from "../../../components/EmptyState";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
-import { colors, radii, spacing } from "../../../constants/theme";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseView } from "../hooks/useGlucoseView";
 import type { GlucoseMeasurement } from "../types";
@@ -12,7 +11,7 @@ const filterLabels = ["All", "Glucose", "Meals", "Meds", "Activity"];
 
 export function HistoryScreen() {
   const { measurements } = useGlucose();
-  const { formatDayLabel, formatTime, formatMeasurementValue, glucoseContextLabels } = useGlucoseView();
+  const { formatDayLabel } = useGlucoseView();
   const groupedMeasurements = measurements.reduce<Record<string, GlucoseMeasurement[]>>(
     (groups, measurement) => {
       const label = formatDayLabel(measurement.measuredAt);
@@ -27,42 +26,34 @@ export function HistoryScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.header}>
-        <Text style={styles.title}>Review</Text>
+      <View className="mb-lg">
+        <Text className="text-[27px] font-black text-text">Review</Text>
       </View>
 
-      <View style={styles.segmentedTabs}>
-        <Text style={[styles.segmentTab, styles.segmentTabActive]}>History</Text>
-        <Text style={[styles.segmentTab, styles.misleadingControl]}>Trends</Text>
-        <Text style={[styles.segmentTab, styles.misleadingControl]}>Reports</Text>
+      <View className="mb-lg -mx-xl flex-row justify-between border-b border-border px-xl">
+        <Text className="flex-1 border-b-[3px] border-primary pb-md text-center text-[15px] font-extrabold text-primary">History</Text>
+        <Text className="flex-1 pb-md text-center text-[15px] font-extrabold text-text-muted opacity-[0.52]">Trends</Text>
+        <Text className="flex-1 pb-md text-center text-[15px] font-extrabold text-text-muted opacity-[0.52]">Reports</Text>
       </View>
 
-      <View style={styles.filterRow}>
-        <View style={[styles.dateChip, styles.misleadingControl]}>
-          <View style={styles.calendarIcon}>
-            <View style={styles.calendarBinding} />
+      <View className="mb-md items-start">
+        <View className="min-h-[38px] flex-row items-center gap-sm rounded-pill border border-border bg-surface px-md opacity-[0.52]">
+          <View className="relative h-[17px] w-[17px] rounded-[3px] border-[1.5px] border-text-muted">
+            <View className="absolute left-[2px] right-[2px] top-[5px] h-[1.5px] bg-text-muted" />
           </View>
-          <Text style={styles.dateChipText}>Today</Text>
-          <Text style={styles.dateChevron}>v</Text>
+          <Text className="text-[15px] font-extrabold text-text">Today</Text>
+          <Text className="text-[14px] font-black text-text-muted">v</Text>
         </View>
       </View>
 
-      <View style={styles.chipRow}>
+      <View className="mb-xl flex-row flex-wrap gap-sm">
         {filterLabels.map((label, index) => (
           <View
             key={label}
-            style={[
-              styles.filterChip,
-              index === 0 && styles.filterChipActive,
-              index > 0 && styles.filterChipDisabled
-            ]}
+            className={`min-h-[36px] justify-center rounded-pill border px-lg ${index === 0 ? "border-primary bg-primary" : "border-border bg-surface"} ${index > 0 ? "opacity-[0.52]" : ""}`}
           >
             <Text
-              style={[
-                styles.filterChipText,
-                index === 0 && styles.filterChipTextActive,
-                index > 0 && styles.filterChipTextDisabled
-              ]}
+              className={`text-[14px] font-extrabold ${index === 0 ? "text-surface" : "text-text-muted"}`}
             >
               {label}
             </Text>
@@ -75,10 +66,10 @@ export function HistoryScreen() {
           <EmptyState title="No measurements yet." />
         </SectionCard>
       ) : (
-        <View style={styles.timelineCard}>
+        <View className="overflow-hidden rounded-md border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>
           {Object.entries(groupedMeasurements).map(([dayLabel, dayMeasurements]) => (
             <View key={dayLabel}>
-              <Text style={styles.dayLabel}>{dayLabel}</Text>
+              <Text className="px-lg pt-lg text-[15px] font-extrabold text-text-muted">{dayLabel}</Text>
               {dayMeasurements.map((measurement, index) => (
                 <TimelineRow
                   key={measurement.id}
@@ -104,211 +95,21 @@ function TimelineRow({
   const { preferredUnit } = useGlucose();
   const { formatTime, formatMeasurementValue, glucoseContextLabels } = useGlucoseView();
   return (
-    <View style={styles.timelineRow}>
-      <Text style={styles.time}>{formatTime(measurement.measuredAt)}</Text>
-      <View style={styles.timelineMarkerColumn}>
-        <View style={styles.timelineIcon}>
-          <View style={styles.dropIcon} />
+    <View className="min-h-[74px] flex-row items-start px-lg pt-md">
+      <Text className="w-[68px] pt-sm text-[15px] font-bold text-text-muted">{formatTime(measurement.measuredAt)}</Text>
+      <View className="min-h-[62px] w-[40px] items-center">
+        <View className="h-[36px] w-[36px] items-center justify-center rounded-[18px] bg-[#FEEEEE]">
+          <View className="h-[17px] w-[17px] rounded-bl-[9px] rounded-br-[9px] rounded-tl-[9px] bg-[#F97066] rotate-[45deg]" />
         </View>
-        {showLine ? <View style={styles.timelineLine} /> : null}
+        {showLine ? <View className="w-[1px] flex-1 bg-border" /> : null}
       </View>
-      <View style={styles.timelineDetails}>
-        <Text style={styles.value}>
+      <View className="min-h-[62px] flex-1 gap-xs border-b border-border pt-sm" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
+        <Text className="text-base font-black text-text">
           {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
         </Text>
-        <Text style={styles.context}>{glucoseContextLabels[measurement.context]}</Text>
+        <Text className="text-[14px] font-semibold text-text-muted">{glucoseContextLabels[measurement.context]}</Text>
       </View>
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <Text className="pt-sm text-[24px] font-bold text-disabled">{">"}</Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    marginBottom: spacing.lg
-  },
-  title: {
-    color: colors.text,
-    fontSize: 27,
-    fontWeight: "900",
-    letterSpacing: 0
-  },
-  segmentedTabs: {
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginHorizontal: -spacing.xl,
-    marginBottom: spacing.lg,
-    paddingHorizontal: spacing.xl
-  },
-  segmentTab: {
-    color: colors.textMuted,
-    flex: 1,
-    fontSize: 15,
-    fontWeight: "800",
-    paddingBottom: spacing.md,
-    textAlign: "center"
-  },
-  segmentTabActive: {
-    borderBottomColor: colors.primary,
-    borderBottomWidth: 3,
-    color: colors.primary
-  },
-  filterRow: {
-    alignItems: "flex-start",
-    marginBottom: spacing.md
-  },
-  dateChip: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: spacing.sm,
-    minHeight: 38,
-    paddingHorizontal: spacing.md
-  },
-  calendarIcon: {
-    borderColor: colors.textMuted,
-    borderRadius: 3,
-    borderWidth: 1.5,
-    height: 17,
-    position: "relative",
-    width: 17
-  },
-  calendarBinding: {
-    backgroundColor: colors.textMuted,
-    height: 1.5,
-    left: 2,
-    position: "absolute",
-    right: 2,
-    top: 5
-  },
-  dateChipText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "800"
-  },
-  dateChevron: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  chipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    marginBottom: spacing.xl
-  },
-  filterChip: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    minHeight: 36,
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg
-  },
-  filterChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary
-  },
-  filterChipDisabled: {
-    opacity: 0.52
-  },
-  filterChipText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  filterChipTextActive: {
-    color: colors.surface
-  },
-  filterChipTextDisabled: {
-    color: colors.textMuted
-  },
-  misleadingControl: {
-    opacity: 0.52
-  },
-  timelineCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden"
-  },
-  dayLabel: {
-    color: colors.textMuted,
-    fontSize: 15,
-    fontWeight: "800",
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg
-  },
-  timelineRow: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    minHeight: 74,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md
-  },
-  time: {
-    color: colors.textMuted,
-    fontSize: 15,
-    fontWeight: "700",
-    paddingTop: spacing.sm,
-    width: 68
-  },
-  timelineMarkerColumn: {
-    alignItems: "center",
-    minHeight: 62,
-    width: 40
-  },
-  timelineIcon: {
-    alignItems: "center",
-    backgroundColor: "#FEEEEE",
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  dropIcon: {
-    backgroundColor: "#F97066",
-    borderBottomLeftRadius: 9,
-    borderBottomRightRadius: 9,
-    borderTopLeftRadius: 9,
-    height: 17,
-    transform: [{ rotate: "45deg" }],
-    width: 17
-  },
-  timelineLine: {
-    backgroundColor: colors.border,
-    flex: 1,
-    width: 1
-  },
-  timelineDetails: {
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flex: 1,
-    gap: spacing.xs,
-    minHeight: 62,
-    paddingTop: spacing.sm
-  },
-  value: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  context: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  rowArrow: {
-    color: colors.disabled,
-    fontSize: 24,
-    fontWeight: "700",
-    paddingTop: spacing.sm
-  }
-});

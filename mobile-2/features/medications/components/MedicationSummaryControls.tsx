@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-
-import { colors, radii, spacing } from "../../../constants/theme";
+import { Text, View } from "react-native";
 
 interface SummaryMetricProps {
   label: string;
@@ -10,9 +8,9 @@ interface SummaryMetricProps {
 
 export function SummaryMetric({ label, value }: SummaryMetricProps) {
   return (
-    <View style={styles.summaryMetric}>
-      <Text style={styles.summaryMetricLabel}>{label}</Text>
-      <Text style={styles.summaryMetricValue}>{value}</Text>
+    <View className="min-h-[82px] flex-1 gap-sm rounded-md border border-border bg-surface-muted p-md">
+      <Text className="text-[14px] font-extrabold text-text-muted">{label}</Text>
+      <Text className="text-[15px] font-black text-text">{value}</Text>
     </View>
   );
 }
@@ -25,11 +23,11 @@ interface SummaryInfoRowProps {
 
 export function SummaryInfoRow({ icon, label, value }: SummaryInfoRowProps) {
   return (
-    <View style={styles.summaryInfoRow}>
-      <View style={styles.summaryIcon}>{icon}</View>
-      <View style={styles.summaryInfoCopy}>
-        <Text style={styles.summaryInfoLabel}>{label}</Text>
-        <Text style={styles.summaryInfoValue}>{value}</Text>
+    <View className="mb-md flex-row items-start gap-sm">
+      <View className="h-[28px] w-[28px] items-center justify-center">{icon}</View>
+      <View className="flex-1">
+        <Text className="mb-xs text-base font-black text-text">{label}</Text>
+        <Text className="text-[14px] font-semibold leading-[20px] text-text">{value}</Text>
       </View>
     </View>
   );
@@ -37,69 +35,8 @@ export function SummaryInfoRow({ icon, label, value }: SummaryInfoRowProps) {
 
 export function StatusBadge({ label }: { label: string }) {
   return (
-    <View style={styles.statusBadge}>
-      <Text style={styles.statusBadgeText}>{label}</Text>
+    <View className="rounded-pill bg-accent px-md py-sm">
+      <Text className="text-[12px] font-black text-surface">{label}</Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  summaryMetric: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    flex: 1,
-    gap: spacing.sm,
-    minHeight: 82,
-    padding: spacing.md
-  },
-  summaryMetricLabel: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  summaryMetricValue: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "900"
-  },
-  summaryInfoRow: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginBottom: spacing.md
-  },
-  summaryIcon: {
-    alignItems: "center",
-    height: 28,
-    justifyContent: "center",
-    width: 28
-  },
-  summaryInfoCopy: {
-    flex: 1
-  },
-  summaryInfoLabel: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "900",
-    marginBottom: spacing.xs
-  },
-  summaryInfoValue: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20
-  },
-  statusBadge: {
-    backgroundColor: colors.accent,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm
-  },
-  statusBadgeText: {
-    color: colors.surface,
-    fontSize: 12,
-    fontWeight: "900"
-  }
-});

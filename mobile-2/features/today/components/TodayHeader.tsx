@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 
 const dashboardMenuItems = ["Glucose", "Meal", "Medication", "Fasting", "Activity"];
 
@@ -16,65 +16,60 @@ export function TodayHeader({
   onToggleDashboardMenu
 }: TodayHeaderProps) {
   return (
-    <View style={styles.header}>
-      <View style={styles.headerCopy}>
-        <View style={styles.dashboardMenuWrap}>
+    <View className="z-10 flex-row items-center justify-between mb-lg pt-xs">
+      <View className="flex-1 pr-md">
+        <View className="relative z-20 self-start mb-md">
           <Pressable
             accessibilityLabel="Open health area menu"
             accessibilityRole="button"
             accessibilityState={{ expanded: isDashboardMenuOpen }}
             onPress={onToggleDashboardMenu}
-            style={({ pressed }) => [
-              styles.dashboardMenuButton,
-              pressed && styles.cardPressed
-            ]}
+            className="flex-row items-center gap-sm min-h-[36px] rounded-pill border border-border bg-surface px-md"
+            style={({ pressed }) => pressed && { backgroundColor: colors.surfaceMuted }}
           >
-            <View style={styles.menuIcon}>
-              <View style={styles.menuIconLine} />
-              <View style={styles.menuIconLine} />
-              <View style={styles.menuIconLine} />
+            <View className="w-[16px] justify-center gap-[3px]">
+              <View className="h-[2px] w-[16px] rounded-[1px] bg-primary" />
+              <View className="h-[2px] w-[16px] rounded-[1px] bg-primary" />
+              <View className="h-[2px] w-[16px] rounded-[1px] bg-primary" />
             </View>
-            <Text style={styles.dashboardMenuButtonText}>Health areas</Text>
-            <Text style={styles.dashboardMenuChevron}>
+            <Text className="text-[14px] font-extrabold text-text">Health areas</Text>
+            <Text className="text-[13px] font-black text-text-muted">
               {isDashboardMenuOpen ? "^" : "v"}
             </Text>
           </Pressable>
 
           {isDashboardMenuOpen ? (
-            <View style={styles.dashboardMenu}>
+            <View className="absolute left-0 top-[44px] z-30 min-w-[196px] overflow-hidden rounded-md border border-border bg-surface" style={cardShadow}>
               {dashboardMenuItems.map((item) => (
                 <Pressable
                   accessibilityRole="menuitem"
                   key={item}
                   onPress={() => onSelectDashboardMenuItem(item)}
-                  style={({ pressed }) => [
-                    styles.dashboardMenuItem,
-                    item !== "Medication" && styles.misleadingControl,
-                    pressed && styles.cardPressed
-                  ]}
+                  className={`flex-row items-center justify-between min-h-[44px] border-b border-border px-lg ${item !== "Medication" ? "opacity-[0.52]" : ""}`}
+                  style={({ pressed }) => pressed && { backgroundColor: colors.surfaceMuted }}
                 >
-                  <Text style={styles.dashboardMenuItemText}>{item}</Text>
+                  <Text className="text-[15px] font-extrabold text-text">{item}</Text>
                   {item === "Medication" ? (
-                    <Text style={styles.dashboardMenuItemArrow}>{">"}</Text>
+                    <Text className="text-[18px] font-extrabold text-disabled">{">"}</Text>
                   ) : null}
                 </Pressable>
               ))}
             </View>
           ) : null}
         </View>
-        <Text style={styles.greeting}>Good morning, Alex</Text>
-        <Text style={styles.subtitle}>Here is your summary for today.</Text>
+        <Text className="mb-sm text-[27px] font-black text-text">Good morning, Alex</Text>
+        <Text className="text-[16px] font-bold text-text-muted">Here is your summary for today.</Text>
       </View>
 
       <Pressable
         accessibilityLabel="Notifications"
         accessibilityRole="button"
-        style={styles.notificationButton}
+        className="relative h-[44px] w-[44px] items-center justify-center opacity-[0.52]"
       >
-        <View style={styles.bellDome} />
-        <View style={styles.bellBody} />
-        <View style={styles.bellDot} />
-        <View style={styles.notificationDot} />
+        <View className="h-[12px] w-[15px] rounded-[8px] border-t-2 border-text-muted" />
+        <View className="-mt-[2px] h-[13px] w-[18px] border-b-2 border-l-2 border-r-2 border-text-muted" />
+        <View className="mt-[1px] h-[4px] w-[4px] rounded-[2px] bg-text-muted" />
+        <View className="absolute right-[8px] top-[7px] h-[13px] w-[13px] rounded-[7px] border-2 border-background bg-danger" />
       </Pressable>
     </View>
   );
@@ -87,150 +82,3 @@ const cardShadow = {
   shadowOpacity: 0.07,
   shadowRadius: 16
 };
-
-const styles = StyleSheet.create({
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: spacing.lg,
-    paddingTop: spacing.xs,
-    zIndex: 10
-  },
-  headerCopy: {
-    flex: 1,
-    paddingRight: spacing.md
-  },
-  dashboardMenuWrap: {
-    alignSelf: "flex-start",
-    marginBottom: spacing.md,
-    position: "relative",
-    zIndex: 20
-  },
-  dashboardMenuButton: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.sm,
-    minHeight: 36,
-    paddingHorizontal: spacing.md
-  },
-  menuIcon: {
-    gap: 3,
-    justifyContent: "center",
-    width: 16
-  },
-  menuIconLine: {
-    backgroundColor: colors.primary,
-    borderRadius: 1,
-    height: 2,
-    width: 16
-  },
-  dashboardMenuButtonText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  dashboardMenuChevron: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: "900"
-  },
-  dashboardMenu: {
-    ...cardShadow,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    left: 0,
-    minWidth: 196,
-    overflow: "hidden",
-    position: "absolute",
-    top: 44,
-    zIndex: 30
-  },
-  dashboardMenuItem: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 44,
-    paddingHorizontal: spacing.lg
-  },
-  dashboardMenuItemText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "800"
-  },
-  dashboardMenuItemArrow: {
-    color: colors.disabled,
-    fontSize: 18,
-    fontWeight: "800"
-  },
-  misleadingControl: {
-    opacity: 0.52
-  },
-  greeting: {
-    color: colors.text,
-    fontSize: 27,
-    fontWeight: "900",
-    letterSpacing: 0,
-    marginBottom: spacing.sm
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 16,
-    fontWeight: "700"
-  },
-  notificationButton: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    position: "relative",
-    width: 44,
-    opacity: 0.52
-  },
-  bellDome: {
-    borderColor: colors.textMuted,
-    borderRadius: 8,
-    borderTopWidth: 2,
-    height: 12,
-    width: 15
-  },
-  bellBody: {
-    borderBottomColor: colors.textMuted,
-    borderBottomWidth: 2,
-    borderLeftColor: colors.textMuted,
-    borderLeftWidth: 2,
-    borderRightColor: colors.textMuted,
-    borderRightWidth: 2,
-    height: 13,
-    marginTop: -2,
-    width: 18
-  },
-  bellDot: {
-    backgroundColor: colors.textMuted,
-    borderRadius: 2,
-    height: 4,
-    marginTop: 1,
-    width: 4
-  },
-  notificationDot: {
-    backgroundColor: colors.danger,
-    borderColor: colors.background,
-    borderRadius: 7,
-    borderWidth: 2,
-    height: 13,
-    position: "absolute",
-    right: 8,
-    top: 7,
-    width: 13
-  },
-  cardPressed: {
-    backgroundColor: colors.surfaceMuted
-  }
-});

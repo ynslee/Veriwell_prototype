@@ -11,13 +11,9 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarIconStyle: {
-          marginTop: 8
-        },
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: "800",
-          marginBottom: 8
         },
         tabBarStyle: {
           backgroundColor: colors.surface,

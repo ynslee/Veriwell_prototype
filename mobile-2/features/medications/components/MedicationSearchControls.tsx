@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 import type { MedicationSearchItem } from "../types";
 
 import {
@@ -17,12 +17,12 @@ interface SearchInputProps {
 
 export function SearchInput({ onChangeText, placeholder, value }: SearchInputProps) {
   return (
-    <View style={styles.searchInput}>
+    <View className="min-h-[54px] min-w-[248px] flex-row items-center gap-sm self-start rounded-pill border border-border bg-surface-muted px-lg">
       <TextInput
+        className="min-h-[48px] flex-1 p-0 text-base font-bold text-text"
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
-        style={styles.searchTextInput}
         value={value}
       />
       <SearchGlyph />
@@ -44,19 +44,20 @@ export function MedicationSearchRow({
   onSelect
 }: MedicationSearchRowProps) {
   return (
-    <View style={styles.searchRow}>
+    <View className="min-h-[58px] flex-row items-center gap-sm border-b border-border bg-surface px-md">
       <Pressable
         accessibilityLabel={`Choose ${item.name}`}
         accessibilityRole="button"
         onPress={onSelect}
-        style={({ pressed }) => [styles.searchRowMain, pressed && styles.pressed]}
+        className="min-h-[52px] flex-1 flex-row items-center gap-md rounded-sm"
+        style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
       >
-        <View style={styles.searchAvatar}>
-          <Text style={styles.searchAvatarText}>{item.name.slice(0, 1).toUpperCase()}</Text>
+        <View className="h-[40px] w-[40px] items-center justify-center rounded-[20px] bg-primary">
+          <Text className="text-base font-black text-surface">{item.name.slice(0, 1).toUpperCase()}</Text>
         </View>
-        <Text style={styles.searchName}>{item.name}</Text>
-        <View style={styles.sourcePill}>
-          <Text style={styles.sourcePillText}>
+        <Text className="flex-shrink text-base font-extrabold text-text">{item.name}</Text>
+        <View className="rounded-pill bg-surface-muted px-md py-xs">
+          <Text className="text-[11px] font-extrabold text-text-muted">
             {item.source === "manual" ? "Added by you" : "List"}
           </Text>
         </View>
@@ -67,7 +68,8 @@ export function MedicationSearchRow({
           accessibilityLabel={`Edit ${item.name}`}
           accessibilityRole="button"
           onPress={onEdit}
-          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          className="h-[36px] w-[36px] items-center justify-center rounded-pill"
+          style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
         >
           <EditGlyph />
         </Pressable>
@@ -78,7 +80,8 @@ export function MedicationSearchRow({
           accessibilityLabel={`Delete ${item.name}`}
           accessibilityRole="button"
           onPress={onDelete}
-          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          className="h-[36px] w-[36px] items-center justify-center rounded-pill"
+          style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
         >
           <TrashGlyph />
         </Pressable>
@@ -86,85 +89,3 @@ export function MedicationSearchRow({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  pressed: {
-    opacity: 0.72
-  },
-  searchInput: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderRadius: radii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.sm,
-    minHeight: 54,
-    minWidth: 248,
-    paddingHorizontal: spacing.lg
-  },
-  searchTextInput: {
-    color: colors.text,
-    flex: 1,
-    fontSize: 16,
-    fontWeight: "700",
-    minHeight: 48,
-    padding: 0
-  },
-  searchRow: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.sm,
-    minHeight: 58,
-    paddingHorizontal: spacing.md
-  },
-  searchRowMain: {
-    alignItems: "center",
-    borderRadius: radii.sm,
-    flex: 1,
-    flexDirection: "row",
-    gap: spacing.md,
-    minHeight: 52
-  },
-  searchAvatar: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: 20,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  searchAvatarText: {
-    color: colors.surface,
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  searchName: {
-    color: colors.text,
-    flexShrink: 1,
-    fontSize: 16,
-    fontWeight: "800"
-  },
-  sourcePill: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs
-  },
-  sourcePillText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: "800"
-  },
-  iconButton: {
-    alignItems: "center",
-    borderRadius: radii.pill,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  }
-});

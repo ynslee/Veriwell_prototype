@@ -1,4 +1,4 @@
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 
 import { colors } from "../../../constants/theme";
 import type { MedicationType } from "../types";
@@ -11,7 +11,7 @@ interface MedicationIconProps {
 
 export function MedicationIcon({ color, type, style }: MedicationIconProps) {
   return (
-    <View style={[styles.medicationIcon, style]}>
+    <View className="h-10 w-10 items-center justify-center" style={style}>
       {type === "pill" ? <PillGlyph color={color} /> : <SyringeGlyph color={color} />}
     </View>
   );
@@ -19,77 +19,77 @@ export function MedicationIcon({ color, type, style }: MedicationIconProps) {
 
 export function ClockGlyph({ color = colors.primary }: { color?: string }) {
   return (
-    <View style={[styles.clock, { borderColor: color }]}>
-      <View style={[styles.clockHandVertical, { backgroundColor: color }]} />
-      <View style={[styles.clockHandHorizontal, { backgroundColor: color }]} />
+    <View className="relative h-[24px] w-[24px] rounded-[12px] border-2" style={{ borderColor: color }}>
+      <View className="absolute left-[10px] top-[5px] h-[7px] w-[2px] rounded-[2px]" style={{ backgroundColor: color }} />
+      <View className="absolute left-[10px] top-[11px] h-[2px] w-[7px] rounded-[2px]" style={{ backgroundColor: color }} />
     </View>
   );
 }
 
 export function PillGlyph({ color }: { color: string }) {
   return (
-    <View style={styles.pillIcon}>
-      <View style={[styles.pillHalfLeft, { borderColor: color }]} />
-      <View style={[styles.pillHalfRight, { backgroundColor: color }]} />
+    <View className="relative h-[26px] w-[26px] rotate-[-45deg]">
+      <View className="absolute left-[1px] top-[6px] h-[14px] w-[13px] rounded-bl-[13px] rounded-tl-[13px] border-b-2 border-l-2 border-t-2" style={{ borderColor: color }} />
+      <View className="absolute left-[13px] top-[6px] h-[14px] w-[13px] rounded-br-[13px] rounded-tr-[13px]" style={{ backgroundColor: color }} />
     </View>
   );
 }
 
 export function SyringeGlyph({ color }: { color: string }) {
   return (
-    <View style={styles.syringeIcon}>
-      <View style={[styles.syringeNeedle, { backgroundColor: color }]} />
-      <View style={[styles.syringeBody, { borderColor: color }]} />
-      <View style={[styles.syringePlunger, { backgroundColor: color }]} />
+    <View className="relative h-[28px] w-[28px] rotate-[-45deg]">
+      <View className="absolute left-[1px] top-[13px] h-[2px] w-[8px] rounded-[1px]" style={{ backgroundColor: color }} />
+      <View className="absolute left-[8px] top-[7px] h-[14px] w-[14px] rounded-[4px] border-2" style={{ borderColor: color }} />
+      <View className="absolute right-[1px] top-[13px] h-[2px] w-[7px] rounded-[1px]" style={{ backgroundColor: color }} />
     </View>
   );
 }
 
 export function BackGlyph({ color = colors.text }: { color?: string }) {
   return (
-    <View style={styles.backGlyph}>
-      <View style={[styles.backStem, { backgroundColor: color }]} />
-      <View style={[styles.backHeadTop, { backgroundColor: color }]} />
-      <View style={[styles.backHeadBottom, { backgroundColor: color }]} />
+    <View className="relative h-[24px] w-[24px]">
+      <View className="absolute left-[5px] top-[11px] h-[2px] w-[15px] rounded-[1px]" style={{ backgroundColor: color }} />
+      <View className="absolute left-[4px] top-[7px] h-[2px] w-[9px] rotate-[-45deg] rounded-[1px]" style={{ backgroundColor: color }} />
+      <View className="absolute left-[4px] top-[15px] h-[2px] w-[9px] rotate-[45deg] rounded-[1px]" style={{ backgroundColor: color }} />
     </View>
   );
 }
 
 export function CalendarGlyph({ color = colors.textMuted }: { color?: string }) {
   return (
-    <View style={[styles.calendar, { borderColor: color }]}>
-      <View style={[styles.calendarRing, { backgroundColor: color, left: 5 }]} />
-      <View style={[styles.calendarRing, { backgroundColor: color, right: 5 }]} />
-      <View style={[styles.calendarLine, { backgroundColor: color }]} />
+    <View className="relative h-[20px] w-[20px] rounded-[3px] border-2" style={{ borderColor: color }}>
+      <View className="absolute left-[5px] top-[-3px] h-[5px] w-[2px] rounded-[1px]" style={{ backgroundColor: color }} />
+      <View className="absolute right-[5px] top-[-3px] h-[5px] w-[2px] rounded-[1px]" style={{ backgroundColor: color }} />
+      <View className="absolute left-0 right-0 top-[5px] h-[2px]" style={{ backgroundColor: color }} />
     </View>
   );
 }
 
 export function SearchGlyph({ color = colors.textMuted }: { color?: string }) {
   return (
-    <View style={styles.searchGlyph}>
-      <View style={[styles.searchCircle, { borderColor: color }]} />
-      <View style={[styles.searchHandle, { backgroundColor: color }]} />
+    <View className="relative h-[22px] w-[22px]">
+      <View className="absolute left-[2px] top-[2px] h-[14px] w-[14px] rounded-[7px] border-2" style={{ borderColor: color }} />
+      <View className="absolute right-[2px] top-[15px] h-[2px] w-[8px] rotate-[45deg] rounded-[1px]" style={{ backgroundColor: color }} />
     </View>
   );
 }
 
 export function EditGlyph({ color = colors.primary }: { color?: string }) {
   return (
-    <View style={styles.editGlyph}>
-      <View style={[styles.editBody, { backgroundColor: color }]} />
-      <View style={[styles.editTip, { borderTopColor: color }]} />
+    <View className="relative h-[22px] w-[22px]">
+      <View className="absolute left-[5px] top-[10px] h-[5px] w-[14px] rotate-[-45deg] rounded-[2px]" style={{ backgroundColor: color }} />
+      <View className="absolute left-[2px] top-[14px] h-0 w-0 rotate-[-45deg] border-l-[4px] border-r-[4px] border-t-[6px] border-l-transparent border-r-transparent" style={{ borderTopColor: color }} />
     </View>
   );
 }
 
 export function TrashGlyph({ color = colors.danger }: { color?: string }) {
   return (
-    <View style={styles.trashGlyph}>
-      <View style={[styles.trashLid, { backgroundColor: color }]} />
-      <View style={[styles.trashCan, { borderColor: color }]}>
-        <View style={[styles.trashLine, { backgroundColor: color }]} />
-        <View style={[styles.trashLine, { backgroundColor: color }]} />
+    <View className="relative h-[22px] w-[22px] items-center justify-center">
+      <View className="absolute top-[3px] h-[3px] w-[14px] rounded-[1px]" style={{ backgroundColor: color }} />
+      <View className="absolute top-[6px] h-[14px] w-[13px] flex-row items-center justify-center gap-[3px] rounded-bl-[3px] rounded-br-[3px] border-2" style={{ borderColor: color }}>
+        <View className="h-[8px] w-[2px] rounded-[1px]" style={{ backgroundColor: color }} />
+        <View className="h-[8px] w-[2px] rounded-[1px]" style={{ backgroundColor: color }} />
       </View>
     </View>
   );
@@ -97,256 +97,9 @@ export function TrashGlyph({ color = colors.danger }: { color?: string }) {
 
 export function CheckGlyph({ color = colors.surface }: { color?: string }) {
   return (
-    <View style={styles.checkGlyph}>
-      <View style={[styles.checkShort, { backgroundColor: color }]} />
-      <View style={[styles.checkLong, { backgroundColor: color }]} />
+    <View className="relative h-[18px] w-[18px]">
+      <View className="absolute left-[2px] top-[9px] h-[2px] w-[7px] rotate-[45deg] rounded-[1px]" style={{ backgroundColor: color }} />
+      <View className="absolute left-[7px] top-[8px] h-[2px] w-[10px] rotate-[-45deg] rounded-[1px]" style={{ backgroundColor: color }} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  medicationIcon: {
-    alignItems: "center",
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  clock: {
-    borderRadius: 12,
-    borderWidth: 2,
-    height: 24,
-    position: "relative",
-    width: 24
-  },
-  clockHandVertical: {
-    borderRadius: 2,
-    height: 7,
-    left: 10,
-    position: "absolute",
-    top: 5,
-    width: 2
-  },
-  clockHandHorizontal: {
-    borderRadius: 2,
-    height: 2,
-    left: 10,
-    position: "absolute",
-    top: 11,
-    width: 7
-  },
-  pillIcon: {
-    height: 26,
-    position: "relative",
-    transform: [{ rotate: "-45deg" }],
-    width: 26
-  },
-  pillHalfLeft: {
-    borderBottomLeftRadius: 13,
-    borderBottomWidth: 2,
-    borderLeftWidth: 2,
-    borderTopLeftRadius: 13,
-    borderTopWidth: 2,
-    height: 14,
-    left: 1,
-    position: "absolute",
-    top: 6,
-    width: 13
-  },
-  pillHalfRight: {
-    borderBottomRightRadius: 13,
-    borderTopRightRadius: 13,
-    height: 14,
-    left: 13,
-    position: "absolute",
-    top: 6,
-    width: 13
-  },
-  syringeIcon: {
-    height: 28,
-    position: "relative",
-    transform: [{ rotate: "-45deg" }],
-    width: 28
-  },
-  syringeNeedle: {
-    borderRadius: 1,
-    height: 2,
-    left: 1,
-    position: "absolute",
-    top: 13,
-    width: 8
-  },
-  syringeBody: {
-    borderRadius: 4,
-    borderWidth: 2,
-    height: 14,
-    left: 8,
-    position: "absolute",
-    top: 7,
-    width: 14
-  },
-  syringePlunger: {
-    borderRadius: 1,
-    height: 2,
-    position: "absolute",
-    right: 1,
-    top: 13,
-    width: 7
-  },
-  backGlyph: {
-    height: 24,
-    position: "relative",
-    width: 24
-  },
-  backStem: {
-    borderRadius: 1,
-    height: 2,
-    left: 5,
-    position: "absolute",
-    top: 11,
-    width: 15
-  },
-  backHeadTop: {
-    borderRadius: 1,
-    height: 2,
-    left: 4,
-    position: "absolute",
-    top: 7,
-    transform: [{ rotate: "-45deg" }],
-    width: 9
-  },
-  backHeadBottom: {
-    borderRadius: 1,
-    height: 2,
-    left: 4,
-    position: "absolute",
-    top: 15,
-    transform: [{ rotate: "45deg" }],
-    width: 9
-  },
-  calendar: {
-    borderRadius: 3,
-    borderWidth: 2,
-    height: 20,
-    position: "relative",
-    width: 20
-  },
-  calendarRing: {
-    borderRadius: 1,
-    height: 5,
-    position: "absolute",
-    top: -3,
-    width: 2
-  },
-  calendarLine: {
-    height: 2,
-    left: 0,
-    position: "absolute",
-    right: 0,
-    top: 5
-  },
-  searchGlyph: {
-    height: 22,
-    position: "relative",
-    width: 22
-  },
-  searchCircle: {
-    borderRadius: 7,
-    borderWidth: 2,
-    height: 14,
-    left: 2,
-    position: "absolute",
-    top: 2,
-    width: 14
-  },
-  searchHandle: {
-    borderRadius: 1,
-    height: 2,
-    position: "absolute",
-    right: 2,
-    top: 15,
-    transform: [{ rotate: "45deg" }],
-    width: 8
-  },
-  editGlyph: {
-    height: 22,
-    position: "relative",
-    width: 22
-  },
-  editBody: {
-    borderRadius: 2,
-    height: 5,
-    left: 5,
-    position: "absolute",
-    top: 10,
-    transform: [{ rotate: "-45deg" }],
-    width: 14
-  },
-  editTip: {
-    borderLeftColor: "transparent",
-    borderLeftWidth: 4,
-    borderRightColor: "transparent",
-    borderRightWidth: 4,
-    borderTopWidth: 6,
-    height: 0,
-    left: 2,
-    position: "absolute",
-    top: 14,
-    transform: [{ rotate: "-45deg" }],
-    width: 0
-  },
-  trashGlyph: {
-    alignItems: "center",
-    height: 22,
-    justifyContent: "center",
-    position: "relative",
-    width: 22
-  },
-  trashLid: {
-    borderRadius: 1,
-    height: 3,
-    position: "absolute",
-    top: 3,
-    width: 14
-  },
-  trashCan: {
-    alignItems: "center",
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
-    borderWidth: 2,
-    flexDirection: "row",
-    gap: 3,
-    height: 14,
-    justifyContent: "center",
-    position: "absolute",
-    top: 6,
-    width: 13
-  },
-  trashLine: {
-    borderRadius: 1,
-    height: 8,
-    width: 2
-  },
-  checkGlyph: {
-    height: 18,
-    position: "relative",
-    width: 18
-  },
-  checkShort: {
-    borderRadius: 1,
-    height: 2,
-    left: 2,
-    position: "absolute",
-    top: 9,
-    transform: [{ rotate: "45deg" }],
-    width: 7
-  },
-  checkLong: {
-    borderRadius: 1,
-    height: 2,
-    left: 7,
-    position: "absolute",
-    top: 8,
-    transform: [{ rotate: "-45deg" }],
-    width: 10
-  }
-});

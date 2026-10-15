@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
-import { colors, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 
 interface ToggleRowProps {
   accentColor: string;
@@ -34,17 +34,17 @@ export function ToggleRow({
   tone
 }: ToggleRowProps) {
   return (
-    <View style={[styles.settingRow, getToneStyle(tone)]}>
-      <View style={[styles.settingIcon, { backgroundColor: `${accentColor}18` }]}>
-        <Text style={[styles.settingIconText, { color: accentColor }]}>{icon}</Text>
+    <View className={`min-h-[86px] flex-row items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`} style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
+      <View className="h-[42px] w-[42px] items-center justify-center rounded-[21px]" style={{ backgroundColor: `${accentColor}18` }}>
+        <Text className="text-[14px] font-black" style={{ color: accentColor }}>{icon}</Text>
       </View>
 
-      <View style={styles.settingCopy}>
-        <View style={styles.settingTitleRow}>
-          <Text style={styles.settingLabel}>{label}</Text>
-          {status ? <Text style={styles.statusText}>{status}</Text> : null}
+      <View className="flex-1 gap-xs">
+        <View className="flex-row flex-wrap items-center justify-between gap-sm">
+          <Text className="flex-shrink text-base font-black text-text">{label}</Text>
+          {status ? <Text className="text-[13px] font-extrabold text-text-muted">{status}</Text> : null}
         </View>
-        <Text style={styles.settingSubtitle}>{subtitle}</Text>
+        <Text className="text-[14px] font-semibold leading-[20px] text-text-muted">{subtitle}</Text>
       </View>
 
       <Switch
@@ -75,107 +75,37 @@ export function DetailRow({
       accessibilityLabel={`${label}, ${status}`}
       accessibilityRole="button"
       onPress={onPress}
+      className={`min-h-[86px] flex-row items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`}
       style={({ pressed }) => [
-        styles.settingRow,
-        getToneStyle(tone),
-        pressed && styles.pressedRow
+        { borderBottomWidth: StyleSheet.hairlineWidth },
+        pressed && { backgroundColor: colors.surfaceMuted }
       ]}
     >
-      <View style={[styles.settingIcon, { backgroundColor: `${accentColor}18` }]}>
-        <Text style={[styles.settingIconText, { color: accentColor }]}>{icon}</Text>
+      <View className="h-[42px] w-[42px] items-center justify-center rounded-[21px]" style={{ backgroundColor: `${accentColor}18` }}>
+        <Text className="text-[14px] font-black" style={{ color: accentColor }}>{icon}</Text>
       </View>
 
-      <View style={styles.settingCopy}>
-        <View style={styles.settingTitleRow}>
-          <Text style={styles.settingLabel}>{label}</Text>
-          <Text style={styles.statusText}>{status}</Text>
+      <View className="flex-1 gap-xs">
+        <View className="flex-row flex-wrap items-center justify-between gap-sm">
+          <Text className="flex-shrink text-base font-black text-text">{label}</Text>
+          <Text className="text-[13px] font-extrabold text-text-muted">{status}</Text>
         </View>
-        <Text style={styles.settingSubtitle}>{subtitle}</Text>
+        <Text className="text-[14px] font-semibold leading-[20px] text-text-muted">{subtitle}</Text>
       </View>
 
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <Text className="pt-sm text-[24px] font-bold text-disabled">{">"}</Text>
     </Pressable>
   );
 }
 
-function getToneStyle(tone?: "mock" | "placeholder") {
+function getToneClassName(tone?: "mock" | "placeholder") {
   if (tone === "mock") {
-    return styles.mockRow;
+    return "border-mock-border bg-mock-surface opacity-[0.72]";
   }
 
   if (tone === "placeholder") {
-    return styles.placeholderRow;
+    return "border-placeholder-border bg-placeholder-surface opacity-[0.68]";
   }
 
-  return undefined;
+  return "";
 }
-
-const styles = StyleSheet.create({
-  settingRow: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.md,
-    minHeight: 86,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md
-  },
-  mockRow: {
-    backgroundColor: colors.mockSurface,
-    borderBottomColor: colors.mockBorder,
-    opacity: 0.72
-  },
-  placeholderRow: {
-    backgroundColor: colors.placeholderSurface,
-    borderBottomColor: colors.placeholderBorder,
-    opacity: 0.68
-  },
-  pressedRow: {
-    backgroundColor: colors.surfaceMuted
-  },
-  settingIcon: {
-    alignItems: "center",
-    borderRadius: 21,
-    height: 42,
-    justifyContent: "center",
-    width: 42
-  },
-  settingIconText: {
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  settingCopy: {
-    flex: 1,
-    gap: spacing.xs
-  },
-  settingTitleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    justifyContent: "space-between"
-  },
-  settingLabel: {
-    color: colors.text,
-    flexShrink: 1,
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  statusText: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: "800"
-  },
-  settingSubtitle: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20
-  },
-  rowArrow: {
-    color: colors.disabled,
-    fontSize: 24,
-    fontWeight: "700"
-  }
-});

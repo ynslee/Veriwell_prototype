@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
-import { colors, spacing } from "../../../constants/theme";
 import { useMedicationCatalog, useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
 import {
   MedicationScreenHeader,
@@ -90,11 +89,11 @@ export function MedicationScheduleScreen() {
       />
 
       <SectionCard title={name}>
-        <Text style={styles.description}>
+        <Text className="mb-lg text-[14px] font-semibold leading-[20px] text-text-muted">
           Set up when and how often you need to take this medication.
         </Text>
         <StepHeader number="1" title="Choose Frequency" />
-        <View style={styles.optionGrid}>
+        <View className="mb-xl flex-row flex-wrap gap-sm">
           {frequencies.map((option) => (
             <OptionChip
               key={option}
@@ -130,12 +129,13 @@ export function MedicationScheduleScreen() {
           />
         ))}
 
-        <PrimaryButton
-          label="+ Add Another Time slot"
-          onPress={addTimeSlot}
-          style={styles.addSlotButton}
-          variant="secondary"
-        />
+        <View className="mt-sm">
+          <PrimaryButton
+            label="+ Add Another Time slot"
+            onPress={addTimeSlot}
+            variant="secondary"
+          />
+        </View>
       </SectionCard>
 
       <ToggleRow
@@ -144,41 +144,14 @@ export function MedicationScheduleScreen() {
         onPress={() => setRemindersEnabled((current) => !current)}
       />
 
-      <View style={styles.actionRow}>
-        <PrimaryButton label="Next" onPress={goToSummary} style={styles.actionButton} />
-        <PrimaryButton
+      <View className="flex-row gap-md">
+        <View className="flex-1"><PrimaryButton label="Next" onPress={goToSummary} /></View>
+        <View className="flex-1"><PrimaryButton
           label="Cancel"
           onPress={() => router.back()}
-          style={styles.actionButton}
           variant="secondary"
-        />
+        /></View>
       </View>
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  description: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20,
-    marginBottom: spacing.lg
-  },
-  optionGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    marginBottom: spacing.xl
-  },
-  addSlotButton: {
-    marginTop: spacing.sm
-  },
-  actionRow: {
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  actionButton: {
-    flex: 1
-  }
-});

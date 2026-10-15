@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { ScreenContainer } from "../../../components/ScreenContainer";
-import { colors, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 import { GlucoseSummaryCard } from "../../glucose/components/GlucoseSummaryCard";
 import { useGlucose } from "../../glucose/hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../../glucose/hooks/useGlucoseView";
@@ -63,7 +63,7 @@ export function TodayScreen() {
         target={target}
       />
 
-      <View style={styles.metricGrid}>
+      <View className="mb-md flex-row gap-md">
         <DashboardMetricTile
           accentColor={colors.accent}
           caption="Goal: >70%"
@@ -102,11 +102,3 @@ export function TodayScreen() {
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  metricGrid: {
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.md
-  },
-});

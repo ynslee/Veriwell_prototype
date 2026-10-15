@@ -4,7 +4,7 @@ import { Alert, PanResponder, Pressable, StyleSheet, Text, View } from "react-na
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 import { useMedication } from "../hooks/MedicationProvider";
 import { useMedicationCatalog, useMedicationNavigation } from "../hooks/useMedicationView";
 import {
@@ -66,10 +66,10 @@ export function MedicationsScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.header}>
-        <Text style={styles.eyebrow}>CARE PLAN</Text>
-        <Text style={styles.title}>Medications</Text>
-        <Text style={styles.subtitle}>
+      <View className="mb-xl">
+        <Text className="mb-sm text-[13px] font-black text-primary">CARE PLAN</Text>
+        <Text className="mb-sm text-[30px] font-black text-text">Medications</Text>
+        <Text className="text-base font-semibold leading-[23px] text-text-muted">
           Track upcoming doses, log medication, and review your schedule.
         </Text>
       </View>
@@ -79,14 +79,15 @@ export function MedicationsScreen() {
           accessibilityLabel={`Next reminder, ${nextReminder.name} ${nextReminder.dose} at ${nextReminder.time}`}
           accessibilityRole="button"
           onPress={() => openMedication(nextReminder.medicationId)}
-          style={({ pressed }) => [styles.reminderCard, pressed && styles.pressedCard]}
+          className="mb-lg min-h-[82px] flex-row items-center gap-lg rounded-md border border-border bg-surface p-lg"
+          style={({ pressed }) => [cardShadow, { borderWidth: StyleSheet.hairlineWidth }, pressed && { backgroundColor: colors.surfaceMuted }]}
         >
-          <View style={styles.reminderIcon}>
+          <View className="h-[48px] w-[48px] items-center justify-center rounded-[24px] bg-surface-muted">
             <ClockGlyph />
           </View>
-          <View style={styles.reminderCopy}>
-            <Text style={styles.reminderTitle}>Next Reminder</Text>
-            <Text style={styles.reminderText}>
+          <View className="flex-1 gap-xs">
+            <Text className="text-[18px] font-black text-text">Next Reminder</Text>
+            <Text className="text-[14px] font-bold leading-[20px] text-text-muted">
               {nextReminderMedication.name} x {nextReminder.dose} - {nextReminder.time}
             </Text>
           </View>
@@ -94,7 +95,7 @@ export function MedicationsScreen() {
       ) : null}
 
       <SectionCard title={sectionPage === 0 ? "My Medications" : "Today's Medications"}>
-        <View {...panResponder.panHandlers} style={styles.medicationList}>
+        <View {...panResponder.panHandlers} className="gap-md">
           {sectionPage === 0
             ? medications.map((medication) => (
                 <MedicationRow
@@ -121,13 +122,14 @@ export function MedicationsScreen() {
         />
       </SectionCard>
 
-      <PrimaryButton
-        accessibilityLabel="Add medication"
-        label="+ Add Medication"
-        onPress={() => router.push("/medications/add")}
-        style={styles.addButton}
-        variant="secondary"
-      />
+      <View className="mb-lg">
+        <PrimaryButton
+          accessibilityLabel="Add medication"
+          label="+ Add Medication"
+          onPress={() => router.push("/medications/add")}
+          variant="secondary"
+        />
+      </View>
 
       <ActionRow
         accentColor={colors.primary}
@@ -152,74 +154,3 @@ const cardShadow = {
   shadowOpacity: 0.08,
   shadowRadius: 18
 };
-
-const styles = StyleSheet.create({
-  header: {
-    marginBottom: spacing.xl
-  },
-  eyebrow: {
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: "900",
-    letterSpacing: 0,
-    marginBottom: spacing.sm
-  },
-  title: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: "900",
-    letterSpacing: 0,
-    marginBottom: spacing.sm
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 16,
-    fontWeight: "600",
-    lineHeight: 23
-  },
-  reminderCard: {
-    ...cardShadow,
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.lg,
-    marginBottom: spacing.lg,
-    minHeight: 82,
-    padding: spacing.lg
-  },
-  pressedCard: {
-    backgroundColor: colors.surfaceMuted
-  },
-  reminderIcon: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 24,
-    height: 48,
-    justifyContent: "center",
-    width: 48
-  },
-  reminderCopy: {
-    flex: 1,
-    gap: spacing.xs
-  },
-  reminderTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "900"
-  },
-  reminderText: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20
-  },
-  medicationList: {
-    gap: spacing.md
-  },
-  addButton: {
-    marginBottom: spacing.lg
-  }
-});

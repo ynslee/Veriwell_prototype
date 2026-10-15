@@ -1,6 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, radii, spacing } from "../../../constants/theme";
 import type { MedicationScheduleDose } from "../types";
 
 import { FormField, ToggleRow } from "./MedicationForm";
@@ -12,11 +11,11 @@ interface StepHeaderProps {
 
 export function StepHeader({ number, title }: StepHeaderProps) {
   return (
-    <View style={styles.stepHeader}>
-      <View style={styles.stepNumber}>
-        <Text style={styles.stepNumberText}>{number}</Text>
+    <View className="mb-md flex-row items-center gap-md">
+      <View className="h-[36px] w-[36px] items-center justify-center rounded-[18px] bg-surface-muted">
+        <Text className="text-[15px] font-black text-primary">{number}</Text>
       </View>
-      <Text style={styles.stepTitle}>{title}</Text>
+      <Text className="text-base font-black text-text">{title}</Text>
     </View>
   );
 }
@@ -41,22 +40,22 @@ export function ScheduleDoseCard({
   strengthHint
 }: ScheduleDoseCardProps) {
   return (
-    <View style={styles.doseCard}>
-      <Text style={styles.doseTitle}>{dose.label || `Dose ${index + 1}`}</Text>
-      <Text style={styles.repeatLabel}>Repeats on *</Text>
-      <View style={styles.dayRow}>
+    <View className="mb-lg gap-0 rounded-md border border-border bg-surface-muted p-md">
+      <Text className="mb-sm text-[15px] font-black text-primary">{dose.label || `Dose ${index + 1}`}</Text>
+      <Text className="mb-sm text-[13px] font-extrabold text-text">Repeats on *</Text>
+      <View className="mb-md flex-row flex-wrap gap-xs">
         {dose.days.map((day, dayIndex) => (
-          <View key={`${day}-${dayIndex}`} style={styles.dayDot}>
-            <Text style={styles.dayDotText}>{day}</Text>
+          <View key={`${day}-${dayIndex}`} className="h-[24px] w-[24px] items-center justify-center rounded-[12px] bg-primary">
+            <Text className="text-[11px] font-black text-surface">{day}</Text>
           </View>
         ))}
       </View>
 
-      <View style={styles.twoColumnRow}>
-        <View style={styles.fieldHalf}>
+      <View className="flex-row gap-md">
+        <View className="flex-1">
           <FormField label="Time *" onChangeText={onTimeChange} value={dose.time} />
         </View>
-        <View style={styles.fieldHalf}>
+        <View className="flex-1">
           <FormField label="Tag (Optional)" onChangeText={onTagChange} value={dose.tag} />
         </View>
       </View>
@@ -75,76 +74,3 @@ export function ScheduleDoseCard({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  stepHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.md
-  },
-  stepNumber: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  stepNumberText: {
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: "900"
-  },
-  stepTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  doseCard: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: spacing.lg,
-    padding: spacing.md
-  },
-  doseTitle: {
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: "900",
-    marginBottom: spacing.sm
-  },
-  repeatLabel: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: "800",
-    marginBottom: spacing.sm
-  },
-  dayRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.xs,
-    marginBottom: spacing.md
-  },
-  dayDot: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    height: 24,
-    justifyContent: "center",
-    width: 24
-  },
-  dayDotText: {
-    color: colors.surface,
-    fontSize: 11,
-    fontWeight: "900"
-  },
-  twoColumnRow: {
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  fieldHalf: {
-    flex: 1
-  }
-});

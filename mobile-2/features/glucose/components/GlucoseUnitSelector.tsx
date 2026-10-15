@@ -1,6 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { colors, radii, spacing } from "../../../constants/theme";
 import type { GlucoseUnit } from "../types";
 import { useGlucoseUnits } from "../hooks/useGlucosePresentation";
 
@@ -10,7 +9,7 @@ export function GlucoseUnitSelector({ value, onChange }: {
 }) {
   const glucoseUnits = useGlucoseUnits();
   return (
-    <View style={styles.row}>
+    <View className="flex-row gap-sm">
       {glucoseUnits.map((unit) => (
         <Pressable
           key={unit}
@@ -18,19 +17,11 @@ export function GlucoseUnitSelector({ value, onChange }: {
           accessibilityLabel={`Use ${unit} for glucose`}
           accessibilityState={{ selected: unit === value }}
           onPress={() => onChange(unit)}
-          style={[styles.option, unit === value && styles.selected]}
+          className={`min-h-[48px] flex-1 items-center justify-center rounded-md border ${unit === value ? "border-primary bg-primary" : "border-border"}`}
         >
-          <Text style={[styles.label, unit === value && styles.selectedLabel]}>{unit}</Text>
+          <Text className={`text-[16px] font-bold ${unit === value ? "text-surface" : "text-text"}`}>{unit}</Text>
         </Pressable>
       ))}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: spacing.sm },
-  option: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  label: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  selectedLabel: { color: colors.surface }
-});

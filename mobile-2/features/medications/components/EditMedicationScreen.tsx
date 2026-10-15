@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
-import { colors, spacing } from "../../../constants/theme";
 import { useMedicationCatalog, useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
 import { CalendarGlyph } from "./MedicationGlyphs";
 import {
@@ -36,7 +35,7 @@ export function EditMedicationScreen() {
     return (
       <ScreenContainer>
         <MedicationScreenHeader onBack={() => router.back()} title="Edit Medication" />
-        <Text style={styles.emptyText}>This mock medication is not available.</Text>
+        <Text className="text-[15px] font-semibold leading-[22px] text-text-muted">This mock medication is not available.</Text>
       </ScreenContainer>
     );
   }
@@ -55,17 +54,17 @@ export function EditMedicationScreen() {
       <FormField
         editable={false}
         label="Medication Type *"
-        trailing={<Text style={styles.selectArrow}>v</Text>}
+        trailing={<Text className="text-base font-black text-text-muted">v</Text>}
         value={typeLabel}
       />
 
-      <View style={styles.group}>
-        <Text style={styles.groupTitle}>Strength *</Text>
-        <Text style={styles.groupHelper}>
+      <View className="mb-lg">
+        <Text className="mb-xs text-[15px] font-extrabold text-text">Strength *</Text>
+        <Text className="mb-md text-[12px] font-semibold leading-[17px] text-text-muted">
           The strength of each tablet/dose (e.g. Metformin 500mg)
         </Text>
-        <View style={styles.twoColumnRow}>
-          <View style={styles.fieldHalf}>
+        <View className="flex-row gap-md">
+          <View className="flex-1">
             <FormField
               label="Strength Amount *"
               onChangeText={setStrengthAmount}
@@ -73,11 +72,11 @@ export function EditMedicationScreen() {
               value={strengthAmount}
             />
           </View>
-          <View style={styles.fieldHalf}>
+          <View className="flex-1">
             <FormField
               label="Strength Unit *"
               onChangeText={setStrengthUnit}
-              trailing={<Text style={styles.selectArrow}>v</Text>}
+              trailing={<Text className="text-base font-black text-text-muted">v</Text>}
               value={strengthUnit}
             />
           </View>
@@ -92,8 +91,8 @@ export function EditMedicationScreen() {
         value={notes}
       />
 
-      <View style={styles.twoColumnRow}>
-        <View style={styles.fieldHalf}>
+      <View className="flex-row gap-md">
+        <View className="flex-1">
           <FormField
             label="Start Date *"
             onChangeText={setStartDate}
@@ -101,7 +100,7 @@ export function EditMedicationScreen() {
             value={startDate}
           />
         </View>
-        <View style={styles.fieldHalf}>
+        <View className="flex-1">
           <FormField
             label="End Date (Optional)"
             onChangeText={setEndDate}
@@ -118,59 +117,14 @@ export function EditMedicationScreen() {
         onPress={() => setRemindersEnabled((current) => !current)}
       />
 
-      <View style={styles.actionRow}>
-        <PrimaryButton label="Next" onPress={goToSchedule} style={styles.actionButton} />
-        <PrimaryButton
+      <View className="flex-row gap-md">
+        <View className="flex-1"><PrimaryButton label="Next" onPress={goToSchedule} /></View>
+        <View className="flex-1"><PrimaryButton
           label="Cancel"
           onPress={() => router.back()}
-          style={styles.actionButton}
           variant="secondary"
-        />
+        /></View>
       </View>
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  emptyText: {
-    color: colors.textMuted,
-    fontSize: 15,
-    fontWeight: "600",
-    lineHeight: 22
-  },
-  selectArrow: {
-    color: colors.textMuted,
-    fontSize: 16,
-    fontWeight: "900"
-  },
-  group: {
-    marginBottom: spacing.lg
-  },
-  groupTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "800",
-    marginBottom: spacing.xs
-  },
-  groupHelper: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17,
-    marginBottom: spacing.md
-  },
-  twoColumnRow: {
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  fieldHalf: {
-    flex: 1
-  },
-  actionRow: {
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  actionButton: {
-    flex: 1
-  }
-});

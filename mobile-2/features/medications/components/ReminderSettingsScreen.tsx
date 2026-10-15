@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
-import { colors, radii, spacing } from "../../../constants/theme";
 import { useMedicationCatalog, useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
 import { ClockGlyph } from "./MedicationGlyphs";
 import {
@@ -41,20 +40,20 @@ export function ReminderSettingsScreen() {
       </SectionCard>
 
       <SectionCard title="Notification Preview">
-        <View style={styles.previewBox}>
-          <View style={styles.previewHeader}>
+        <View className="rounded-md border border-primary p-md" style={{ borderWidth: StyleSheet.hairlineWidth }}>
+          <View className="mb-md flex-row items-center gap-md">
             <ClockGlyph />
-            <View style={styles.previewCopy}>
-              <Text style={styles.previewTitle}>Time to take your medication</Text>
-              <Text style={styles.previewText}>{name}</Text>
+            <View className="flex-1">
+              <Text className="mb-xs text-[15px] font-black text-text">Time to take your medication</Text>
+              <Text className="text-[13px] font-bold text-text-muted">{name}</Text>
             </View>
           </View>
-          <View style={styles.previewActions}>
-            <PrimaryButton label="Mark as Taken" onPress={() => {}} style={styles.previewButton} />
+          <View className="flex-row gap-sm">
+            <PrimaryButton label="Mark as Taken" onPress={() => {}} className="min-h-[42px] flex-1" />
             <PrimaryButton
               label="Skip"
               onPress={() => {}}
-              style={styles.previewButton}
+              className="min-h-[42px] flex-1"
               variant="secondary"
             />
           </View>
@@ -66,18 +65,18 @@ export function ReminderSettingsScreen() {
         label="Quick Actions"
         onPress={() => setQuickActions((current) => !current)}
       />
-      <Text style={styles.helperText}>Allow marking as taken from notification.</Text>
+      <Text className="-mt-lg mb-xl text-[12px] font-semibold leading-[17px] text-text-muted">Allow marking as taken from notification.</Text>
 
-      <View style={styles.actionRow}>
+      <View className="flex-row gap-md">
         <PrimaryButton
           label="Save"
           onPress={() => router.replace("/medications")}
-          style={styles.actionButton}
+          className="flex-1"
         />
         <PrimaryButton
           label="Back"
           onPress={() => router.back()}
-          style={styles.actionButton}
+          className="flex-1"
           variant="secondary"
         />
       </View>
@@ -87,78 +86,9 @@ export function ReminderSettingsScreen() {
 
 function ReminderTimeRow({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.timeRow}>
-      <Text style={styles.timeLabel}>{label}</Text>
-      <Text style={styles.timeValue}>{value}</Text>
+    <View className="flex-row justify-between border-b border-border py-md" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
+      <Text className="text-[15px] font-extrabold text-text">{label}</Text>
+      <Text className="text-[15px] font-black text-text">{value}</Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  timeRow: {
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: spacing.md
-  },
-  timeLabel: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "800"
-  },
-  timeValue: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "900"
-  },
-  previewBox: {
-    borderColor: colors.primary,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.md
-  },
-  previewHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.md
-  },
-  previewCopy: {
-    flex: 1
-  },
-  previewTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "900",
-    marginBottom: spacing.xs
-  },
-  previewText: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: "700"
-  },
-  previewActions: {
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  previewButton: {
-    flex: 1,
-    minHeight: 42
-  },
-  helperText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17,
-    marginBottom: spacing.xl,
-    marginTop: -spacing.lg
-  },
-  actionRow: {
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  actionButton: {
-    flex: 1
-  }
-});

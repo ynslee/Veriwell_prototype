@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
 
 import { GlucoseUnitSelector } from "./GlucoseUnitSelector";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
-import { colors, radii, spacing } from "../../../constants/theme";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import type { GlucoseUnit } from "../types";
@@ -68,49 +67,36 @@ export function GlucoseTargetScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScreenContainer>
-        <Text style={styles.title}>Edit glucose target</Text>
-        <Text style={styles.body}>Choose a lower and upper value. Your range is used for glucose status and charts. You can change it later in Care.</Text>
-        <View style={styles.card}>
-          <Text style={styles.label}>{recommendation.isDemo ? "Suggested starting range (demo)" : "Recommended starting range"}</Text>
-          <Text style={styles.range}>{formatGlucoseTarget(unit, recommendation.target)}</Text>
-          <Text style={styles.body}>{recommendation.isDemo
+        <Text className="mb-md text-[28px] font-extrabold text-text">Edit glucose target</Text>
+        <Text className="text-[15px] leading-[22px] text-text-muted">Choose a lower and upper value. Your range is used for glucose status and charts. You can change it later in Care.</Text>
+        <View className="my-xl gap-md rounded-md border border-border bg-surface p-lg">
+          <Text className="text-[15px] font-bold text-text">{recommendation.isDemo ? "Suggested starting range (demo)" : "Recommended starting range"}</Text>
+          <Text className="text-[24px] font-extrabold text-primary">{formatGlucoseTarget(unit, recommendation.target)}</Text>
+          <Text className="text-[15px] leading-[22px] text-text-muted">{recommendation.isDemo
             ? "This prototype suggestion is sample data, not a personalized recommendation."
             : "You can use this suggested range or adjust it."}</Text>
           <PrimaryButton label="Use suggested range" variant="secondary" onPress={useSuggestedRange} disabled={saving} />
         </View>
-        <View style={styles.group}>
-          <Text style={styles.label}>Unit</Text>
+        <View className="mb-lg gap-sm">
+          <Text className="text-[15px] font-bold text-text">Unit</Text>
           <GlucoseUnitSelector value={unit} onChange={changeUnit} />
-          <Text style={styles.body}>Saving also updates your preferred display unit.</Text>
+          <Text className="text-[15px] leading-[22px] text-text-muted">Saving also updates your preferred display unit.</Text>
         </View>
-        <View style={styles.row}>
-          <View style={[styles.group, styles.fill]}>
-            <Text style={styles.label}>Lower target ({unit})</Text>
-            <TextInput accessibilityLabel="Lower glucose target" editable={!saving} inputMode="decimal" keyboardType="decimal-pad" style={styles.input} value={lowInput} onChangeText={(text) => { setLowInput(text); setError(null); }} />
+        <View className="flex-row gap-md">
+          <View className="mb-lg flex-1 gap-sm">
+            <Text className="text-[15px] font-bold text-text">Lower target ({unit})</Text>
+            <TextInput accessibilityLabel="Lower glucose target" editable={!saving} inputMode="decimal" keyboardType="decimal-pad" className="min-h-[52px] rounded-md border border-border bg-surface px-md text-[18px] text-text" value={lowInput} onChangeText={(text) => { setLowInput(text); setError(null); }} />
           </View>
-          <View style={[styles.group, styles.fill]}>
-            <Text style={styles.label}>Upper target ({unit})</Text>
-            <TextInput accessibilityLabel="Upper glucose target" editable={!saving} inputMode="decimal" keyboardType="decimal-pad" style={styles.input} value={highInput} onChangeText={(text) => { setHighInput(text); setError(null); }} />
+          <View className="mb-lg flex-1 gap-sm">
+            <Text className="text-[15px] font-bold text-text">Upper target ({unit})</Text>
+            <TextInput accessibilityLabel="Upper glucose target" editable={!saving} inputMode="decimal" keyboardType="decimal-pad" className="min-h-[52px] rounded-md border border-border bg-surface px-md text-[18px] text-text" value={highInput} onChangeText={(text) => { setHighInput(text); setError(null); }} />
           </View>
         </View>
-        {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
+        {error ? <Text accessibilityLiveRegion="polite" className="mb-lg text-[15px] text-danger">{error}</Text> : null}
         <PrimaryButton label={saving ? "Saving…" : "Save target"} disabled={saving} onPress={() => { void save(); }} />
       </ScreenContainer>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  title: { color: colors.text, fontSize: 28, fontWeight: "800", marginBottom: spacing.md },
-  body: { color: colors.textMuted, fontSize: 15, lineHeight: 22 },
-  card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radii.md, padding: spacing.lg, gap: spacing.md, marginVertical: spacing.xl },
-  range: { color: colors.primary, fontSize: 24, fontWeight: "800" },
-  group: { gap: spacing.sm, marginBottom: spacing.lg },
-  label: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  input: { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radii.md, minHeight: 52, fontSize: 18, paddingHorizontal: spacing.md },
-  row: { flexDirection: "row", gap: spacing.md },
-  error: { color: colors.danger, fontSize: 15, marginBottom: spacing.lg }
-});

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 
 export function CareSettingsSection({
   children,
@@ -11,9 +11,9 @@ export function CareSettingsSection({
   title: string;
 }) {
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <View style={styles.sectionCard}>{children}</View>
+    <View className="mb-xl">
+      <Text className="mb-md px-sm text-[18px] font-black text-text">{title}</Text>
+      <View className="overflow-hidden rounded-md border border-border bg-surface" style={[cardShadow, { borderWidth: StyleSheet.hairlineWidth }]}>{children}</View>
     </View>
   );
 }
@@ -25,24 +25,3 @@ const cardShadow = {
   shadowOpacity: 0.08,
   shadowRadius: 18
 };
-
-const styles = StyleSheet.create({
-  section: {
-    marginBottom: spacing.xl
-  },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "900",
-    marginBottom: spacing.md,
-    paddingHorizontal: spacing.sm
-  },
-  sectionCard: {
-    ...cardShadow,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden"
-  }
-});

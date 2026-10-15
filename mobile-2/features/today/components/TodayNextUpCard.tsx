@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 
 interface TodayNextUpCardProps {
   onPress: () => void;
@@ -12,22 +12,19 @@ export function TodayNextUpCard({ onPress }: TodayNextUpCardProps) {
       accessibilityLabel="View lunch reminder"
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.nextCard,
-        styles.mockedSurface,
-        pressed && styles.cardPressed
-      ]}
+      className="flex-row items-center gap-md min-h-[70px] mb-md rounded-md border border-mock-border bg-mock-surface p-md opacity-[0.72]"
+      style={({ pressed }) => [cardShadow, pressed && { backgroundColor: colors.surfaceMuted }]}
     >
-      <View style={styles.clockIcon}>
-        <View style={styles.clockHandVertical} />
-        <View style={styles.clockHandHorizontal} />
+      <View className="relative h-[28px] w-[28px] items-center justify-center rounded-[14px] border-2 border-text-muted">
+        <View className="absolute left-[12px] top-[5px] h-[8px] w-[2px] rounded-[2px] bg-text-muted" />
+        <View className="absolute left-[12px] top-[12px] h-[2px] w-[7px] rounded-[2px] bg-text-muted" />
       </View>
-      <View style={styles.nextCopy}>
-        <Text style={styles.nextTitle}>Next up</Text>
-        <Text style={styles.nextText}>Lunch reminder</Text>
+      <View className="flex-1">
+        <Text className="mb-xs text-[16px] font-extrabold text-text">Next up</Text>
+        <Text className="text-[14px] font-semibold text-text-muted">Lunch reminder</Text>
       </View>
-      <Text style={styles.nextTiming}>in 45 min</Text>
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <Text className="text-[14px] font-bold text-text-muted">in 45 min</Text>
+      <Text className="text-[24px] font-bold text-disabled">{">"}</Text>
     </Pressable>
   );
 }
@@ -39,79 +36,3 @@ const cardShadow = {
   shadowOpacity: 0.07,
   shadowRadius: 16
 };
-
-const styles = StyleSheet.create({
-  nextCard: {
-    ...cardShadow,
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.md,
-    minHeight: 70,
-    padding: spacing.md
-  },
-  mockedSurface: {
-    backgroundColor: colors.mockSurface,
-    borderColor: colors.mockBorder,
-    opacity: 0.72
-  },
-  cardPressed: {
-    backgroundColor: colors.surfaceMuted
-  },
-  clockIcon: {
-    alignItems: "center",
-    borderColor: colors.textMuted,
-    borderRadius: 14,
-    borderWidth: 2,
-    height: 28,
-    justifyContent: "center",
-    position: "relative",
-    width: 28
-  },
-  clockHandVertical: {
-    backgroundColor: colors.textMuted,
-    borderRadius: 2,
-    height: 8,
-    left: 12,
-    position: "absolute",
-    top: 5,
-    width: 2
-  },
-  clockHandHorizontal: {
-    backgroundColor: colors.textMuted,
-    borderRadius: 2,
-    height: 2,
-    left: 12,
-    position: "absolute",
-    top: 12,
-    width: 7
-  },
-  nextCopy: {
-    flex: 1
-  },
-  nextTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "800",
-    marginBottom: spacing.xs
-  },
-  nextText: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  nextTiming: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "700"
-  },
-  rowArrow: {
-    color: colors.disabled,
-    fontSize: 24,
-    fontWeight: "700"
-  }
-});

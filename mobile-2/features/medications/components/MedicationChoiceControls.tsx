@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-
-import { colors, radii, spacing } from "../../../constants/theme";
+import { Pressable, Text, View } from "react-native";
 
 interface OptionChipProps {
   label: string;
@@ -16,13 +14,10 @@ export function OptionChip({ label, onPress, selected = false }: OptionChipProps
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.optionChip,
-        selected && styles.optionChipSelected,
-        pressed && styles.pressed
-      ]}
+      className={`min-h-[42px] items-center justify-center rounded-md border px-md py-sm ${selected ? "border-2 border-primary bg-surface-muted" : "border-border bg-surface"}`}
+      style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
     >
-      <Text style={[styles.optionChipText, selected && styles.optionChipTextSelected]}>
+      <Text className={`text-[14px] font-extrabold ${selected ? "text-primary" : "text-text"}`}>
         {label}
       </Text>
     </Pressable>
@@ -47,16 +42,17 @@ export function SelectableField({
   value
 }: SelectableFieldProps) {
   return (
-    <View style={styles.selectableWrap}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      {helper ? <Text style={styles.fieldHelper}>{helper}</Text> : null}
+    <View className="mb-lg gap-sm">
+      <Text className="text-[15px] font-extrabold text-text">{label}</Text>
+      {helper ? <Text className="-mt-xs text-[12px] font-semibold leading-[17px] text-text-muted">{helper}</Text> : null}
       <Pressable
         accessibilityLabel={label}
         accessibilityRole="button"
         onPress={onPress}
-        style={({ pressed }) => [styles.selectableField, pressed && styles.pressed]}
+        className="min-h-[48px] flex-row items-center gap-sm rounded-md border border-border bg-surface-muted px-md"
+        style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
       >
-        <Text style={[styles.selectableValue, !value && styles.placeholder]}>
+        <Text className={`flex-1 text-[15px] font-bold ${value ? "text-text" : "text-disabled"}`}>
           {value || placeholder}
         </Text>
         {trailing ? <View>{trailing}</View> : null}
@@ -64,69 +60,3 @@ export function SelectableField({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  optionChip: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    minHeight: 42,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm
-  },
-  optionChipSelected: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.primary,
-    borderWidth: 2
-  },
-  optionChipText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  optionChipTextSelected: {
-    color: colors.primary
-  },
-  pressed: {
-    opacity: 0.72
-  },
-  selectableWrap: {
-    gap: spacing.sm,
-    marginBottom: spacing.lg
-  },
-  fieldLabel: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "800"
-  },
-  fieldHelper: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17,
-    marginTop: -spacing.xs
-  },
-  selectableField: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.sm,
-    minHeight: 48,
-    paddingHorizontal: spacing.md
-  },
-  selectableValue: {
-    color: colors.text,
-    flex: 1,
-    fontSize: 15,
-    fontWeight: "700"
-  },
-  placeholder: {
-    color: colors.disabled
-  }
-});

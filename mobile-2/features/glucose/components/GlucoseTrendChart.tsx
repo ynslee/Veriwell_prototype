@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseView } from "../hooks/useGlucoseView";
 import type { GlucoseMeasurement } from "../types";
@@ -38,14 +38,14 @@ export function GlucoseTrendChart({
   }));
 
   return (
-    <View accessible accessibilityLabel={`Recent glucose readings in ${preferredUnit}. Target ${formatGlucoseTarget(preferredUnit, savedTarget)}.`} style={styles.sparkline}>
-      <View style={styles.chartGridLineFirst} />
-      <View style={styles.chartGridLineSecond} />
-      <View style={styles.chartGridLineThird} />
-      <View style={[styles.guideLine, { top: yFor(target.high) }]} />
-      <View style={[styles.guideLine, { top: yFor(target.low) }]} />
-      <Text style={[styles.rangeLabel, styles.rangeLabelHigh, { top: yFor(target.high) - 8 }]}>{formatGlucose(target.high, preferredUnit)}</Text>
-      <Text style={[styles.rangeLabel, styles.rangeLabelLow, { top: yFor(target.low) - 8 }]}>{formatGlucose(target.low, preferredUnit)}</Text>
+    <View accessible accessibilityLabel={`Recent glucose readings in ${preferredUnit}. Target ${formatGlucoseTarget(preferredUnit, savedTarget)}.`} className="relative ml-xs h-[128px] w-[174px]">
+      <View className="absolute left-[39px] top-[12px] h-[104px] w-[1px] bg-border opacity-50" />
+      <View className="absolute left-[78px] top-[12px] h-[104px] w-[1px] bg-border opacity-50" />
+      <View className="absolute left-[117px] top-[12px] h-[104px] w-[1px] bg-border opacity-50" />
+      <View className="absolute left-0 w-[156px] border-t border-dashed border-accent" style={{ top: yFor(target.high) }} />
+      <View className="absolute left-0 w-[156px] border-t border-dashed border-accent" style={{ top: yFor(target.low) }} />
+      <Text className="absolute right-0 text-[11px] font-extrabold text-danger" style={{ top: yFor(target.high) - 8 }}>{formatGlucose(target.high, preferredUnit)}</Text>
+      <Text className="absolute right-0 text-[11px] font-extrabold text-accent" style={{ top: yFor(target.low) - 8 }}>{formatGlucose(target.low, preferredUnit)}</Text>
 
       {points.slice(0, -1).map((point, index) => {
         const nextPoint = points[index + 1];
@@ -56,15 +56,13 @@ export function GlucoseTrendChart({
         return (
           <View
             key={`${point.x}-${point.y}-${index}`}
-            style={[
-              styles.sparkSegment,
-              {
-                left: (point.x + nextPoint.x) / 2 - length / 2,
-                top: (point.y + nextPoint.y) / 2,
-                transform: [{ rotate: `${angle}deg` }],
-                width: length
-              }
-            ]}
+            className="absolute h-[3px] rounded-[2px] bg-accent"
+            style={{
+              left: (point.x + nextPoint.x) / 2 - length / 2,
+              top: (point.y + nextPoint.y) / 2,
+              transform: [{ rotate: `${angle}deg` }],
+              width: length
+            }}
           />
         );
       })}
@@ -72,113 +70,15 @@ export function GlucoseTrendChart({
       {points.map((point, index) => (
         <View
           key={`${point.x}-${point.y}-dot-${index}`}
-          style={[
-            styles.sparkDot,
-            {
-              left: point.x - 6,
-              top: point.y - 6,
-              backgroundColor: point.color
-            }
-          ]}
+          className="absolute h-[12px] w-[12px] rounded-[6px] border-2 border-surface"
+          style={{ left: point.x - 6, top: point.y - 6, backgroundColor: point.color }}
         />
       ))}
 
-      <View style={styles.chartLabels}>
-        <Text style={styles.chartLabel}>{recent.length ? formatTime(recent[0].measuredAt) : ""}</Text>
-        <Text style={styles.chartLabel}>{recent.length > 1 ? formatTime(recent[recent.length - 1].measuredAt) : ""}</Text>
+      <View className="absolute bottom-0 left-0 w-[156px] flex-row justify-between">
+        <Text className="text-[11px] font-bold text-text-muted">{recent.length ? formatTime(recent[0].measuredAt) : ""}</Text>
+        <Text className="text-[11px] font-bold text-text-muted">{recent.length > 1 ? formatTime(recent[recent.length - 1].measuredAt) : ""}</Text>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  sparkline: {
-    height: 128,
-    marginLeft: spacing.xs,
-    position: "relative",
-    width: chartWidth + 18
-  },
-  chartGridLineFirst: {
-    backgroundColor: colors.border,
-    height: chartHeight,
-    left: 39,
-    opacity: 0.5,
-    position: "absolute",
-    top: 12,
-    width: 1
-  },
-  chartGridLineSecond: {
-    backgroundColor: colors.border,
-    height: chartHeight,
-    left: 78,
-    opacity: 0.5,
-    position: "absolute",
-    top: 12,
-    width: 1
-  },
-  chartGridLineThird: {
-    backgroundColor: colors.border,
-    height: chartHeight,
-    left: 117,
-    opacity: 0.5,
-    position: "absolute",
-    top: 12,
-    width: 1
-  },
-  guideLine: {
-    borderColor: colors.accent,
-    borderStyle: "dashed",
-    borderTopWidth: 1,
-    left: 0,
-    position: "absolute",
-    width: chartWidth
-  },
-  guideLineTop: {
-    top: chartPadding
-  },
-  guideLineBottom: {
-    top: chartHeight - chartPadding
-  },
-  rangeLabel: {
-    fontSize: 11,
-    fontWeight: "800",
-    position: "absolute",
-    right: 0
-  },
-  rangeLabelHigh: {
-    color: colors.danger,
-    top: 4
-  },
-  rangeLabelLow: {
-    color: colors.accent,
-    top: chartHeight - 20
-  },
-  sparkSegment: {
-    backgroundColor: colors.accent,
-    borderRadius: 2,
-    height: 3,
-    position: "absolute"
-  },
-  sparkDot: {
-    backgroundColor: colors.accent,
-    borderColor: colors.surface,
-    borderRadius: 6,
-    borderWidth: 2,
-    height: 12,
-    position: "absolute",
-    width: 12
-  },
-  chartLabels: {
-    bottom: 0,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    left: 0,
-    position: "absolute",
-    width: chartWidth
-  },
-  chartLabel: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: "700"
-  }
-});

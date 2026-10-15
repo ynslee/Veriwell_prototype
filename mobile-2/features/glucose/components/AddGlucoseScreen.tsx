@@ -3,7 +3,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View
@@ -12,7 +11,7 @@ import {
 import { GlucoseUnitSelector } from "./GlucoseUnitSelector";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
-import { colors, radii, spacing } from "../../../constants/theme";
+import { colors } from "../../../constants/theme";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import type { GlucoseContext, GlucoseUnit } from "../types";
@@ -83,16 +82,16 @@ export function AddGlucoseScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.select({ ios: "padding", android: undefined })}
-      style={styles.keyboardAvoidingView}
+      className="flex-1"
     >
       <ScreenContainer>
-        <View style={styles.header}>
-          <Text style={styles.title}>Blood glucose</Text>
-          <Text style={styles.subtitle}>Record a manual glucose measurement.</Text>
+        <View className="mb-xl">
+          <Text className="mb-sm text-[30px] font-extrabold text-text">Blood glucose</Text>
+          <Text className="text-base leading-[23px] text-text-muted">Record a manual glucose measurement.</Text>
         </View>
 
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>Blood glucose value</Text>
+        <View className="mb-lg">
+          <Text className="mb-sm text-base font-bold text-text">Blood glucose value</Text>
           <TextInput
             accessibilityLabel="Blood glucose value"
             inputMode="decimal"
@@ -103,21 +102,21 @@ export function AddGlucoseScreen() {
             }}
             placeholder={unit === "mmol/L" ? "6.4" : "115"}
             placeholderTextColor={colors.disabled}
-            style={styles.input}
+            className="min-h-[52px] rounded-md border border-border bg-surface px-lg text-[18px] text-text"
             value={valueInput}
           />
         </View>
 
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>Unit</Text>
+        <View className="mb-lg">
+          <Text className="mb-sm text-base font-bold text-text">Unit</Text>
           <GlucoseUnitSelector value={unit} onChange={changeUnit} />
-          <Text style={styles.subtitle}>Also sets your preferred display unit.</Text>
-          {preferenceError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{preferenceError}</Text> : null}
+          <Text className="text-base leading-[23px] text-text-muted">Also sets your preferred display unit.</Text>
+          {preferenceError ? <Text accessibilityLiveRegion="polite" className="mb-lg text-[15px] font-bold leading-[22px] text-danger">{preferenceError}</Text> : null}
         </View>
 
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>Context</Text>
-          <View style={styles.optionGrid}>
+        <View className="mb-lg">
+          <Text className="mb-sm text-base font-bold text-text">Context</Text>
+          <View className="flex-row flex-wrap gap-sm">
             {glucoseContextOptions.map((contextOption) => {
               const isSelected = context === contextOption;
 
@@ -127,16 +126,10 @@ export function AddGlucoseScreen() {
                   accessibilityState={{ selected: isSelected }}
                   key={contextOption}
                   onPress={() => setContext(contextOption)}
-                  style={[
-                    styles.optionButton,
-                    isSelected && styles.optionButtonSelected
-                  ]}
+                  className={`min-h-[46px] justify-center rounded-md border px-md ${isSelected ? "border-primary bg-surface-muted" : "border-border bg-surface"}`}
                 >
                   <Text
-                    style={[
-                      styles.optionLabel,
-                      isSelected && styles.optionLabelSelected
-                    ]}
+                    className={`text-[15px] font-bold ${isSelected ? "text-primary" : "text-text-muted"}`}
                   >
                     {glucoseContextLabels[contextOption]}
                   </Text>
@@ -146,9 +139,9 @@ export function AddGlucoseScreen() {
           </View>
         </View>
 
-        <View style={styles.dateTimeRow}>
-          <View style={[styles.formGroup, styles.dateTimeField]}>
-            <Text style={styles.label}>Date</Text>
+        <View className="flex-row gap-md">
+          <View className="flex-1 mb-lg">
+            <Text className="mb-sm text-base font-bold text-text">Date</Text>
             <TextInput
               accessibilityLabel="Measurement date"
               autoCapitalize="none"
@@ -158,13 +151,13 @@ export function AddGlucoseScreen() {
               }}
               placeholder="Today"
               placeholderTextColor={colors.disabled}
-              style={styles.input}
+              className="min-h-[52px] rounded-md border border-border bg-surface px-lg text-[18px] text-text"
               value={dateInput}
             />
           </View>
 
-          <View style={[styles.formGroup, styles.dateTimeField]}>
-            <Text style={styles.label}>Time</Text>
+          <View className="flex-1 mb-lg">
+            <Text className="mb-sm text-base font-bold text-text">Time</Text>
             <TextInput
               accessibilityLabel="Measurement time"
               inputMode="numeric"
@@ -175,14 +168,14 @@ export function AddGlucoseScreen() {
               }}
               placeholder="14:30"
               placeholderTextColor={colors.disabled}
-              style={styles.input}
+              className="min-h-[52px] rounded-md border border-border bg-surface px-lg text-[18px] text-text"
               value={timeInput}
             />
           </View>
         </View>
 
         {error ? (
-          <Text accessibilityLiveRegion="polite" style={styles.error}>
+          <Text accessibilityLiveRegion="polite" className="mb-lg text-[15px] font-bold leading-[22px] text-danger">
             {error}
           </Text>
         ) : null}
@@ -191,116 +184,9 @@ export function AddGlucoseScreen() {
           accessibilityLabel="Save glucose measurement"
           label="Save measurement"
           onPress={saveMeasurement}
-          style={styles.saveButton}
+          className="mt-sm"
         />
       </ScreenContainer>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  keyboardAvoidingView: {
-    flex: 1
-  },
-  header: {
-    marginBottom: spacing.xl
-  },
-  title: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: "800",
-    letterSpacing: 0,
-    marginBottom: spacing.sm
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 16,
-    lineHeight: 23
-  },
-  formGroup: {
-    marginBottom: spacing.lg
-  },
-  label: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: spacing.sm
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    color: colors.text,
-    fontSize: 18,
-    minHeight: 52,
-    paddingHorizontal: spacing.lg
-  },
-  segmentedControl: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.md,
-    flexDirection: "row",
-    padding: spacing.xs
-  },
-  segment: {
-    alignItems: "center",
-    borderRadius: radii.sm,
-    flex: 1,
-    minHeight: 44,
-    justifyContent: "center"
-  },
-  segmentSelected: {
-    backgroundColor: colors.surface
-  },
-  segmentLabel: {
-    color: colors.textMuted,
-    fontSize: 16,
-    fontWeight: "700"
-  },
-  segmentLabelSelected: {
-    color: colors.primary
-  },
-  optionGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm
-  },
-  optionButton: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    minHeight: 46,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md
-  },
-  optionButtonSelected: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.primary
-  },
-  optionLabel: {
-    color: colors.textMuted,
-    fontSize: 15,
-    fontWeight: "700"
-  },
-  optionLabelSelected: {
-    color: colors.primary
-  },
-  dateTimeRow: {
-    flexDirection: "row",
-    gap: spacing.md
-  },
-  dateTimeField: {
-    flex: 1
-  },
-  error: {
-    color: colors.danger,
-    fontSize: 15,
-    fontWeight: "700",
-    lineHeight: 22,
-    marginBottom: spacing.lg
-  },
-  saveButton: {
-    marginTop: spacing.sm
-  }
-});
