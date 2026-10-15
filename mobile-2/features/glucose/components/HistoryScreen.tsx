@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Href } from "expo-router";
+import { CalendarBlankIcon, CaretDownIcon, CaretRightIcon } from "phosphor-react-native";
 
 import { EmptyState } from "../../../components/EmptyState";
 import { ScreenContainer } from "../../../components/ScreenContainer";
@@ -7,6 +8,7 @@ import { SectionCard } from "../../../components/SectionCard";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import type { GlucoseMeasurement } from "../types";
+import AppIcon from "../../../components/icons/AppIcon";
 
 const filterLabels = ["All", "Glucose", "Meals", "Meds", "Activity"];
 
@@ -40,11 +42,9 @@ export function HistoryScreen() {
 
       <View className="mb-md items-start">
         <View className="min-h-[38px] flex-row items-center gap-sm rounded-pill border border-border bg-surface px-md opacity-[0.52]">
-          <View className="relative h-[17px] w-[17px] rounded-[3px] border-[1.5px] border-text-muted">
-            <View className="absolute left-[2px] right-[2px] top-[5px] h-[1.5px] bg-text-muted" />
-          </View>
+          <CalendarBlankIcon size={18} color="#667085" />
           <Text className="text-[15px] font-extrabold text-text">Today</Text>
-          <Text className="text-[14px] font-black text-text-muted">v</Text>
+          <CaretDownIcon size={16} color="#667085" />
         </View>
       </View>
 
@@ -107,7 +107,7 @@ function TimelineRow({
       <Text className="w-[68px] pt-sm text-[15px] font-bold text-text-muted">{formatTime(measurement.measuredAt)}</Text>
       <View className="min-h-[62px] w-[40px] items-center">
         <View className="h-[36px] w-[36px] items-center justify-center rounded-[18px] bg-[#FEEEEE]">
-          <View className="h-[17px] w-[17px] rounded-bl-[9px] rounded-br-[9px] rounded-tl-[9px] bg-[#F97066] rotate-[45deg]" />
+          <AppIcon name="glucose" size={22} color="#F97066" />
         </View>
         {showLine ? <View className="w-[1px] flex-1 bg-border" /> : null}
       </View>
@@ -117,7 +117,7 @@ function TimelineRow({
         </Text>
         <Text className="text-[14px] font-semibold text-text-muted">{glucoseContextLabels[measurement.context]}</Text>
       </View>
-      <Text className="pt-sm text-[24px] font-bold text-disabled">{">"}</Text>
+      <CaretRightIcon size={20} color="#98A2B3" style={{ marginTop: 4 }} />
     </Pressable>
   );
 }

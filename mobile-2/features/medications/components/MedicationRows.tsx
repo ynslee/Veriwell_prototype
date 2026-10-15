@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { CaretRightIcon } from "phosphor-react-native";
 
 import { colors } from "../../../constants/theme";
 import type { Medication, TodayMedicationDose } from "../types";
@@ -112,7 +113,7 @@ export function ActionRow({ accentColor, icon, label, onPress }: ActionRowProps)
     >
       <View className="h-[30px] w-[30px] items-center justify-center rounded-[15px] border" style={{ borderColor: accentColor }}>{icon}</View>
       <Text className="flex-1 text-[15px] font-extrabold text-text">{label}</Text>
-      <Text className="text-[20px] font-extrabold text-disabled">{">"}</Text>
+      <CaretRightIcon size={20} color={colors.textMuted} />
     </Pressable>
   );
 }

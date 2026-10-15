@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from "react-native";
+import { BellIcon, CaretDownIcon, CaretRightIcon, CaretUpIcon, ListIcon } from "phosphor-react-native";
 
 import { colors } from "../../../constants/theme";
 
@@ -27,15 +28,9 @@ export function TodayHeader({
             className="flex-row items-center gap-sm min-h-[36px] rounded-pill border border-border bg-surface px-md"
             style={({ pressed }) => pressed && { backgroundColor: colors.surfaceMuted }}
           >
-            <View className="w-[16px] justify-center gap-[3px]">
-              <View className="h-[2px] w-[16px] rounded-[1px] bg-primary" />
-              <View className="h-[2px] w-[16px] rounded-[1px] bg-primary" />
-              <View className="h-[2px] w-[16px] rounded-[1px] bg-primary" />
-            </View>
+            <ListIcon size={18} color={colors.primary} />
             <Text className="text-[14px] font-extrabold text-text">Health areas</Text>
-            <Text className="text-[13px] font-black text-text-muted">
-              {isDashboardMenuOpen ? "^" : "v"}
-            </Text>
+            {isDashboardMenuOpen ? <CaretUpIcon size={16} color={colors.textMuted} /> : <CaretDownIcon size={16} color={colors.textMuted} />}
           </Pressable>
 
           {isDashboardMenuOpen ? (
@@ -49,9 +44,7 @@ export function TodayHeader({
                   style={({ pressed }) => pressed && { backgroundColor: colors.surfaceMuted }}
                 >
                   <Text className="text-[15px] font-extrabold text-text">{item}</Text>
-                  {item === "Medication" ? (
-                    <Text className="text-[18px] font-extrabold text-disabled">{">"}</Text>
-                  ) : null}
+                  {item === "Medication" ? <CaretRightIcon size={18} color={colors.disabled} /> : null}
                 </Pressable>
               ))}
             </View>
@@ -66,9 +59,7 @@ export function TodayHeader({
         accessibilityRole="button"
         className="relative h-[44px] w-[44px] items-center justify-center opacity-[0.52]"
       >
-        <View className="h-[12px] w-[15px] rounded-[8px] border-t-2 border-text-muted" />
-        <View className="-mt-[2px] h-[13px] w-[18px] border-b-2 border-l-2 border-r-2 border-text-muted" />
-        <View className="mt-[1px] h-[4px] w-[4px] rounded-[2px] bg-text-muted" />
+        <BellIcon size={26} color={colors.textMuted} />
         <View className="absolute right-[8px] top-[7px] h-[13px] w-[13px] rounded-[7px] border-2 border-background bg-danger" />
       </Pressable>
     </View>

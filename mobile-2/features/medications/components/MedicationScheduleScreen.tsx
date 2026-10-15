@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { PlusIcon } from "phosphor-react-native";
 
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
@@ -131,7 +132,8 @@ export function MedicationScheduleScreen() {
 
         <View className="mt-sm">
           <PrimaryButton
-            label="+ Add Another Time slot"
+            label="Add Another Time slot"
+            leadingIcon={<PlusIcon size={20} color={"#0B5DDF"} />}
             onPress={addTimeSlot}
             variant="secondary"
           />

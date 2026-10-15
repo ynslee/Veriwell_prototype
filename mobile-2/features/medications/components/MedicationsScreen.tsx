@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Alert, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { PlusIcon } from "phosphor-react-native";
 
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
@@ -125,7 +126,8 @@ export function MedicationsScreen() {
       <View className="mb-lg">
         <PrimaryButton
           accessibilityLabel="Add medication"
-          label="+ Add Medication"
+          label="Add Medication"
+          leadingIcon={<PlusIcon size={20} color={colors.primary} />}
           onPress={() => router.push("/medications/add")}
           variant="secondary"
         />

@@ -5,18 +5,21 @@ import {
   type StyleProp,
   type ViewStyle
 } from "react-native";
+import type { ReactNode } from "react";
 
 import { colors } from "../constants/theme";
 
 interface PrimaryButtonProps extends PressableProps {
   className?: string;
   label: string;
+  leadingIcon?: ReactNode;
   variant?: "primary" | "secondary";
   style?: StyleProp<ViewStyle>;
 }
 
 export function PrimaryButton({
   label,
+  leadingIcon,
   variant = "primary",
   disabled,
   className,
@@ -34,6 +37,7 @@ export function PrimaryButton({
       ]}
       {...pressableProps}
     >
+      {leadingIcon}
       <Text
         className={`text-[17px] font-bold ${variant === "secondary" ? "text-primary" : "text-surface"} ${disabled ? "text-disabled" : ""}`}
       >

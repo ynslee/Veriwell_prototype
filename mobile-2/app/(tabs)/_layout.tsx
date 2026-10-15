@@ -1,4 +1,4 @@
-import { Tabs } from "expo-router";
+import { Tabs, router } from "expo-router";
 
 import { TabIcon } from "../../components/TabIcon";
 import { colors } from "../../constants/theme";
@@ -27,8 +27,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="today"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon color={color} focused={focused} name="home" />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="home" />
           ),
           title: "Home"
         }}
@@ -36,18 +36,19 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="history"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon color={color} focused={focused} name="review" />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="review" />
           ),
           title: "Review"
         }}
       />
       <Tabs.Screen
         name="add"
+        listeners={{ tabPress: (event) => { event.preventDefault(); router.push("/glucose/add"); } }}
         options={{
           tabBarAccessibilityLabel: "Add",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon color={color} focused={focused} name="add" />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="add" />
           ),
           tabBarLabel: "",
           title: "Add"
@@ -56,8 +57,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="coach"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon color={color} focused={focused} name="coach" />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="coach" />
           ),
           tabBarItemStyle: { opacity: 0.48 },
           title: "Coach"
@@ -66,8 +67,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="settings"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon color={color} focused={focused} name="care" />
+          tabBarIcon: ({ focused }) => (
+            <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="care" />
           ),
           title: "Care"
         }}

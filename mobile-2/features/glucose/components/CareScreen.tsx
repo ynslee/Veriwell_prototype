@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BellIcon, CaretRightIcon } from "phosphor-react-native";
 
 import { DetailRow, ToggleRow } from "./CareSettingRows";
 import { CareSettingsSection } from "./CareSettingsSection";
@@ -8,6 +9,7 @@ import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { colors } from "../../../constants/theme";
+import AppIcon from "../../../components/icons/AppIcon";
 
 export function CareScreen() {
   const { preferredUnit, setPreferredUnit, preferenceError, target, targetSource, syncStatus, retrySettingsSync } = useGlucose();
@@ -30,9 +32,7 @@ export function CareScreen() {
 
       <View className="mb-xl flex-row items-center gap-lg rounded-md border border-placeholder-border bg-placeholder-surface p-lg opacity-[0.72]" style={[cardShadow, { borderWidth: StyleSheet.hairlineWidth }]}>
         <View className="relative h-[60px] w-[60px] items-center justify-center rounded-full bg-[#ECFDF3]">
-          <View className="absolute left-[19px] top-[19px] h-[18px] w-[14px] rounded-[9px] bg-[#2FC3B4] rotate-[-38deg]" />
-          <View className="absolute right-[19px] top-[19px] h-[18px] w-[14px] rounded-[9px] bg-[#2FC3B4] rotate-[38deg]" />
-          <View className="absolute left-[23px] top-[27px] h-[15px] w-[15px] bg-[#2FC3B4] rotate-[45deg]" />
+          <AppIcon name="care-team" size={32} color="#2FC3B4" />
         </View>
         <View className="flex-1 gap-sm">
           <Text className="text-[18px] font-black text-text">Care plan setup</Text>
@@ -46,7 +46,7 @@ export function CareScreen() {
         <ToggleRow
           accentColor={colors.primary}
           enabled={notificationsEnabled}
-          icon="!"
+          icon={<BellIcon size={24} color={colors.primary} />}
           label="Notifications"
           onToggle={setNotificationsEnabled}
           status={notificationsEnabled ? "On" : "Off"}
@@ -56,7 +56,7 @@ export function CareScreen() {
         <ToggleRow
           accentColor={colors.accent}
           enabled={glucoseRemindersEnabled}
-          icon="G"
+          icon={<AppIcon name="glucose" size={24} color={colors.accent} />}
           label="Blood sugar"
           onToggle={setGlucoseRemindersEnabled}
           status="mmol/L"
@@ -77,7 +77,7 @@ export function CareScreen() {
       <CareSettingsSection title="Glucose target">
         <DetailRow
           accentColor={colors.accent}
-          icon="G"
+          icon={<AppIcon name="target-range" size={24} color={colors.accent} />}
           label="Target range"
           status="Edit"
           subtitle={`${formatGlucoseTarget(preferredUnit, target)} · ${targetSource === "user" ? "Set by you" : "Suggested range"}`}
@@ -102,7 +102,7 @@ export function CareScreen() {
         <ToggleRow
           accentColor={colors.orange}
           enabled={mealTrackingEnabled}
-          icon="M"
+          icon={<AppIcon name="meal" size={24} color={colors.orange} />}
           label="Meals and foods"
           onToggle={setMealTrackingEnabled}
           status={mealTrackingEnabled ? "On" : "Later"}
@@ -111,7 +111,7 @@ export function CareScreen() {
         />
         <DetailRow
           accentColor={colors.purple}
-          icon="Rx"
+          icon={<AppIcon name="medication" size={24} color={colors.purple} />}
           label="Medications"
           onPress={() => router.push("/medications")}
           status="Open"
@@ -121,7 +121,7 @@ export function CareScreen() {
         <ToggleRow
           accentColor="#2E90FA"
           enabled={activityTrackingEnabled}
-          icon="A"
+          icon={<AppIcon name="activity" size={24} color="#2E90FA" />}
           label="Activity"
           onToggle={setActivityTrackingEnabled}
           status={activityTrackingEnabled ? "On" : "Later"}
@@ -133,7 +133,7 @@ export function CareScreen() {
       <CareSettingsSection title="Connections">
         <DetailRow
           accentColor="#2FC3B4"
-          icon="D"
+          icon={<AppIcon name="glucose-meter" size={24} color="#2FC3B4" />}
           label="Device connections"
           status="Not connected"
           subtitle="Glucose meters, wearables, and health platforms"

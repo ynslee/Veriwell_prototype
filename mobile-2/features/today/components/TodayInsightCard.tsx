@@ -1,4 +1,6 @@
 import { Pressable, Text, View } from "react-native";
+import { CaretRightIcon, SparkleIcon } from "phosphor-react-native";
+import { colors } from "../../../constants/theme";
 
 
 interface TodayInsightCardProps {
@@ -24,13 +26,11 @@ export function TodayInsightCard({ onPress }: TodayInsightCardProps) {
           className="min-h-[38px] flex-row items-center gap-sm self-start rounded-pill border border-border px-md"
         >
           <Text className="text-[14px] font-extrabold text-primary">View in Coach</Text>
-          <Text className="text-[18px] font-extrabold text-primary">{">"}</Text>
+          <CaretRightIcon size={18} color={colors.primary} />
         </Pressable>
       </View>
       <View className="relative h-[60px] w-[60px] items-center justify-center rounded-[30px] bg-surface">
-        <View className="absolute right-[8px] top-[14px] h-[6px] w-[6px] rounded-[3px] bg-orange" />
-        <View className="absolute bottom-[14px] left-[11px] h-[4px] w-[4px] rounded-[2px] bg-orange" />
-        <View className="h-[36px] w-[36px] rounded-[18px] bg-purple opacity-[0.72]" />
+        <SparkleIcon size={36} color={colors.purple} />
       </View>
     </View>
   );

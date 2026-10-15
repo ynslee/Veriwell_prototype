@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from "react-native";
+import { CaretRightIcon } from "phosphor-react-native";
 
 import { EmptyState } from "../../../components/EmptyState";
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -66,7 +67,7 @@ export function GlucoseSummaryCard({
               className="relative min-h-[128px] min-w-[166px]"
             >
               <View className="absolute left-[-42px] top-[30px] z-20 h-[36px] w-[36px] items-center justify-center rounded-[18px] bg-surface-muted">
-                <Text className="text-[22px] font-bold leading-[24px] text-text-muted">{">"}</Text>
+                <CaretRightIcon size={22} color="#667085" />
               </View>
               <GlucoseTrendChart measurements={measurements} />
             </Pressable>

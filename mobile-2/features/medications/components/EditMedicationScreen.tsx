@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { CaretDownIcon } from "phosphor-react-native";
 
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
@@ -54,7 +55,7 @@ export function EditMedicationScreen() {
       <FormField
         editable={false}
         label="Medication Type *"
-        trailing={<Text className="text-base font-black text-text-muted">v</Text>}
+        trailing={<CaretDownIcon size={18} color="#667085" />}
         value={typeLabel}
       />
 
@@ -76,7 +77,7 @@ export function EditMedicationScreen() {
             <FormField
               label="Strength Unit *"
               onChangeText={setStrengthUnit}
-              trailing={<Text className="text-base font-black text-text-muted">v</Text>}
+              trailing={<CaretDownIcon size={18} color="#667085" />}
               value={strengthUnit}
             />
           </View>

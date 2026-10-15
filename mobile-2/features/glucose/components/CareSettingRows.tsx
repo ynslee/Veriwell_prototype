@@ -1,11 +1,13 @@
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { CaretRightIcon } from "phosphor-react-native";
 
 import { colors } from "../../../constants/theme";
 
 interface ToggleRowProps {
   accentColor: string;
   enabled: boolean;
-  icon: string;
+  icon: ReactNode;
   label: string;
   onToggle: (enabled: boolean) => void;
   status?: string;
@@ -15,7 +17,7 @@ interface ToggleRowProps {
 
 interface DetailRowProps {
   accentColor: string;
-  icon: string;
+  icon: ReactNode;
   label: string;
   onPress?: () => void;
   status: string;
@@ -36,7 +38,7 @@ export function ToggleRow({
   return (
     <View className={`min-h-[86px] flex-row items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`} style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
       <View className="h-[42px] w-[42px] items-center justify-center rounded-[21px]" style={{ backgroundColor: `${accentColor}18` }}>
-        <Text className="text-[14px] font-black" style={{ color: accentColor }}>{icon}</Text>
+        {icon}
       </View>
 
       <View className="flex-1 gap-xs">
@@ -82,7 +84,7 @@ export function DetailRow({
       ]}
     >
       <View className="h-[42px] w-[42px] items-center justify-center rounded-[21px]" style={{ backgroundColor: `${accentColor}18` }}>
-        <Text className="text-[14px] font-black" style={{ color: accentColor }}>{icon}</Text>
+        {icon}
       </View>
 
       <View className="flex-1 gap-xs">
@@ -93,7 +95,7 @@ export function DetailRow({
         <Text className="text-[14px] font-semibold leading-[20px] text-text-muted">{subtitle}</Text>
       </View>
 
-      <Text className="pt-sm text-[24px] font-bold text-disabled">{">"}</Text>
+      <CaretRightIcon size={20} color={colors.disabled} />
     </Pressable>
   );
 }
