@@ -6,10 +6,8 @@ import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
 import { colors, radii, spacing } from "../../../constants/theme";
-import {
-  getMedicationById,
-  getTodayDosesForMedication
-} from "../../../features/medications/mockMedications";
+import { useMedication } from "../../../features/medications/MedicationProvider";
+import { getMedicationById } from "../../../features/medications/mockMedications";
 import { MedicationIcon } from "../../../features/medications/components/MedicationGlyphs";
 import {
   FormField,
@@ -22,9 +20,11 @@ function getParam(value: string | string[] | undefined) {
 }
 
 export default function LogMedicationScreen() {
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ doseId?: string | string[]; id?: string | string[] }>();
   const medicationId = getParam(params.id);
+  const doseId = getParam(params.doseId);
   const medication = getMedicationById(medicationId);
+  const { markDoseTaken, markMedicationTaken, todayDoses } = useMedication();
   const [status, setStatus] = useState("Taken");
   const [actualTime, setActualTime] = useState("9:24 PM");
   const [notes, setNotes] = useState("");
@@ -36,10 +36,11 @@ export default function LogMedicationScreen() {
     }
 
     return (
-      getTodayDosesForMedication(medication.id).find((dose) => dose.status === "scheduled") ??
-      getTodayDosesForMedication(medication.id)[0]
+      todayDoses.find((dose) => dose.id === doseId) ??
+      todayDoses.find((dose) => dose.medicationId === medication.id && dose.status !== "taken") ??
+      todayDoses.find((dose) => dose.medicationId === medication.id)
     );
-  }, [medication]);
+  }, [doseId, medication, todayDoses]);
 
   if (!medication) {
     return (
@@ -56,7 +57,13 @@ export default function LogMedicationScreen() {
   const doseAmount = scheduledDose?.dose ?? medication.nextDose.amount;
 
   const saveLog = () => {
-    Alert.alert("Medication logged", `${medication.name} was marked as ${status.toLowerCase()}.`);
+    if (scheduledDose) {
+      markDoseTaken(scheduledDose.id);
+    } else {
+      markMedicationTaken(medication.id);
+    }
+
+    router.replace("/medications");
   };
 
   return (
@@ -111,7 +118,7 @@ export default function LogMedicationScreen() {
       </SectionCard>
 
       <View style={styles.buttonStack}>
-        <PrimaryButton label={`Log ${status}`} onPress={saveLog} />
+        <PrimaryButton label="Log" onPress={saveLog} />
         <PrimaryButton
           label="Edit"
           onPress={() => router.push(`/medications/${medication.id}/edit`)}

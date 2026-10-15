@@ -5,10 +5,8 @@ import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { SectionCard } from "../../components/SectionCard";
 import { colors, radii, spacing } from "../../constants/theme";
-import {
-  getMedicationById,
-  getTodayDosesForMedication
-} from "../../features/medications/mockMedications";
+import { useMedication } from "../../features/medications/MedicationProvider";
+import { getMedicationById } from "../../features/medications/mockMedications";
 import { MedicationIcon } from "../../features/medications/components/MedicationGlyphs";
 import {
   MedicationScreenHeader,
@@ -24,6 +22,7 @@ export default function MedicationDetailsScreen() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const medicationId = getParam(params.id);
   const medication = getMedicationById(medicationId);
+  const { todayDoses } = useMedication();
 
   if (!medication) {
     return (
@@ -36,7 +35,7 @@ export default function MedicationDetailsScreen() {
     );
   }
 
-  const todayDoses = getTodayDosesForMedication(medication.id);
+  const medicationTodayDoses = todayDoses.filter((dose) => dose.medicationId === medication.id);
 
   return (
     <ScreenContainer>
@@ -67,12 +66,20 @@ export default function MedicationDetailsScreen() {
 
       <SectionCard title="Today's Medications">
         <View style={styles.list}>
-          {todayDoses.map((dose) => (
+          {medicationTodayDoses.map((dose) => (
             <TodayMedicationRow
               dose={dose}
               key={dose.id}
               medication={medication}
-              onLog={() => router.push(`/medications/log/${medication.id}`)}
+              onLog={() =>
+                router.push({
+                  pathname: "/medications/log/[id]",
+                  params: {
+                    doseId: dose.id,
+                    id: medication.id
+                  }
+                })
+              }
               onOpen={() => router.push(`/medications/${medication.id}`)}
             />
           ))}

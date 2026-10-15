@@ -6,11 +6,8 @@ import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { SectionCard } from "../../components/SectionCard";
 import { colors, radii, spacing } from "../../constants/theme";
-import {
-  getMedicationById,
-  medications,
-  todayMedicationDoses
-} from "../../features/medications/mockMedications";
+import { useMedication } from "../../features/medications/MedicationProvider";
+import { getMedicationById, medications } from "../../features/medications/mockMedications";
 import {
   ClockGlyph,
   SyringeGlyph
@@ -26,7 +23,8 @@ type MedicationSectionPage = 0 | 1;
 
 export default function MedicationsScreen() {
   const [sectionPage, setSectionPage] = useState<MedicationSectionPage>(0);
-  const nextReminder = todayMedicationDoses.find((dose) => dose.status === "scheduled");
+  const { todayDoses } = useMedication();
+  const nextReminder = todayDoses.find((dose) => dose.status !== "taken");
   const nextReminderMedication = getMedicationById(nextReminder?.medicationId);
 
   const panResponder = useMemo(
@@ -55,8 +53,14 @@ export default function MedicationsScreen() {
     router.push(`/medications/${id}`);
   };
 
-  const logMedication = (id: string) => {
-    router.push(`/medications/log/${id}`);
+  const logMedication = (id: string, doseId?: string) => {
+    router.push({
+      pathname: "/medications/log/[id]",
+      params: {
+        id,
+        ...(doseId ? { doseId } : {})
+      }
+    });
   };
 
   return (
@@ -99,12 +103,12 @@ export default function MedicationsScreen() {
                   onOpen={() => openMedication(medication.id)}
                 />
               ))
-            : todayMedicationDoses.map((dose) => (
+            : todayDoses.map((dose) => (
                 <TodayMedicationRow
                   dose={dose}
                   key={dose.id}
                   medication={getMedicationById(dose.medicationId)}
-                  onLog={() => logMedication(dose.medicationId)}
+                  onLog={() => logMedication(dose.medicationId, dose.id)}
                   onOpen={() => openMedication(dose.medicationId)}
                 />
               ))}
