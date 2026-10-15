@@ -1,3 +1,4 @@
+import { PlusIcon } from "phosphor-react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -133,7 +134,8 @@ export default function MedicationScheduleScreen() {
         ))}
 
         <PrimaryButton
-          label="+ Add Another Time slot"
+          label="Add Another Time slot"
+          leadingIcon={<PlusIcon size={20} color={colors.primary} />}
           onPress={addTimeSlot}
           style={styles.addSlotButton}
           variant="secondary"

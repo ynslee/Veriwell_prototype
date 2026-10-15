@@ -1,3 +1,4 @@
+import { PlusIcon } from "phosphor-react-native";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
@@ -122,7 +123,8 @@ export default function MedicationsScreen() {
 
       <PrimaryButton
         accessibilityLabel="Add medication"
-        label="+ Add Medication"
+        label="Add Medication"
+        leadingIcon={<PlusIcon size={20} color={colors.primary} />}
         onPress={() => router.push("/medications/add")}
         style={styles.addButton}
         variant="secondary"

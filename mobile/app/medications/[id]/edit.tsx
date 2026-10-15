@@ -1,3 +1,4 @@
+import { CaretDownIcon } from "phosphor-react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -54,7 +55,7 @@ export default function EditMedicationScreen() {
       <FormField
         editable={false}
         label="Medication Type *"
-        trailing={<Text style={styles.selectArrow}>v</Text>}
+        trailing={<CaretDownIcon size={18} color={colors.textMuted} />}
         value={typeLabel}
       />
 
@@ -76,7 +77,7 @@ export default function EditMedicationScreen() {
             <FormField
               label="Strength Unit *"
               onChangeText={setStrengthUnit}
-              trailing={<Text style={styles.selectArrow}>v</Text>}
+              trailing={<CaretDownIcon size={18} color={colors.textMuted} />}
               value={strengthUnit}
             />
           </View>
@@ -136,11 +137,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
     lineHeight: 22
-  },
-  selectArrow: {
-    color: colors.textMuted,
-    fontSize: 16,
-    fontWeight: "900"
   },
   group: {
     marginBottom: spacing.lg

@@ -1,3 +1,4 @@
+import { CaretRightIcon } from "phosphor-react-native";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -104,7 +105,7 @@ export function ActionRow({ accentColor, icon, label, onPress }: ActionRowProps)
     >
       <View style={[styles.actionIcon, { borderColor: accentColor }]}>{icon}</View>
       <Text style={styles.actionLabel}>{label}</Text>
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <CaretRightIcon size={20} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -222,8 +223,8 @@ const styles = StyleSheet.create({
   },
   actionIcon: {
     alignItems: "center",
-    borderRadius: 15,
-    borderWidth: 1,
+    //borderRadius: 15,
+    //borderWidth: 1,
     height: 30,
     justifyContent: "center",
     width: 30
@@ -232,11 +233,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     flex: 1,
     fontSize: 15,
-    fontWeight: "800"
-  },
-  rowArrow: {
-    color: colors.disabled,
-    fontSize: 20,
     fontWeight: "800"
   },
   dots: {

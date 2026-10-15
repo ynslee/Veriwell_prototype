@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
+import { BellIcon, CaretRightIcon } from "phosphor-react-native";
+import AppIcon from "../../components/icons/AppIcon";
 
 import { GlucoseUnitSelector } from "../../components/GlucoseUnitSelector";
 import { useGlucose } from "../../features/glucose/GlucoseProvider";
@@ -11,7 +13,7 @@ import { colors, radii, spacing } from "../../constants/theme";
 interface ToggleRowProps {
   accentColor: string;
   enabled: boolean;
-  icon: string;
+  icon: ReactNode;
   label: string;
   onToggle: (enabled: boolean) => void;
   status?: string;
@@ -21,7 +23,7 @@ interface ToggleRowProps {
 
 interface DetailRowProps {
   accentColor: string;
-  icon: string;
+  icon: ReactNode;
   label: string;
   onPress?: () => void;
   status: string;
@@ -48,9 +50,7 @@ export default function CareScreen() {
 
       <View style={[styles.summaryCard, styles.placeholderSummary]}>
         <View style={styles.summaryIcon}>
-          <View style={styles.heartLeft} />
-          <View style={styles.heartRight} />
-          <View style={styles.heartPoint} />
+          <AppIcon name="care-team" size={32} color="#2FC3B4" />
         </View>
         <View style={styles.summaryCopy}>
           <Text style={styles.summaryTitle}>Care plan setup</Text>
@@ -64,7 +64,7 @@ export default function CareScreen() {
         <ToggleRow
           accentColor={colors.primary}
           enabled={notificationsEnabled}
-          icon="!"
+          icon={<BellIcon size={24} color={colors.primary} />}
           label="Notifications"
           onToggle={setNotificationsEnabled}
           status={notificationsEnabled ? "On" : "Off"}
@@ -74,7 +74,7 @@ export default function CareScreen() {
         <ToggleRow
           accentColor={colors.accent}
           enabled={glucoseRemindersEnabled}
-          icon="G"
+          icon={<AppIcon name="glucose" size={24} color={colors.accent} />}
           label="Blood sugar"
           onToggle={setGlucoseRemindersEnabled}
           status="mmol/L"
@@ -95,7 +95,7 @@ export default function CareScreen() {
       <SettingsSection title="Glucose target">
         <DetailRow
           accentColor={colors.accent}
-          icon="G"
+          icon={<AppIcon name="target-range" size={24} color={colors.accent} />}
           label="Target range"
           status="Edit"
           subtitle={`${formatGlucoseTarget(preferredUnit, target)} · ${targetSource === "user" ? "Set by you" : "Suggested range"}`}
@@ -120,7 +120,7 @@ export default function CareScreen() {
         <ToggleRow
           accentColor={colors.orange}
           enabled={mealTrackingEnabled}
-          icon="M"
+          icon={<AppIcon name="meal" size={24} color={colors.orange} />}
           label="Meals and foods"
           onToggle={setMealTrackingEnabled}
           status={mealTrackingEnabled ? "On" : "Later"}
@@ -129,7 +129,7 @@ export default function CareScreen() {
         />
         <DetailRow
           accentColor={colors.purple}
-          icon="Rx"
+          icon={<AppIcon name="medication" size={24} color={colors.purple} />}
           label="Medications"
           onPress={() => router.push("/medications")}
           status="Open"
@@ -139,7 +139,7 @@ export default function CareScreen() {
         <ToggleRow
           accentColor="#2E90FA"
           enabled={activityTrackingEnabled}
-          icon="A"
+          icon={<AppIcon name="activity" size={24} color={"#2E90FA"} />}
           label="Activity"
           onToggle={setActivityTrackingEnabled}
           status={activityTrackingEnabled ? "On" : "Later"}
@@ -151,7 +151,7 @@ export default function CareScreen() {
       <SettingsSection title="Connections">
         <DetailRow
           accentColor="#2FC3B4"
-          icon="D"
+          icon={<AppIcon name="glucose-meter" size={24} color={"#2FC3B4"} />}
           label="Device connections"
           status="Not connected"
           subtitle="Glucose meters, wearables, and health platforms"
@@ -190,7 +190,7 @@ function ToggleRow({
   return (
     <View style={[styles.settingRow, getToneStyle(tone)]}>
       <View style={[styles.settingIcon, { backgroundColor: `${accentColor}18` }]}>
-        <Text style={[styles.settingIconText, { color: accentColor }]}>{icon}</Text>
+        {icon}
       </View>
 
       <View style={styles.settingCopy}>
@@ -236,7 +236,7 @@ function DetailRow({
       ]}
     >
       <View style={[styles.settingIcon, { backgroundColor: `${accentColor}18` }]}>
-        <Text style={[styles.settingIconText, { color: accentColor }]}>{icon}</Text>
+        {icon}
       </View>
 
       <View style={styles.settingCopy}>
@@ -247,7 +247,7 @@ function DetailRow({
         <Text style={styles.settingSubtitle}>{subtitle}</Text>
       </View>
 
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <CaretRightIcon size={20} color={colors.disabled} />
     </Pressable>
   );
 }
@@ -322,35 +322,6 @@ const styles = StyleSheet.create({
     position: "relative",
     width: 60
   },
-  heartLeft: {
-    backgroundColor: "#2FC3B4",
-    borderRadius: 9,
-    height: 18,
-    left: 19,
-    position: "absolute",
-    top: 19,
-    transform: [{ rotate: "-38deg" }],
-    width: 14
-  },
-  heartRight: {
-    backgroundColor: "#2FC3B4",
-    borderRadius: 9,
-    height: 18,
-    position: "absolute",
-    right: 19,
-    top: 19,
-    transform: [{ rotate: "38deg" }],
-    width: 14
-  },
-  heartPoint: {
-    backgroundColor: "#2FC3B4",
-    height: 15,
-    left: 23,
-    position: "absolute",
-    top: 27,
-    transform: [{ rotate: "45deg" }],
-    width: 15
-  },
   summaryCopy: {
     flex: 1,
     gap: spacing.sm
@@ -414,10 +385,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 42
   },
-  settingIconText: {
-    fontSize: 14,
-    fontWeight: "900"
-  },
   settingCopy: {
     flex: 1,
     gap: spacing.xs
@@ -446,9 +413,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     lineHeight: 20
   },
-  rowArrow: {
-    color: colors.disabled,
-    fontSize: 24,
-    fontWeight: "700"
-  }
 });

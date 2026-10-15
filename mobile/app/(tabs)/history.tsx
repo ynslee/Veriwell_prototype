@@ -1,4 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
+import { CalendarBlankIcon, CaretDownIcon, CaretRightIcon } from "phosphor-react-native";
+import AppIcon from "../../components/icons/AppIcon";
 
 import { EmptyState } from "../../components/EmptyState";
 import { ScreenContainer } from "../../components/ScreenContainer";
@@ -39,11 +41,9 @@ export default function HistoryScreen() {
 
       <View style={styles.filterRow}>
         <View style={[styles.dateChip, styles.misleadingControl]}>
-          <View style={styles.calendarIcon}>
-            <View style={styles.calendarBinding} />
-          </View>
+          <CalendarBlankIcon size={18} color={colors.textMuted} />
           <Text style={styles.dateChipText}>Today</Text>
-          <Text style={styles.dateChevron}>v</Text>
+          <CaretDownIcon size={16} color={colors.textMuted} />
         </View>
       </View>
 
@@ -107,7 +107,7 @@ function TimelineRow({
       <Text style={styles.time}>{formatTime(measurement.measuredAt)}</Text>
       <View style={styles.timelineMarkerColumn}>
         <View style={styles.timelineIcon}>
-          <View style={styles.dropIcon} />
+          <AppIcon name="glucose" size={22} color="#F97066" />
         </View>
         {showLine ? <View style={styles.timelineLine} /> : null}
       </View>
@@ -117,7 +117,7 @@ function TimelineRow({
         </Text>
         <Text style={styles.context}>{glucoseContextLabels[measurement.context]}</Text>
       </View>
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <CaretRightIcon size={20} color={colors.disabled} style={{ marginTop: spacing.sm }} />
     </View>
   );
 }
@@ -169,31 +169,10 @@ const styles = StyleSheet.create({
     minHeight: 38,
     paddingHorizontal: spacing.md
   },
-  calendarIcon: {
-    borderColor: colors.textMuted,
-    borderRadius: 3,
-    borderWidth: 1.5,
-    height: 17,
-    position: "relative",
-    width: 17
-  },
-  calendarBinding: {
-    backgroundColor: colors.textMuted,
-    height: 1.5,
-    left: 2,
-    position: "absolute",
-    right: 2,
-    top: 5
-  },
   dateChipText: {
     color: colors.text,
     fontSize: 15,
     fontWeight: "800"
-  },
-  dateChevron: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: "900"
   },
   chipRow: {
     flexDirection: "row",
@@ -272,15 +251,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 36
   },
-  dropIcon: {
-    backgroundColor: "#F97066",
-    borderBottomLeftRadius: 9,
-    borderBottomRightRadius: 9,
-    borderTopLeftRadius: 9,
-    height: 17,
-    transform: [{ rotate: "45deg" }],
-    width: 17
-  },
   timelineLine: {
     backgroundColor: colors.border,
     flex: 1,
@@ -304,10 +274,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600"
   },
-  rowArrow: {
-    color: colors.disabled,
-    fontSize: 24,
-    fontWeight: "700",
-    paddingTop: spacing.sm
-  }
 });

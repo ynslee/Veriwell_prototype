@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
+import { BellIcon, CaretDownIcon, CaretRightIcon, CaretUpIcon, ListIcon, SparkleIcon } from "phosphor-react-native";
+import AppIcon from "../../components/icons/AppIcon";
 
 import { EmptyState } from "../../components/EmptyState";
 import { PrimaryButton } from "../../components/PrimaryButton";
@@ -57,15 +59,13 @@ export default function TodayScreen() {
                 pressed && styles.cardPressed
               ]}
             >
-              <View style={styles.menuIcon}>
-                <View style={styles.menuIconLine} />
-                <View style={styles.menuIconLine} />
-                <View style={styles.menuIconLine} />
-              </View>
+              <ListIcon size={18} color={colors.primary} />
               <Text style={styles.dashboardMenuButtonText}>Health areas</Text>
-              <Text style={styles.dashboardMenuChevron}>
-                {isDashboardMenuOpen ? "^" : "v"}
-              </Text>
+              {isDashboardMenuOpen ? (
+                <CaretUpIcon size={16} color={colors.textMuted} />
+              ) : (
+                <CaretDownIcon size={16} color={colors.textMuted} />
+              )}
             </Pressable>
 
             {isDashboardMenuOpen ? (
@@ -83,7 +83,7 @@ export default function TodayScreen() {
                   >
                     <Text style={styles.dashboardMenuItemText}>{item}</Text>
                     {item === "Medication" ? (
-                      <Text style={styles.dashboardMenuItemArrow}>{">"}</Text>
+                      <CaretRightIcon size={18} color={colors.disabled} />
                     ) : null}
                   </Pressable>
                 ))}
@@ -99,9 +99,7 @@ export default function TodayScreen() {
           accessibilityRole="button"
           style={styles.notificationButton}
         >
-          <View style={styles.bellDome} />
-          <View style={styles.bellBody} />
-          <View style={styles.bellDot} />
+          <BellIcon size={26} color={colors.textMuted} />
           <View style={styles.notificationDot} />
         </Pressable>
       </View>
@@ -142,7 +140,7 @@ export default function TodayScreen() {
                 style={styles.chartArea}
               >
                 <View style={styles.arrowCircle}>
-                  <Text style={styles.arrowText}>{">"}</Text>
+                  <CaretRightIcon size={22} color={colors.textMuted} />
                 </View>
                 <Sparkline measurements={measurements} />
               </Pressable>
@@ -201,16 +199,13 @@ export default function TodayScreen() {
           pressed && styles.cardPressed
         ]}
       >
-        <View style={styles.clockIcon}>
-          <View style={styles.clockHandVertical} />
-          <View style={styles.clockHandHorizontal} />
-        </View>
+        <AppIcon name="reminder" size={28} color={colors.textMuted} />
         <View style={styles.nextCopy}>
           <Text style={styles.nextTitle}>Next up</Text>
           <Text style={styles.nextText}>Lunch reminder</Text>
         </View>
         <Text style={styles.nextTiming}>in 45 min</Text>
-        <Text style={styles.rowArrow}>{">"}</Text>
+        <CaretRightIcon size={20} color={colors.disabled} />
       </Pressable>
 
       <View style={[styles.summaryCard, styles.placeholderSurface]}>
@@ -227,13 +222,11 @@ export default function TodayScreen() {
             style={styles.summaryButton}
           >
             <Text style={styles.summaryButtonText}>View in Coach</Text>
-            <Text style={styles.summaryButtonArrow}>{">"}</Text>
+            <CaretRightIcon size={18} color={colors.primary} />
           </Pressable>
         </View>
         <View style={styles.summaryOrb}>
-          <View style={styles.summarySparkOne} />
-          <View style={styles.summarySparkTwo} />
-          <View style={styles.summaryCore} />
+          <SparkleIcon size={36} color={colors.purple} />
         </View>
       </View>
 
@@ -384,7 +377,7 @@ function LogRow({
       style={styles.logRow}
     >
       <View style={styles.logIcon}>
-        <View style={styles.logDrop} />
+        <AppIcon name="glucose" size={24} color={colors.danger} />
       </View>
       <View style={styles.logDetails}>
         <Text style={styles.logName}>
@@ -394,7 +387,7 @@ function LogRow({
           {formatTime(measurement.measuredAt)} - {glucoseContextLabels[measurement.context]}
         </Text>
       </View>
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <CaretRightIcon size={20} color={colors.disabled} />
     </Pressable>
   );
 }
@@ -408,19 +401,13 @@ function MealLogRow() {
       style={[styles.logRow, styles.mockedSurface]}
     >
       <View style={styles.mealThumb}>
-        <View style={styles.plate}>
-          <View style={styles.leafOne} />
-          <View style={styles.leafTwo} />
-          <View style={styles.tomatoOne} />
-          <View style={styles.tomatoTwo} />
-          <View style={styles.grain} />
-        </View>
+        <AppIcon name="meal" size={28} color={colors.accent} />
       </View>
       <View style={styles.logDetails}>
         <Text style={styles.logName}>Breakfast</Text>
         <Text style={styles.logMeta}>7:15 AM - 45g carbs</Text>
       </View>
-      <Text style={styles.rowArrow}>{">"}</Text>
+      <CaretRightIcon size={20} color={colors.disabled} />
     </Pressable>
   );
 }
@@ -463,26 +450,10 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: spacing.md
   },
-  menuIcon: {
-    gap: 3,
-    justifyContent: "center",
-    width: 16
-  },
-  menuIconLine: {
-    backgroundColor: colors.primary,
-    borderRadius: 1,
-    height: 2,
-    width: 16
-  },
   dashboardMenuButtonText: {
     color: colors.text,
     fontSize: 14,
     fontWeight: "800"
-  },
-  dashboardMenuChevron: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: "900"
   },
   dashboardMenu: {
     ...cardShadow,
@@ -511,11 +482,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "800"
   },
-  dashboardMenuItemArrow: {
-    color: colors.disabled,
-    fontSize: 18,
-    fontWeight: "800"
-  },
   misleadingControl: {
     opacity: 0.52
   },
@@ -538,31 +504,6 @@ const styles = StyleSheet.create({
     position: "relative",
     width: 44,
     opacity: 0.52
-  },
-  bellDome: {
-    borderColor: colors.textMuted,
-    borderRadius: 8,
-    borderTopWidth: 2,
-    height: 12,
-    width: 15
-  },
-  bellBody: {
-    borderBottomColor: colors.textMuted,
-    borderBottomWidth: 2,
-    borderLeftColor: colors.textMuted,
-    borderLeftWidth: 2,
-    borderRightColor: colors.textMuted,
-    borderRightWidth: 2,
-    height: 13,
-    marginTop: -2,
-    width: 18
-  },
-  bellDot: {
-    backgroundColor: colors.textMuted,
-    borderRadius: 2,
-    height: 4,
-    marginTop: 1,
-    width: 4
   },
   notificationDot: {
     backgroundColor: colors.danger,
@@ -668,12 +609,6 @@ const styles = StyleSheet.create({
     top: 30,
     width: 36,
     zIndex: 2
-  },
-  arrowText: {
-    color: colors.textMuted,
-    fontSize: 22,
-    fontWeight: "700",
-    lineHeight: 24
   },
   sparkline: {
     height: 128,
@@ -839,34 +774,6 @@ const styles = StyleSheet.create({
   cardPressed: {
     backgroundColor: colors.surfaceMuted
   },
-  clockIcon: {
-    alignItems: "center",
-    borderColor: colors.textMuted,
-    borderRadius: 14,
-    borderWidth: 2,
-    height: 28,
-    justifyContent: "center",
-    position: "relative",
-    width: 28
-  },
-  clockHandVertical: {
-    backgroundColor: colors.textMuted,
-    borderRadius: 2,
-    height: 8,
-    left: 12,
-    position: "absolute",
-    top: 5,
-    width: 2
-  },
-  clockHandHorizontal: {
-    backgroundColor: colors.textMuted,
-    borderRadius: 2,
-    height: 2,
-    left: 12,
-    position: "absolute",
-    top: 12,
-    width: 7
-  },
   nextCopy: {
     flex: 1
   },
@@ -884,11 +791,6 @@ const styles = StyleSheet.create({
   nextTiming: {
     color: colors.textMuted,
     fontSize: 14,
-    fontWeight: "700"
-  },
-  rowArrow: {
-    color: colors.disabled,
-    fontSize: 24,
     fontWeight: "700"
   },
   summaryCard: {
@@ -940,11 +842,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800"
   },
-  summaryButtonArrow: {
-    color: colors.primary,
-    fontSize: 18,
-    fontWeight: "800"
-  },
   summaryOrb: {
     alignItems: "center",
     backgroundColor: colors.surface,
@@ -953,31 +850,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     position: "relative",
     width: 60
-  },
-  summaryCore: {
-    backgroundColor: colors.purple,
-    borderRadius: 18,
-    height: 36,
-    opacity: 0.72,
-    width: 36
-  },
-  summarySparkOne: {
-    backgroundColor: colors.orange,
-    borderRadius: 3,
-    height: 6,
-    position: "absolute",
-    right: 8,
-    top: 14,
-    width: 6
-  },
-  summarySparkTwo: {
-    backgroundColor: colors.orange,
-    borderRadius: 2,
-    bottom: 14,
-    height: 4,
-    left: 11,
-    position: "absolute",
-    width: 4
   },
   logHeader: {
     alignItems: "center",
@@ -1022,15 +894,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 52
   },
-  logDrop: {
-    backgroundColor: colors.danger,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 10,
-    borderTopLeftRadius: 10,
-    height: 20,
-    transform: [{ rotate: "45deg" }],
-    width: 20
-  },
   logDetails: {
     flex: 1,
     gap: spacing.xs
@@ -1054,62 +917,4 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     width: 52
   },
-  plate: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 18,
-    borderWidth: 2,
-    height: 36,
-    justifyContent: "center",
-    position: "relative",
-    width: 36
-  },
-  leafOne: {
-    backgroundColor: colors.accent,
-    borderRadius: 7,
-    height: 14,
-    left: 8,
-    position: "absolute",
-    top: 9,
-    transform: [{ rotate: "-30deg" }],
-    width: 8
-  },
-  leafTwo: {
-    backgroundColor: colors.accent,
-    borderRadius: 7,
-    height: 13,
-    position: "absolute",
-    right: 9,
-    top: 10,
-    transform: [{ rotate: "28deg" }],
-    width: 8
-  },
-  tomatoOne: {
-    backgroundColor: colors.danger,
-    borderRadius: 4,
-    bottom: 9,
-    height: 8,
-    left: 12,
-    position: "absolute",
-    width: 8
-  },
-  tomatoTwo: {
-    backgroundColor: colors.orange,
-    borderRadius: 4,
-    height: 7,
-    position: "absolute",
-    right: 10,
-    top: 8,
-    width: 7
-  },
-  grain: {
-    backgroundColor: colors.orange,
-    borderRadius: 6,
-    bottom: 8,
-    height: 7,
-    position: "absolute",
-    right: 13,
-    width: 12
-  }
 });

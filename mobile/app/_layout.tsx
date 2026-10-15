@@ -1,6 +1,8 @@
 import "react-native-gesture-handler";
 
-import { Stack } from "expo-router";
+import { Stack, router } from "expo-router";
+import { Pressable } from "react-native";
+import { ArrowLeftIcon } from "phosphor-react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -15,7 +17,29 @@ export default function RootLayout() {
         <MedicationProvider>
           <StatusBar style="dark" />
           <Stack
-            screenOptions={{
+            screenOptions={{ 
+              headerBackVisible: false,
+              headerLeft: ({ canGoBack }) =>
+                canGoBack ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
+                    onPress={() => router.back()}
+                    hitSlop={8}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <ArrowLeftIcon
+                      size={24}
+                      color={colors.text}
+                      weight="regular"
+                    />
+                  </Pressable>
+                ) : null,
               contentStyle: { backgroundColor: colors.background },
               headerShadowVisible: false,
               headerStyle: { backgroundColor: colors.background },

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -11,12 +12,14 @@ import { colors, radii, spacing } from "../constants/theme";
 
 interface PrimaryButtonProps extends PressableProps {
   label: string;
+  leadingIcon?: ReactNode;
   variant?: "primary" | "secondary";
   style?: StyleProp<ViewStyle>;
 }
 
 export function PrimaryButton({
   label,
+  leadingIcon,
   variant = "primary",
   disabled,
   style,
@@ -35,6 +38,7 @@ export function PrimaryButton({
       ]}
       {...pressableProps}
     >
+      {leadingIcon}
       <Text
         style={[
           styles.label,
@@ -51,6 +55,8 @@ export function PrimaryButton({
 const styles = StyleSheet.create({
   button: {
     alignItems: "center",
+    flexDirection: "row",
+    gap: spacing.sm,
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     minHeight: 52,
