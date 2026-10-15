@@ -73,6 +73,11 @@ features/<feature>/
   Shared code should be promoted to the appropriate root directory rather
   than creating a cross-feature dependency.
 
+These boundaries are enforced by ESLint in `eslint.config.cjs`. The lint rules
+reject imports from forbidden layers, cross-feature imports, and React or
+navigation imports from services and APIs. Run `npm run lint` when adding or
+moving code; do not bypass the rule by reaching through another layer.
+
 ### Adding a feature or screen
 
 1. Keep the Expo Router file in `app/` and make it a thin route wrapper.

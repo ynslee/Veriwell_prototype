@@ -1,4 +1,119 @@
 const expoConfig = require("eslint-config-expo/flat");
 
-module.exports = expoConfig;
+const architectureMessage = "Respect the app layer boundaries: dependencies may only point downward.";
 
+function restrictedImports(patterns = [], paths = []) {
+  return ["error", {
+    paths: paths.map((name) => ({ name, message: architectureMessage })),
+    patterns: patterns.map((group) => ({ group: [group], message: architectureMessage }))
+  }];
+}
+
+const featureCrossImports = [
+  "../glucose/**",
+  "../../glucose/**",
+  "../medications/**",
+  "../../medications/**",
+  "../../../features/**"
+];
+
+module.exports = [
+  ...expoConfig,
+  {
+    files: ["app/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../**/services/**",
+        "../../**/services/**",
+        "../../../**/services/**",
+        "../**/api/**",
+        "../../**/api/**",
+        "../../../**/api/**"
+      ])
+    }
+  },
+  {
+    files: ["components/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../features/**",
+        "../app/**"
+      ])
+    }
+  },
+  {
+    files: ["features/*/components/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../services/**",
+        "../../services/**",
+        "../api/**",
+        "../../api/**",
+        "../app/**",
+        "../../app/**",
+        "../../../app/**",
+        ...featureCrossImports
+      ])
+    }
+  },
+  {
+    files: ["features/*/hooks/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../components/**",
+        "../../components/**",
+        "../api/**",
+        "../../api/**",
+        "../app/**",
+        "../../app/**",
+        "../../../app/**",
+        "../../../components/**",
+        ...featureCrossImports
+      ])
+    }
+  },
+  {
+    files: ["features/*/services/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../components/**",
+        "../../components/**",
+        "../hooks/**",
+        "../../hooks/**",
+        "../app/**",
+        "../../app/**",
+        "../../../app/**",
+        "../../../components/**",
+        ...featureCrossImports
+      ], ["react", "react-native", "expo-router"])
+    }
+  },
+  {
+    files: ["features/*/api/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../components/**",
+        "../../components/**",
+        "../hooks/**",
+        "../../hooks/**",
+        "../services/**",
+        "../../services/**",
+        "../app/**",
+        "../../app/**",
+        "../../../app/**",
+        "../../../components/**",
+        ...featureCrossImports
+      ], ["react", "react-native", "expo-router"])
+    }
+  },
+  {
+    files: ["constants/**/*.{js,jsx,ts,tsx}", "types/**/*.{js,jsx,ts,tsx}", "utils/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../app/**",
+        "../features/**",
+        "../components/**"
+      ])
+    }
+  }
+];
