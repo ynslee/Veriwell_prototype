@@ -12,7 +12,11 @@ export default function CoachScreen() {
         <Text style={styles.subtitle}>Personalized coaching will be added later.</Text>
       </View>
 
-      <SectionCard title="Insights">
+      <SectionCard
+        style={styles.placeholderCard}
+        title="Insights"
+        titleStyle={styles.placeholderTitle}
+      >
         <Text style={styles.placeholder}>Insights are not available in this prototype.</Text>
       </SectionCard>
     </ScreenContainer>
@@ -36,8 +40,16 @@ const styles = StyleSheet.create({
     lineHeight: 23
   },
   placeholder: {
-    color: colors.textMuted,
+    color: colors.placeholderText,
     fontSize: 16,
     lineHeight: 23
+  },
+  placeholderCard: {
+    backgroundColor: colors.placeholderSurface,
+    borderColor: colors.placeholderBorder,
+    opacity: 0.72
+  },
+  placeholderTitle: {
+    color: colors.placeholderText
   }
 });

@@ -33,12 +33,12 @@ export default function HistoryScreen() {
 
       <View style={styles.segmentedTabs}>
         <Text style={[styles.segmentTab, styles.segmentTabActive]}>History</Text>
-        <Text style={styles.segmentTab}>Trends</Text>
-        <Text style={styles.segmentTab}>Reports</Text>
+        <Text style={[styles.segmentTab, styles.misleadingControl]}>Trends</Text>
+        <Text style={[styles.segmentTab, styles.misleadingControl]}>Reports</Text>
       </View>
 
       <View style={styles.filterRow}>
-        <View style={styles.dateChip}>
+        <View style={[styles.dateChip, styles.misleadingControl]}>
           <View style={styles.calendarIcon}>
             <View style={styles.calendarBinding} />
           </View>
@@ -54,14 +54,14 @@ export default function HistoryScreen() {
             style={[
               styles.filterChip,
               index === 0 && styles.filterChipActive,
-              index > 1 && styles.filterChipDisabled
+              index > 0 && styles.filterChipDisabled
             ]}
           >
             <Text
               style={[
                 styles.filterChipText,
                 index === 0 && styles.filterChipTextActive,
-                index > 1 && styles.filterChipTextDisabled
+                index > 0 && styles.filterChipTextDisabled
               ]}
             >
               {label}
@@ -228,6 +228,9 @@ const styles = StyleSheet.create({
   filterChipTextDisabled: {
     color: colors.textMuted
   },
+  misleadingControl: {
+    opacity: 0.52
+  },
   timelineCard: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -308,4 +311,3 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm
   }
 });
-

@@ -77,6 +77,7 @@ export default function TodayScreen() {
                     onPress={() => selectDashboardMenuItem(item)}
                     style={({ pressed }) => [
                       styles.dashboardMenuItem,
+                      item !== "Medication" && styles.misleadingControl,
                       pressed && styles.cardPressed
                     ]}
                   >
@@ -165,10 +166,11 @@ export default function TodayScreen() {
       <View style={styles.metricGrid}>
         <MetricTile
           accentColor={colors.accent}
-          caption={todayMeasurements.length ? `${todayMeasurements.length} readings today` : "No readings today"}
-          label="Readings in range"
-          progress={readingsInRange ?? 0}
-          value={readingsInRange === null ? "—" : `${Math.round(readingsInRange * 100)}%`}
+          caption="Goal: >70%"
+          label="Time in Range"
+          progress={0.78}
+          value="78%"
+          tone="mock"
         />
         <MetricTile
           accentColor={colors.primary}
@@ -176,14 +178,16 @@ export default function TodayScreen() {
           label="Steps"
           progress={0.68}
           value="6,842"
+          tone="mock"
         />
-        <MetricTile
+          <MetricTile
           accentColor={colors.purple}
           caption="On Board"
           label="Active Insulin"
           progress={0.52}
           unit="U"
           value="1.2"
+          tone="mock"
         />
       </View>
 
@@ -193,6 +197,7 @@ export default function TodayScreen() {
         onPress={() => router.push("/coach")}
         style={({ pressed }) => [
           styles.nextCard,
+          styles.mockedSurface,
           pressed && styles.cardPressed
         ]}
       >
@@ -208,7 +213,7 @@ export default function TodayScreen() {
         <Text style={styles.rowArrow}>{">"}</Text>
       </Pressable>
 
-      <View style={styles.summaryCard}>
+      <View style={[styles.summaryCard, styles.placeholderSurface]}>
         <View style={styles.summaryTextBlock}>
           <Text style={styles.summaryTitle}>AI Insight</Text>
           <Text style={styles.summaryText}>
@@ -329,7 +334,8 @@ function MetricTile({
   label,
   progress,
   unit,
-  value
+  value,
+  tone
 }: {
   accentColor: string;
   caption: string;
@@ -337,9 +343,10 @@ function MetricTile({
   progress: number;
   unit?: string;
   value: string;
+  tone?: "mock";
 }) {
   return (
-    <View style={styles.metricTile}>
+    <View style={[styles.metricTile, tone === "mock" && styles.mockedSurface]}>
       <Text style={styles.metricLabel}>{label}</Text>
       <View style={styles.metricValueRow}>
         <Text style={styles.metricValue}>{value}</Text>
@@ -398,7 +405,7 @@ function MealLogRow() {
       accessibilityLabel="Breakfast, 7:15 AM, 45 grams carbs"
       accessibilityRole="button"
       onPress={() => router.push("/history")}
-      style={styles.logRow}
+      style={[styles.logRow, styles.mockedSurface]}
     >
       <View style={styles.mealThumb}>
         <View style={styles.plate}>
@@ -509,6 +516,9 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "800"
   },
+  misleadingControl: {
+    opacity: 0.52
+  },
   greeting: {
     color: colors.text,
     fontSize: 27,
@@ -526,7 +536,8 @@ const styles = StyleSheet.create({
     height: 44,
     justifyContent: "center",
     position: "relative",
-    width: 44
+    width: 44,
+    opacity: 0.52
   },
   bellDome: {
     borderColor: colors.textMuted,
@@ -768,6 +779,11 @@ const styles = StyleSheet.create({
     minHeight: 112,
     padding: spacing.md
   },
+  mockedSurface: {
+    backgroundColor: colors.mockSurface,
+    borderColor: colors.mockBorder,
+    opacity: 0.72
+  },
   metricLabel: {
     color: colors.text,
     fontSize: 14,
@@ -886,6 +902,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     marginBottom: spacing.xl,
     padding: spacing.lg
+  },
+  placeholderSurface: {
+    backgroundColor: colors.placeholderSurface,
+    borderColor: colors.placeholderBorder,
+    opacity: 0.72
   },
   summaryTextBlock: {
     flex: 1

@@ -11,6 +11,12 @@ export const colors = {
   purple: "#7C3AED",
   orange: "#F97316",
   danger: "#B42318",
+  mockSurface: "#ECFDF3",
+  mockBorder: "#ABEFC6",
+  mockText: "#067647",
+  placeholderSurface: "#FEF3F2",
+  placeholderBorder: "#FDA29B",
+  placeholderText: "#B42318",
   disabled: "#98A2B3",
   shadow: "#101828"
 };

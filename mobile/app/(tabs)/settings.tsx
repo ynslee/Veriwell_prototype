@@ -16,6 +16,7 @@ interface ToggleRowProps {
   onToggle: (enabled: boolean) => void;
   status?: string;
   subtitle: string;
+  tone?: "mock" | "placeholder";
 }
 
 interface DetailRowProps {
@@ -25,6 +26,7 @@ interface DetailRowProps {
   onPress?: () => void;
   status: string;
   subtitle: string;
+  tone?: "mock" | "placeholder";
 }
 
 export default function CareScreen() {
@@ -44,7 +46,7 @@ export default function CareScreen() {
         </Text>
       </View>
 
-      <View style={styles.summaryCard}>
+      <View style={[styles.summaryCard, styles.placeholderSummary]}>
         <View style={styles.summaryIcon}>
           <View style={styles.heartLeft} />
           <View style={styles.heartRight} />
@@ -67,6 +69,7 @@ export default function CareScreen() {
           onToggle={setNotificationsEnabled}
           status={notificationsEnabled ? "On" : "Off"}
           subtitle="Daily summary and gentle check-in prompts"
+          tone="placeholder"
         />
         <ToggleRow
           accentColor={colors.accent}
@@ -74,8 +77,9 @@ export default function CareScreen() {
           icon="G"
           label="Blood sugar"
           onToggle={setGlucoseRemindersEnabled}
-          status={glucoseRemindersEnabled ? "On" : "Off"}
-          subtitle="Glucose reminders (prototype toggle)"
+          status="mmol/L"
+          subtitle="Default unit, glucose reminders, and manual entry preferences"
+          tone="placeholder"
         />
       </SettingsSection>
 
@@ -121,6 +125,7 @@ export default function CareScreen() {
           onToggle={setMealTrackingEnabled}
           status={mealTrackingEnabled ? "On" : "Later"}
           subtitle="Meal, snack, and food logging preferences"
+          tone="placeholder"
         />
         <DetailRow
           accentColor={colors.purple}
@@ -129,6 +134,7 @@ export default function CareScreen() {
           onPress={() => router.push("/medications")}
           status="Open"
           subtitle="Medication schedule, dose reminders, and logging"
+          tone="mock"
         />
         <ToggleRow
           accentColor="#2E90FA"
@@ -138,6 +144,7 @@ export default function CareScreen() {
           onToggle={setActivityTrackingEnabled}
           status={activityTrackingEnabled ? "On" : "Later"}
           subtitle="Steps, movement, and exercise tracking preferences"
+          tone="placeholder"
         />
       </SettingsSection>
 
@@ -148,6 +155,7 @@ export default function CareScreen() {
           label="Device connections"
           status="Not connected"
           subtitle="Glucose meters, wearables, and health platforms"
+          tone="placeholder"
         />
       </SettingsSection>
     </ScreenContainer>
@@ -176,10 +184,11 @@ function ToggleRow({
   label,
   onToggle,
   status,
-  subtitle
+  subtitle,
+  tone
 }: ToggleRowProps) {
   return (
-    <View style={styles.settingRow}>
+    <View style={[styles.settingRow, getToneStyle(tone)]}>
       <View style={[styles.settingIcon, { backgroundColor: `${accentColor}18` }]}>
         <Text style={[styles.settingIconText, { color: accentColor }]}>{icon}</Text>
       </View>
@@ -212,14 +221,19 @@ function DetailRow({
   label,
   onPress,
   status,
-  subtitle
+  subtitle,
+  tone
 }: DetailRowProps) {
   return (
     <Pressable
       accessibilityLabel={`${label}, ${status}`}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.settingRow, pressed && styles.pressedRow]}
+      style={({ pressed }) => [
+        styles.settingRow,
+        getToneStyle(tone),
+        pressed && styles.pressedRow
+      ]}
     >
       <View style={[styles.settingIcon, { backgroundColor: `${accentColor}18` }]}>
         <Text style={[styles.settingIconText, { color: accentColor }]}>{icon}</Text>
@@ -236,6 +250,18 @@ function DetailRow({
       <Text style={styles.rowArrow}>{">"}</Text>
     </Pressable>
   );
+}
+
+function getToneStyle(tone?: "mock" | "placeholder") {
+  if (tone === "mock") {
+    return styles.mockRow;
+  }
+
+  if (tone === "placeholder") {
+    return styles.placeholderRow;
+  }
+
+  return undefined;
 }
 
 const cardShadow = {
@@ -281,6 +307,11 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     marginBottom: spacing.xl,
     padding: spacing.lg
+  },
+  placeholderSummary: {
+    backgroundColor: colors.placeholderSurface,
+    borderColor: colors.placeholderBorder,
+    opacity: 0.72
   },
   summaryIcon: {
     alignItems: "center",
@@ -362,6 +393,16 @@ const styles = StyleSheet.create({
     minHeight: 86,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md
+  },
+  mockRow: {
+    backgroundColor: colors.mockSurface,
+    borderBottomColor: colors.mockBorder,
+    opacity: 0.72
+  },
+  placeholderRow: {
+    backgroundColor: colors.placeholderSurface,
+    borderBottomColor: colors.placeholderBorder,
+    opacity: 0.68
   },
   pressedRow: {
     backgroundColor: colors.surfaceMuted

@@ -1,17 +1,26 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle
+} from "react-native";
 
 import { colors, radii, spacing } from "../constants/theme";
 
 interface SectionCardProps {
   title: string;
   children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  titleStyle?: StyleProp<TextStyle>;
 }
 
-export function SectionCard({ title, children }: SectionCardProps) {
+export function SectionCard({ children, style, title, titleStyle }: SectionCardProps) {
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>{title}</Text>
+    <View style={[styles.card, style]}>
+      <Text style={[styles.title, titleStyle]}>{title}</Text>
       {children}
     </View>
   );

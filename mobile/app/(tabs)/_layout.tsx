@@ -66,6 +66,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused }) => (
             <TabIcon color={color} focused={focused} name="coach" />
           ),
+          tabBarItemStyle: { opacity: 0.48 },
           title: "Coach"
         }}
       />
