@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "veriwell",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "plugins": [
       "expo-router"
     ],
@@ -17,11 +16,10 @@
       "supportsTablet": true
     },
     "android": {
-      "edgeToEdgeEnabled": true
+      "package": "com.anonymous.veriwellmobile"
     },
     "web": {
       "bundler": "metro"
     }
   }
 }
-
