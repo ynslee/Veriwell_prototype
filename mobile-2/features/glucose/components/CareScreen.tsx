@@ -1,32 +1,13 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { DetailRow, ToggleRow } from "./CareSettingRows";
+import { CareSettingsSection } from "./CareSettingsSection";
 import { GlucoseUnitSelector } from "./GlucoseUnitSelector";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../../constants/theme";
-
-interface ToggleRowProps {
-  accentColor: string;
-  enabled: boolean;
-  icon: string;
-  label: string;
-  onToggle: (enabled: boolean) => void;
-  status?: string;
-  subtitle: string;
-  tone?: "mock" | "placeholder";
-}
-
-interface DetailRowProps {
-  accentColor: string;
-  icon: string;
-  label: string;
-  onPress?: () => void;
-  status: string;
-  subtitle: string;
-  tone?: "mock" | "placeholder";
-}
 
 export function CareScreen() {
   const { preferredUnit, setPreferredUnit, preferenceError, target, targetSource, syncStatus, retrySettingsSync } = useGlucose();
@@ -61,7 +42,7 @@ export function CareScreen() {
         </View>
       </View>
 
-      <SettingsSection title="Daily settings">
+      <CareSettingsSection title="Daily settings">
         <ToggleRow
           accentColor={colors.primary}
           enabled={notificationsEnabled}
@@ -82,18 +63,18 @@ export function CareScreen() {
           subtitle="Default unit, glucose reminders, and manual entry preferences"
           tone="placeholder"
         />
-      </SettingsSection>
+      </CareSettingsSection>
 
-      <SettingsSection title="Glucose units">
+      <CareSettingsSection title="Glucose units">
         <View style={{ padding: spacing.lg, gap: spacing.md }}>
           <Text style={styles.settingSubtitle}>Preferred unit for entry, Home, History, and charts.</Text>
           <GlucoseUnitSelector value={preferredUnit} onChange={setPreferredUnit} />
           <Text style={styles.settingSubtitle}>Target: {formatGlucoseTarget(preferredUnit, target)}.</Text>
           {preferenceError ? <Text accessibilityLiveRegion="polite" style={styles.settingSubtitle}>{preferenceError}</Text> : null}
         </View>
-      </SettingsSection>
+      </CareSettingsSection>
 
-      <SettingsSection title="Glucose target">
+      <CareSettingsSection title="Glucose target">
         <DetailRow
           accentColor={colors.accent}
           icon="G"
@@ -115,9 +96,9 @@ export function CareScreen() {
             </Pressable>
           ) : null}
         </View>
-      </SettingsSection>
+      </CareSettingsSection>
 
-      <SettingsSection title="Tracking areas">
+      <CareSettingsSection title="Tracking areas">
         <ToggleRow
           accentColor={colors.orange}
           enabled={mealTrackingEnabled}
@@ -147,9 +128,9 @@ export function CareScreen() {
           subtitle="Steps, movement, and exercise tracking preferences"
           tone="placeholder"
         />
-      </SettingsSection>
+      </CareSettingsSection>
 
-      <SettingsSection title="Connections">
+      <CareSettingsSection title="Connections">
         <DetailRow
           accentColor="#2FC3B4"
           icon="D"
@@ -158,111 +139,9 @@ export function CareScreen() {
           subtitle="Glucose meters, wearables, and health platforms"
           tone="placeholder"
         />
-      </SettingsSection>
+      </CareSettingsSection>
     </ScreenContainer>
   );
-}
-
-function SettingsSection({
-  children,
-  title
-}: {
-  children: React.ReactNode;
-  title: string;
-}) {
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <View style={styles.sectionCard}>{children}</View>
-    </View>
-  );
-}
-
-function ToggleRow({
-  accentColor,
-  enabled,
-  icon,
-  label,
-  onToggle,
-  status,
-  subtitle,
-  tone
-}: ToggleRowProps) {
-  return (
-    <View style={[styles.settingRow, getToneStyle(tone)]}>
-      <View style={[styles.settingIcon, { backgroundColor: `${accentColor}18` }]}>
-        <Text style={[styles.settingIconText, { color: accentColor }]}>{icon}</Text>
-      </View>
-
-      <View style={styles.settingCopy}>
-        <View style={styles.settingTitleRow}>
-          <Text style={styles.settingLabel}>{label}</Text>
-          {status ? <Text style={styles.statusText}>{status}</Text> : null}
-        </View>
-        <Text style={styles.settingSubtitle}>{subtitle}</Text>
-      </View>
-
-      <Switch
-        accessibilityLabel={`${label} setting`}
-        onValueChange={onToggle}
-        thumbColor={colors.surface}
-        trackColor={{
-          false: colors.border,
-          true: accentColor
-        }}
-        value={enabled}
-      />
-    </View>
-  );
-}
-
-function DetailRow({
-  accentColor,
-  icon,
-  label,
-  onPress,
-  status,
-  subtitle,
-  tone
-}: DetailRowProps) {
-  return (
-    <Pressable
-      accessibilityLabel={`${label}, ${status}`}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.settingRow,
-        getToneStyle(tone),
-        pressed && styles.pressedRow
-      ]}
-    >
-      <View style={[styles.settingIcon, { backgroundColor: `${accentColor}18` }]}>
-        <Text style={[styles.settingIconText, { color: accentColor }]}>{icon}</Text>
-      </View>
-
-      <View style={styles.settingCopy}>
-        <View style={styles.settingTitleRow}>
-          <Text style={styles.settingLabel}>{label}</Text>
-          <Text style={styles.statusText}>{status}</Text>
-        </View>
-        <Text style={styles.settingSubtitle}>{subtitle}</Text>
-      </View>
-
-      <Text style={styles.rowArrow}>{">"}</Text>
-    </Pressable>
-  );
-}
-
-function getToneStyle(tone?: "mock" | "placeholder") {
-  if (tone === "mock") {
-    return styles.mockRow;
-  }
-
-  if (tone === "placeholder") {
-    return styles.placeholderRow;
-  }
-
-  return undefined;
 }
 
 const cardShadow = {
@@ -367,89 +246,16 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     lineHeight: 22
   },
-  section: {
-    marginBottom: spacing.xl
-  },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "900",
-    marginBottom: spacing.md,
-    paddingHorizontal: spacing.sm
-  },
-  sectionCard: {
-    ...cardShadow,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden"
-  },
-  settingRow: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.md,
-    minHeight: 86,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md
-  },
-  mockRow: {
-    backgroundColor: colors.mockSurface,
-    borderBottomColor: colors.mockBorder,
-    opacity: 0.72
-  },
-  placeholderRow: {
-    backgroundColor: colors.placeholderSurface,
-    borderBottomColor: colors.placeholderBorder,
-    opacity: 0.68
-  },
-  pressedRow: {
-    backgroundColor: colors.surfaceMuted
-  },
-  settingIcon: {
-    alignItems: "center",
-    borderRadius: 21,
-    height: 42,
-    justifyContent: "center",
-    width: 42
-  },
-  settingIconText: {
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  settingCopy: {
-    flex: 1,
-    gap: spacing.xs
-  },
-  settingTitleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    justifyContent: "space-between"
-  },
   settingLabel: {
     color: colors.text,
     flexShrink: 1,
     fontSize: 16,
     fontWeight: "900"
   },
-  statusText: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: "800"
-  },
   settingSubtitle: {
     color: colors.textMuted,
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20
-  },
-  rowArrow: {
-    color: colors.disabled,
-    fontSize: 24,
-    fontWeight: "700"
   }
 });

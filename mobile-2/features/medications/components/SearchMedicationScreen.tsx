@@ -13,7 +13,7 @@ import {
 import {
   MedicationSearchRow,
   SearchInput
-} from "./MedicationFlowControls";
+} from "./MedicationSearchControls";
 import type { MedicationSearchItem } from "../types";
 
 function getParam(value: string | string[] | undefined) {

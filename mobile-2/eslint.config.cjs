@@ -57,6 +57,20 @@ module.exports = [
     }
   },
   {
+    files: ["features/today/components/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../services/**",
+        "../../**/services/**",
+        "../api/**",
+        "../../**/api/**",
+        "../app/**",
+        "../../app/**",
+        "../../../app/**"
+      ])
+    }
+  },
+  {
     files: ["features/*/hooks/**/*.{js,jsx,ts,tsx}"],
     rules: {
       "no-restricted-imports": restrictedImports([

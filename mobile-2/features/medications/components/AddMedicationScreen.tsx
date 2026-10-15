@@ -10,10 +10,7 @@ import {
   MedicationScreenHeader,
   ToggleRow
 } from "./MedicationForm";
-import {
-  OptionChip,
-  SelectableField
-} from "./MedicationFlowControls";
+import { OptionChip, SelectableField } from "./MedicationChoiceControls";
 import { useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
 
 const medicationTypes = ["Tablet", "Capsule", "Liquid", "Injection", "Topical", "Other"];

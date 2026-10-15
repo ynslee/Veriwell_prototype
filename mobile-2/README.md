@@ -24,7 +24,7 @@ VeriWell uses a feature-based layered architecture. Code dependencies flow in on
 direction only:
 
 ```text
-app routes → components → hooks → services → api
+app routes → screen composition → feature components/hooks → services → api
 ```
 
 The direction is intentional. UI code can be replaced without changing business
@@ -46,6 +46,12 @@ features/<feature>/
   api/                       Feature data sources and typed data access
   types.ts                   Feature-owned types
 ```
+
+Screen-composition features such as `features/today/` own the layout of a
+cross-domain screen. Their components may compose public components and hooks
+from domain features, but they must not import feature services or APIs and
+must not contain domain business rules. Domain-specific UI and logic remain in
+their owning feature.
 
 ### Layer rules
 
@@ -70,7 +76,9 @@ features/<feature>/
   typed so a mock backend can be replaced without changing hooks or components.
 - Dependencies must point downward. Do not import sideways between feature
   layers or upward from services and APIs into hooks, components, or routes.
-  Shared code should be promoted to the appropriate root directory rather
+  A screen-composition feature is the explicit exception for composing public
+  feature components and hooks; it still cannot reach into feature services or
+  APIs. Shared code should be promoted to the appropriate root directory rather
   than creating a cross-feature dependency.
 
 These boundaries are enforced by ESLint in `eslint.config.cjs`. The lint rules
@@ -81,7 +89,9 @@ moving code; do not bypass the rule by reaching through another layer.
 ### Adding a feature or screen
 
 1. Keep the Expo Router file in `app/` and make it a thin route wrapper.
-2. Put feature-specific UI in `features/<feature>/components/`.
+2. Put feature-specific UI in `features/<feature>/components/`. For a
+   cross-domain screen, put composition-only UI in a screen feature such as
+   `features/today/components/` and keep domain UI in its owning feature.
 3. Put screen state and event handlers in `features/<feature>/hooks/`.
 4. Put domain decisions and transformations in
    `features/<feature>/services/`.

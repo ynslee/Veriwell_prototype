@@ -10,11 +10,11 @@ import {
   MedicationScreenHeader,
   ToggleRow
 } from "./MedicationForm";
+import { OptionChip } from "./MedicationChoiceControls";
 import {
-  OptionChip,
   ScheduleDoseCard,
   StepHeader
-} from "./MedicationFlowControls";
+} from "./MedicationScheduleControls";
 import type { MedicationScheduleDose } from "../types";
 
 const frequencies = [
