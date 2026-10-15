@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 
-import { GlucoseUnitSelector } from "../../components/GlucoseUnitSelector";
+import { GlucoseUnitSelector } from "../../features/glucose/components/GlucoseUnitSelector";
 import { useGlucose } from "../../features/glucose/hooks/GlucoseProvider";
 import { formatGlucoseTarget } from "../../features/glucose/services/glucose";
 import { ScreenContainer } from "../../components/ScreenContainer";

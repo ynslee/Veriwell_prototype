@@ -1,13 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radii, spacing } from "../constants/theme";
-import type { GlucoseUnit } from "../features/glucose/types";
-import { glucoseUnits } from "../features/glucose/services/glucose";
+import { colors, radii, spacing } from "../../../constants/theme";
+import type { GlucoseUnit } from "../types";
+import { useGlucoseUnits } from "../hooks/useGlucosePresentation";
 
 export function GlucoseUnitSelector({ value, onChange }: {
   value: GlucoseUnit;
   onChange: (unit: GlucoseUnit) => void;
 }) {
+  const glucoseUnits = useGlucoseUnits();
   return (
     <View style={styles.row}>
       {glucoseUnits.map((unit) => (

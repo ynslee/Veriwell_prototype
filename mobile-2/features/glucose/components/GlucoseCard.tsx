@@ -1,11 +1,9 @@
 import { Link } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, spacing } from "../constants/theme";
-import type { GlucoseMeasurement } from "../features/glucose/types";
-import { formatTime } from "../utils/date";
-import { useGlucose } from "../features/glucose/hooks/GlucoseProvider";
-import { formatMeasurementValue, glucoseContextLabels } from "../features/glucose/services/glucose";
+import { colors, spacing } from "../../../constants/theme";
+import type { GlucoseMeasurement } from "../types";
+import { useGlucoseCardData } from "../hooks/useGlucosePresentation";
 
 interface GlucoseCardProps {
   measurement: GlucoseMeasurement;
@@ -16,15 +14,15 @@ export function GlucoseCard({
   measurement,
   showHistoryLink = true
 }: GlucoseCardProps) {
-  const { preferredUnit } = useGlucose();
+  const { contextLabel, displayValue, preferredUnit, timeLabel } = useGlucoseCardData(measurement);
   return (
     <View>
       <Text style={styles.value}>
-        {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
+        {displayValue} {preferredUnit}
       </Text>
       <View style={styles.metaRow}>
-        <Text style={styles.meta}>{glucoseContextLabels[measurement.context]}</Text>
-        <Text style={styles.meta}>{formatTime(measurement.measuredAt)}</Text>
+        <Text style={styles.meta}>{contextLabel}</Text>
+        <Text style={styles.meta}>{timeLabel}</Text>
       </View>
 
       {showHistoryLink ? (

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 
-import { GlucoseUnitSelector } from "../../components/GlucoseUnitSelector";
+import { GlucoseUnitSelector } from "../../features/glucose/components/GlucoseUnitSelector";
 import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
