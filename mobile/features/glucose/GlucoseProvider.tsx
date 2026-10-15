@@ -7,7 +7,7 @@ import {
   type PropsWithChildren
 } from "react";
 
-import { mockGlucoseMeasurements } from "../../data/mockGlucose";
+import { mockGlucoseMeasurements } from "../../fixtures/mockGlucose";
 import type { GlucoseMeasurement } from "../../types/glucose";
 import { sortMeasurements } from "../../utils/glucose";
 
