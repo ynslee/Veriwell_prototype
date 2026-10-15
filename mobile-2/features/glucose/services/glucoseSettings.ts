@@ -1,7 +1,9 @@
 import type { GlucoseRecommendation, GlucoseSettings, GlucoseTarget } from "../types";
-import { demoGlucoseRecommendation as apiDemoGlucoseRecommendation } from "../api/mockGlucoseSettings";
-import { getGlucoseSettingsApi } from "../api/settingsRepository";
-import type { GlucoseSettingsBackend, SettingsSyncStatus } from "../api/settingsRepository";
+import { demoGlucoseRecommendation as apiDemoGlucoseRecommendation } from "../api/mockGlucoseSettings.ts";
+import { getGlucoseSettingsApi } from "../api/settingsRepository.ts";
+import type {
+  GlucoseSettingsApi, GlucoseSettingsBackend, SettingsSyncStatus
+} from "../api/settingsRepository";
 
 export const demoGlucoseRecommendation = apiDemoGlucoseRecommendation;
 export type { GlucoseSettingsBackend, SettingsSyncStatus } from "../api/settingsRepository";
@@ -42,8 +44,13 @@ export function isGlucoseSettings(value: unknown): value is GlucoseSettings {
       typeof settings.updatedAt === "string" && Number.isFinite(Date.parse(settings.updatedAt)));
 }
 
-export function createGlucoseSettingsRepository(sendToBackend?: GlucoseSettingsBackend) {
-  const api = getGlucoseSettingsApi(sendToBackend);
+export function createGlucoseSettingsRepository(
+  apiOrBackend?: GlucoseSettingsApi | GlucoseSettingsBackend,
+  sendToBackend?: GlucoseSettingsBackend
+) {
+  const api = typeof apiOrBackend === "function" || apiOrBackend === undefined
+    ? getGlucoseSettingsApi(apiOrBackend)
+    : apiOrBackend;
   return {
     async load(initial: GlucoseSettings): Promise<GlucoseSettings> {
       const raw = await api.loadSavedSettings();

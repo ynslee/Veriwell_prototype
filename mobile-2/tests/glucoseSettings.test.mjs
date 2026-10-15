@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  createGlucoseSettingsApi, glucoseSettingsKey
+} from "../features/glucose/api/settingsRepository.ts";
+import {
   createGlucoseSettingsRepository, createInitialGlucoseSettings,
-  glucoseSettingsKey, isValidGlucoseTarget
-} from "../features/glucose/settingsRepository.ts";
+  isValidGlucoseTarget
+} from "../features/glucose/services/glucoseSettings.ts";
 
 function memoryStorage() {
   const items = new Map();
@@ -14,12 +17,14 @@ function memoryStorage() {
   };
 }
 const savedSettings = () => ({ ...createInitialGlucoseSettings(), updatedAt: "2026-10-15T10:00:00Z" });
+const repository = (storage, sendToBackend) =>
+  createGlucoseSettingsRepository(createGlucoseSettingsApi(storage, sendToBackend));
 
 test("initial settings use a supplied target suggestion", async () => {
   const recommendation = { id: "suggestion-123", target: { low: 90, high: 126, unit: "mg/dL" }, isDemo: false };
   const initial = createInitialGlucoseSettings(recommendation);
-  const repository = createGlucoseSettingsRepository(memoryStorage());
-  const loaded = await repository.load(initial);
+  const settingsRepository = repository(memoryStorage());
+  const loaded = await settingsRepository.load(initial);
   assert.deepEqual(loaded.target, recommendation.target);
   assert.equal(loaded.recommendationId, recommendation.id);
   assert.equal(loaded.targetSource, "recommended");
@@ -28,15 +33,15 @@ test("initial settings use a supplied target suggestion", async () => {
 test("legacy preferred unit is preserved", async () => {
   const storage = memoryStorage();
   storage.items.set("veriwell.glucose.preferredUnit.v1", "mg/dL");
-  const loaded = await createGlucoseSettingsRepository(storage).load(createInitialGlucoseSettings());
+  const loaded = await repository(storage).load(createInitialGlucoseSettings());
   assert.equal(loaded.preferredUnit, "mg/dL");
 });
 
 test("target changes and metadata survive reload and override new suggestions", async () => {
-  const repository = createGlucoseSettingsRepository(memoryStorage());
+  const settingsRepository = repository(memoryStorage());
   const settings = { ...savedSettings(), target: { low: 90, high: 126, unit: "mg/dL" }, targetSource: "user" };
-  assert.equal(await repository.save(settings), "local-only");
-  const reloaded = await repository.load(createInitialGlucoseSettings());
+  assert.equal(await settingsRepository.save(settings), "local-only");
+  const reloaded = await settingsRepository.load(createInitialGlucoseSettings());
   assert.deepEqual(reloaded, settings);
 });
 
@@ -45,40 +50,40 @@ test("invalid targets and corrupt settings are rejected", async () => {
     assert.equal(isValidGlucoseTarget(target), false);
   }
   const storage = memoryStorage();
-  const repository = createGlucoseSettingsRepository(storage);
+  const settingsRepository = repository(storage);
   storage.items.set(glucoseSettingsKey, '{"version":99}');
-  await assert.rejects(repository.load(createInitialGlucoseSettings()));
-  await assert.rejects(repository.save({ ...savedSettings(), target: { low: 180, high: 70, unit: "mg/dL" } }));
+  await assert.rejects(settingsRepository.load(createInitialGlucoseSettings()));
+  await assert.rejects(settingsRepository.save({ ...savedSettings(), target: { low: 180, high: 70, unit: "mg/dL" } }));
 });
 
 test("backend receives the canonical snapshot only after local persistence", async () => {
   const storage = memoryStorage();
   const settings = savedSettings();
-  const repository = createGlucoseSettingsRepository(storage, async (payload) => {
+  const settingsRepository = repository(storage, async (payload) => {
     assert.deepEqual(JSON.parse(storage.items.get(glucoseSettingsKey)), settings);
     assert.deepEqual(payload, settings);
     payload.target.low = 999;
   });
-  assert.equal(await repository.save(settings), "synced");
+  assert.equal(await settingsRepository.save(settings), "synced");
   assert.equal(settings.target.low, 70);
 });
 
 test("backend failure retains the latest local data and can be retried", async () => {
   const storage = memoryStorage();
   let failing = true;
-  const repository = createGlucoseSettingsRepository(storage, async () => { if (failing) throw new Error("offline"); });
+  const settingsRepository = repository(storage, async () => { if (failing) throw new Error("offline"); });
   const settings = savedSettings();
-  assert.equal(await repository.save(settings), "sync-error");
-  assert.deepEqual(await repository.load(createInitialGlucoseSettings()), settings);
+  assert.equal(await settingsRepository.save(settings), "sync-error");
+  assert.deepEqual(await settingsRepository.load(createInitialGlucoseSettings()), settings);
   failing = false;
-  assert.equal(await repository.save(settings), "synced");
+  assert.equal(await settingsRepository.save(settings), "synced");
 });
 
 test("local write failure prevents backend transmission", async () => {
   let backendCalled = false;
   const storage = { async getItem() { return null; }, async setItem() { throw new Error("storage full"); } };
-  const repository = createGlucoseSettingsRepository(storage, async () => { backendCalled = true; });
-  await assert.rejects(repository.save(savedSettings()));
+  const settingsRepository = repository(storage, async () => { backendCalled = true; });
+  await assert.rejects(settingsRepository.save(savedSettings()));
   assert.equal(backendCalled, false);
 });
 
@@ -86,8 +91,8 @@ test("retired onboarding metadata is removed while keeping saved target and unit
   const storage = memoryStorage();
   const settings = { ...savedSettings(), preferredUnit: "mg/dL", target: { low: 90, high: 126, unit: "mg/dL" } };
   storage.items.set(glucoseSettingsKey, JSON.stringify({ ...settings, setupCompleted: false }));
-  const repository = createGlucoseSettingsRepository(storage);
-  const loaded = await repository.load(createInitialGlucoseSettings());
+  const settingsRepository = repository(storage);
+  const loaded = await settingsRepository.load(createInitialGlucoseSettings());
   assert.deepEqual(loaded, settings);
   assert.equal("setupCompleted" in loaded, false);
 });

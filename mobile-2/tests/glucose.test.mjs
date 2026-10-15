@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   convertGlucose, formatGlucose, formatGlucoseTarget, formatMeasurementValue,
   getGlucoseStatus, getGlucoseTarget, getReadingsInRange, isGlucoseUnit, parseGlucoseTargetInput
-} from "../utils/glucose.ts";
+} from "../features/glucose/services/glucose.ts";
 
 const target = { low: 70, high: 180, unit: "mg/dL" };
 

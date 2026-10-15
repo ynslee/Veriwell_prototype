@@ -1,5 +1,5 @@
 import type { GlucoseContext, GlucoseMeasurement, GlucoseTarget, GlucoseUnit } from "../types";
-import { mockGlucoseMeasurements } from "../api/mockGlucose";
+import { mockGlucoseMeasurements } from "../api/mockGlucose.ts";
 
 export function getInitialGlucoseMeasurements(): GlucoseMeasurement[] {
   return sortMeasurements(mockGlucoseMeasurements);
