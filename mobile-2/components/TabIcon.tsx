@@ -74,9 +74,5 @@ function CareGlyph({ color }: { color: ColorValue }) {
 }
 
 const addShadow = {
-  shadowColor: colors.primary,
-  shadowOffset: { width: 0, height: 10 },
-  shadowOpacity: 0.26,
-  shadowRadius: 16,
-  elevation: 3
+  boxShadow: "0px 10px 16px rgba(11, 93, 223, 0.26)"
 };

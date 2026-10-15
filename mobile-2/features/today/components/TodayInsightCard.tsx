@@ -1,6 +1,5 @@
 import { Pressable, Text, View } from "react-native";
 
-import { colors } from "../../../constants/theme";
 
 interface TodayInsightCardProps {
   onPress: () => void;
@@ -38,9 +37,5 @@ export function TodayInsightCard({ onPress }: TodayInsightCardProps) {
 }
 
 const cardShadow = {
-  elevation: 3,
-  shadowColor: colors.shadow,
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.07,
-  shadowRadius: 16
+  boxShadow: "0px 8px 16px rgba(16, 24, 40, 0.07)"
 };

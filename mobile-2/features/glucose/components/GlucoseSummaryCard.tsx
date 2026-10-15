@@ -2,7 +2,6 @@ import { Pressable, Text, View } from "react-native";
 
 import { EmptyState } from "../../../components/EmptyState";
 import { PrimaryButton } from "../../../components/PrimaryButton";
-import { colors } from "../../../constants/theme";
 import type { GlucoseMeasurement, GlucoseTarget, GlucoseUnit } from "../types";
 import { useGlucoseView } from "../hooks/useGlucoseView";
 import { GlucoseTrendChart } from "./GlucoseTrendChart";
@@ -91,9 +90,5 @@ export function GlucoseSummaryCard({
 }
 
 const cardShadow = {
-  elevation: 3,
-  shadowColor: colors.shadow,
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.07,
-  shadowRadius: 16
+  boxShadow: "0px 8px 16px rgba(16, 24, 40, 0.07)"
 };

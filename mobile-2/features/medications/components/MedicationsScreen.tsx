@@ -148,9 +148,5 @@ export function MedicationsScreen() {
 }
 
 const cardShadow = {
-  elevation: 3,
-  shadowColor: colors.shadow,
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.08,
-  shadowRadius: 18
+  boxShadow: "0px 8px 18px rgba(16, 24, 40, 0.08)"
 };
