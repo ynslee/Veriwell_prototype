@@ -1,4 +1,21 @@
-import { medications, todayMedicationDoses } from "../api/mockMedications";
+import {
+  defaultScheduleDoses,
+  medicationSearchItems,
+  medications,
+  todayMedicationDoses
+} from "../api/mockMedications";
+
+export function getDefaultScheduleDoses() {
+  return defaultScheduleDoses;
+}
+
+export function getMedicationSearchItems() {
+  return medicationSearchItems;
+}
+
+export function getMedications() {
+  return medications;
+}
 
 export function getInitialTodayMedicationDoses() {
   return todayMedicationDoses;
