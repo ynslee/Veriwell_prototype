@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors, spacing } from "../constants/theme";
 import type { GlucoseMeasurement } from "../types/glucose";
 import { formatTime } from "../utils/date";
-import { glucoseContextLabels } from "../utils/glucose";
+import { useGlucose } from "../features/glucose/GlucoseProvider";
+import { formatMeasurementValue, glucoseContextLabels } from "../utils/glucose";
 
 interface GlucoseCardProps {
   measurement: GlucoseMeasurement;
@@ -15,10 +16,11 @@ export function GlucoseCard({
   measurement,
   showHistoryLink = true
 }: GlucoseCardProps) {
+  const { preferredUnit } = useGlucose();
   return (
     <View>
       <Text style={styles.value}>
-        {measurement.value.toFixed(1)} {measurement.unit}
+        {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
       </Text>
       <View style={styles.metaRow}>
         <Text style={styles.meta}>{glucoseContextLabels[measurement.context]}</Text>

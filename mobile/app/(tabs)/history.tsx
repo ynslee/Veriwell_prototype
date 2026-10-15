@@ -7,7 +7,7 @@ import { colors, radii, spacing } from "../../constants/theme";
 import { useGlucose } from "../../features/glucose/GlucoseProvider";
 import type { GlucoseMeasurement } from "../../types/glucose";
 import { formatDayLabel, formatTime } from "../../utils/date";
-import { glucoseContextLabels } from "../../utils/glucose";
+import { formatMeasurementValue, glucoseContextLabels } from "../../utils/glucose";
 
 const filterLabels = ["All", "Glucose", "Meals", "Meds", "Activity"];
 
@@ -94,14 +94,6 @@ export default function HistoryScreen() {
   );
 }
 
-function formatMeasurementValue(measurement: GlucoseMeasurement): string {
-  if (measurement.unit === "mg/dL") {
-    return String(Math.round(measurement.value));
-  }
-
-  return measurement.value.toFixed(1);
-}
-
 function TimelineRow({
   measurement,
   showLine
@@ -109,6 +101,7 @@ function TimelineRow({
   measurement: GlucoseMeasurement;
   showLine: boolean;
 }) {
+  const { preferredUnit } = useGlucose();
   return (
     <View style={styles.timelineRow}>
       <Text style={styles.time}>{formatTime(measurement.measuredAt)}</Text>
@@ -120,7 +113,7 @@ function TimelineRow({
       </View>
       <View style={styles.timelineDetails}>
         <Text style={styles.value}>
-          {formatMeasurementValue(measurement)} {measurement.unit}
+          {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
         </Text>
         <Text style={styles.context}>{glucoseContextLabels[measurement.context]}</Text>
       </View>

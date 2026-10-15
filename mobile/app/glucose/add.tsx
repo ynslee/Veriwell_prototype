@@ -10,20 +10,18 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 
+import { GlucoseUnitSelector } from "../../components/GlucoseUnitSelector";
 import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
 import { useGlucose } from "../../features/glucose/GlucoseProvider";
 import type { GlucoseContext, GlucoseUnit } from "../../types/glucose";
 import { buildMeasuredAt, getCurrentTimeInput } from "../../utils/date";
-import { glucoseContextLabels, glucoseContextOptions } from "../../utils/glucose";
-
-const units: GlucoseUnit[] = ["mmol/L", "mg/dL"];
+import { convertGlucose, formatGlucose, glucoseContextLabels, glucoseContextOptions } from "../../utils/glucose";
 
 export default function AddGlucoseScreen() {
-  const { addMeasurement } = useGlucose();
+  const { addMeasurement, preferredUnit: unit, setPreferredUnit, preferenceError } = useGlucose();
   const [valueInput, setValueInput] = useState("");
-  const [unit, setUnit] = useState<GlucoseUnit>("mmol/L");
   const [context, setContext] = useState<GlucoseContext>("fasting");
   const [dateInput, setDateInput] = useState("Today");
   const [timeInput, setTimeInput] = useState(() => getCurrentTimeInput());
@@ -33,6 +31,14 @@ export default function AddGlucoseScreen() {
     () => Number(valueInput.replace(",", ".")),
     [valueInput]
   );
+
+  const changeUnit = (nextUnit: GlucoseUnit) => {
+    if (nextUnit !== unit && valueInput.trim() && Number.isFinite(parsedValue) && parsedValue > 0) {
+      setValueInput(formatGlucose(convertGlucose(parsedValue, unit, nextUnit), nextUnit));
+    }
+    setPreferredUnit(nextUnit);
+    setError(null);
+  };
 
   const saveMeasurement = () => {
     const cleanValue = valueInput.trim();
@@ -95,7 +101,7 @@ export default function AddGlucoseScreen() {
               setValueInput(text);
               setError(null);
             }}
-            placeholder="6.4"
+            placeholder={unit === "mmol/L" ? "6.4" : "115"}
             placeholderTextColor={colors.disabled}
             style={styles.input}
             value={valueInput}
@@ -104,33 +110,9 @@ export default function AddGlucoseScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label}>Unit</Text>
-          <View style={styles.segmentedControl}>
-            {units.map((unitOption) => {
-              const isSelected = unit === unitOption;
-
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  key={unitOption}
-                  onPress={() => setUnit(unitOption)}
-                  style={[
-                    styles.segment,
-                    isSelected && styles.segmentSelected
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentLabel,
-                      isSelected && styles.segmentLabelSelected
-                    ]}
-                  >
-                    {unitOption}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <GlucoseUnitSelector value={unit} onChange={changeUnit} />
+          <Text style={styles.subtitle}>Also sets your preferred display unit.</Text>
+          {preferenceError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{preferenceError}</Text> : null}
         </View>
 
         <View style={styles.formGroup}>

@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 
+import { GlucoseUnitSelector } from "../../components/GlucoseUnitSelector";
+import { useGlucose } from "../../features/glucose/GlucoseProvider";
+import { formatGlucoseTarget } from "../../utils/glucose";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
 
@@ -25,6 +28,7 @@ interface DetailRowProps {
 }
 
 export default function CareScreen() {
+  const { preferredUnit, setPreferredUnit, preferenceError, target, targetSource, syncStatus, retrySettingsSync } = useGlucose();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [glucoseRemindersEnabled, setGlucoseRemindersEnabled] = useState(true);
   const [mealTrackingEnabled, setMealTrackingEnabled] = useState(false);
@@ -70,9 +74,42 @@ export default function CareScreen() {
           icon="G"
           label="Blood sugar"
           onToggle={setGlucoseRemindersEnabled}
-          status="mmol/L"
-          subtitle="Default unit, glucose reminders, and manual entry preferences"
+          status={glucoseRemindersEnabled ? "On" : "Off"}
+          subtitle="Glucose reminders (prototype toggle)"
         />
+      </SettingsSection>
+
+      <SettingsSection title="Glucose units">
+        <View style={{ padding: spacing.lg, gap: spacing.md }}>
+          <Text style={styles.settingSubtitle}>Preferred unit for entry, Home, History, and charts.</Text>
+          <GlucoseUnitSelector value={preferredUnit} onChange={setPreferredUnit} />
+          <Text style={styles.settingSubtitle}>Target: {formatGlucoseTarget(preferredUnit, target)}.</Text>
+          {preferenceError ? <Text accessibilityLiveRegion="polite" style={styles.settingSubtitle}>{preferenceError}</Text> : null}
+        </View>
+      </SettingsSection>
+
+      <SettingsSection title="Glucose target">
+        <DetailRow
+          accentColor={colors.accent}
+          icon="G"
+          label="Target range"
+          status="Edit"
+          subtitle={`${formatGlucoseTarget(preferredUnit, target)} · ${targetSource === "user" ? "Set by you" : "Suggested range"}`}
+          onPress={() => router.push("/glucose/target")}
+        />
+        <View style={{ padding: spacing.lg, gap: spacing.sm }}>
+          <Text accessibilityLiveRegion="polite" style={styles.settingSubtitle}>
+            {syncStatus === "local-only" ? "Saved on this device. Backend not connected." :
+              syncStatus === "pending" ? "Saving glucose settings…" :
+              syncStatus === "synced" ? "Saved and synced." :
+              "Saved on this device. Backend sync failed."}
+          </Text>
+          {syncStatus === "sync-error" ? (
+            <Pressable accessibilityRole="button" onPress={() => { void retrySettingsSync().catch(() => undefined); }}>
+              <Text style={styles.settingLabel}>Retry sync</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </SettingsSection>
 
       <SettingsSection title="Tracking areas">

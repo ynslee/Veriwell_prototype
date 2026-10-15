@@ -9,17 +9,17 @@ import { colors, radii, spacing } from "../../constants/theme";
 import { useGlucose } from "../../features/glucose/GlucoseProvider";
 import type { GlucoseMeasurement } from "../../types/glucose";
 import { formatDayLabel, formatTime } from "../../utils/date";
-import { glucoseContextLabels } from "../../utils/glucose";
+import { convertGlucose, formatGlucose, formatGlucoseTarget, formatMeasurementValue, getGlucoseStatus, getGlucoseTarget, getReadingsInRange, glucoseContextLabels } from "../../utils/glucose";
 
 const chartWidth = 156;
 const chartHeight = 104;
 const chartPadding = 12;
-const glucoseTargetLow = 70;
-const glucoseTargetHigh = 180;
 const dashboardMenuItems = ["Glucose", "Meal", "Medication", "Fasting", "Activity"];
 
 export default function TodayScreen() {
-  const { latestMeasurement, measurements } = useGlucose();
+  const { latestMeasurement, measurements, preferredUnit, target } = useGlucose();
+  const glucoseStatus = latestMeasurement ? getGlucoseStatus(latestMeasurement, target) : null;
+  const statusColor = glucoseStatus === "In range" ? colors.accent : colors.danger;
   const [isDashboardMenuOpen, setIsDashboardMenuOpen] = useState(false);
 
   const todayMeasurements = useMemo(
@@ -29,6 +29,8 @@ export default function TodayScreen() {
       ),
     [measurements]
   );
+
+  const readingsInRange = getReadingsInRange(todayMeasurements, target);
 
   const recentLog = todayMeasurements.length > 0 ? todayMeasurements : measurements;
 
@@ -117,19 +119,19 @@ export default function TodayScreen() {
               <View style={styles.glucoseValueBlock}>
                 <View style={styles.valueRow}>
                   <Text style={styles.glucoseValue}>
-                    {formatMeasurementValue(latestMeasurement)}
+                    {formatMeasurementValue(latestMeasurement, preferredUnit)}
                   </Text>
-                  <Text style={styles.glucoseUnit}>{latestMeasurement.unit}</Text>
+                  <Text style={styles.glucoseUnit}>{preferredUnit}</Text>
                 </View>
 
                 <View style={styles.contextRow}>
-                  <View style={styles.contextDot} />
-                  <Text style={styles.contextText}>
-                    In Range
+                  <View style={[styles.contextDot, { backgroundColor: statusColor }]} />
+                  <Text style={[styles.contextText, { color: statusColor }]}>
+                    {glucoseStatus}
                   </Text>
                 </View>
 
-                <Text style={styles.detailText}>Target: 80 - 130 mg/dL</Text>
+                <Text style={styles.detailText}>Target: {formatGlucoseTarget(preferredUnit, target)}</Text>
               </View>
 
               <Pressable
@@ -163,10 +165,10 @@ export default function TodayScreen() {
       <View style={styles.metricGrid}>
         <MetricTile
           accentColor={colors.accent}
-          caption="Goal: >70%"
-          label="Time in Range"
-          progress={0.78}
-          value="78%"
+          caption={todayMeasurements.length ? `${todayMeasurements.length} readings today` : "No readings today"}
+          label="Readings in range"
+          progress={readingsInRange ?? 0}
+          value={readingsInRange === null ? "—" : `${Math.round(readingsInRange * 100)}%`}
         />
         <MetricTile
           accentColor={colors.primary}
@@ -251,42 +253,31 @@ export default function TodayScreen() {
   );
 }
 
-function formatMeasurementValue(measurement: GlucoseMeasurement): string {
-  if (measurement.unit === "mg/dL") {
-    return String(Math.round(measurement.value));
-  }
-
-  return measurement.value.toFixed(1);
-}
-
 function Sparkline({ measurements }: { measurements: GlucoseMeasurement[] }) {
-  const values = measurements
-    .slice(0, 6)
-    .reverse()
-    .map((measurement) => measurement.value);
-  const displayValues = values.length > 1 ? values : [values[0] ?? 0, values[0] ?? 0];
-  const points = displayValues.map((value, index) => {
-    const x =
-      displayValues.length === 1
-        ? chartWidth / 2
-        : (index / (displayValues.length - 1)) * chartWidth;
-    const y =
-      chartPadding +
-      (1 - (value - glucoseTargetLow) / (glucoseTargetHigh - glucoseTargetLow)) *
-        (chartHeight - chartPadding * 2);
-
-    return { x, y: Math.min(chartHeight - chartPadding, Math.max(chartPadding, y)) };
-  });
+  const { preferredUnit, target: savedTarget } = useGlucose();
+  const recent = measurements.slice(0, 6).reverse();
+  const values = recent.map((measurement) => convertGlucose(measurement.value, measurement.unit, preferredUnit));
+  const target = getGlucoseTarget(preferredUnit, savedTarget);
+  const minimum = Math.min(target.low, ...values);
+  const maximum = Math.max(target.high, ...values);
+  const yFor = (value: number) => chartPadding + (1 - (value - minimum) / (maximum - minimum)) * (chartHeight - chartPadding * 2);
+  const firstTime = recent.length ? new Date(recent[0].measuredAt).getTime() : 0;
+  const lastTime = recent.length ? new Date(recent[recent.length - 1].measuredAt).getTime() : 0;
+  const points = recent.map((measurement, index) => ({
+    x: firstTime === lastTime ? chartWidth / 2 : ((new Date(measurement.measuredAt).getTime() - firstTime) / (lastTime - firstTime)) * chartWidth,
+    y: yFor(values[index]),
+    color: getGlucoseStatus(measurement, savedTarget) === "In range" ? colors.accent : colors.danger
+  }));
 
   return (
-    <View style={styles.sparkline}>
+    <View accessible accessibilityLabel={`Recent glucose readings in ${preferredUnit}. Target ${formatGlucoseTarget(preferredUnit, savedTarget)}.`} style={styles.sparkline}>
       <View style={styles.chartGridLineFirst} />
       <View style={styles.chartGridLineSecond} />
       <View style={styles.chartGridLineThird} />
-      <View style={[styles.guideLine, styles.guideLineTop]} />
-      <View style={[styles.guideLine, styles.guideLineBottom]} />
-      <Text style={[styles.rangeLabel, styles.rangeLabelHigh]}>180</Text>
-      <Text style={[styles.rangeLabel, styles.rangeLabelLow]}>70</Text>
+      <View style={[styles.guideLine, { top: yFor(target.high) }]} />
+      <View style={[styles.guideLine, { top: yFor(target.low) }]} />
+      <Text style={[styles.rangeLabel, styles.rangeLabelHigh, { top: yFor(target.high) - 8 }]}>{formatGlucose(target.high, preferredUnit)}</Text>
+      <Text style={[styles.rangeLabel, styles.rangeLabelLow, { top: yFor(target.low) - 8 }]}>{formatGlucose(target.low, preferredUnit)}</Text>
 
       {points.slice(0, -1).map((point, index) => {
         const nextPoint = points[index + 1];
@@ -316,18 +307,17 @@ function Sparkline({ measurements }: { measurements: GlucoseMeasurement[] }) {
           style={[
             styles.sparkDot,
             {
-              left: point.x - 4,
-              top: point.y - 4
+              left: point.x - 6,
+              top: point.y - 6,
+              backgroundColor: point.color
             }
           ]}
         />
       ))}
 
       <View style={styles.chartLabels}>
-        <Text style={styles.chartLabel}>12 AM</Text>
-        <Text style={styles.chartLabel}>6 AM</Text>
-        <Text style={styles.chartLabel}>12 PM</Text>
-        <Text style={styles.chartLabel}>Now</Text>
+        <Text style={styles.chartLabel}>{recent.length ? formatTime(recent[0].measuredAt) : ""}</Text>
+        <Text style={styles.chartLabel}>{recent.length > 1 ? formatTime(recent[recent.length - 1].measuredAt) : ""}</Text>
       </View>
     </View>
   );
@@ -376,11 +366,12 @@ function LogRow({
 }: {
   measurement: GlucoseMeasurement;
 }) {
+  const { preferredUnit } = useGlucose();
   return (
     <Pressable
       accessibilityLabel={`Glucose measurement ${formatMeasurementValue(
-        measurement
-      )} ${measurement.unit}`}
+        measurement, preferredUnit
+      )} ${preferredUnit}`}
       accessibilityRole="button"
       onPress={() => router.push("/history")}
       style={styles.logRow}
@@ -390,7 +381,7 @@ function LogRow({
       </View>
       <View style={styles.logDetails}>
         <Text style={styles.logName}>
-          {formatMeasurementValue(measurement)} {measurement.unit}
+          {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
         </Text>
         <Text style={styles.logMeta}>
           {formatTime(measurement.measuredAt)} - {glucoseContextLabels[measurement.context]}
