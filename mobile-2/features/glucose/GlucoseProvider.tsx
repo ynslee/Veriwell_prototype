@@ -8,13 +8,14 @@ import { ActivityIndicator, View } from "react-native";
 import { mockGlucoseMeasurements } from "./api/mockGlucose";
 import type {
   GlucoseMeasurement, GlucoseRecommendation, GlucoseSettings, GlucoseTarget, GlucoseUnit
-} from "../../types/glucose";
-import { sortMeasurements } from "../../utils/glucose";
+} from "./types";
+import { createGlucoseSettingsApi } from "./api/settingsRepository";
 import {
   createGlucoseSettingsRepository, createInitialGlucoseSettings,
   demoGlucoseRecommendation, isValidGlucoseTarget,
   type GlucoseSettingsBackend, type SettingsSyncStatus
-} from "./api/settingsRepository";
+} from "./services/glucoseSettings";
+import { sortMeasurements } from "./services/glucose";
 
 type NewGlucoseMeasurement = Omit<GlucoseMeasurement, "id">;
 
@@ -45,9 +46,13 @@ export function GlucoseProvider({
   recommendation = demoGlucoseRecommendation,
   saveSettingsToBackend
 }: GlucoseProviderProps) {
-  const repository = useMemo(
-    () => createGlucoseSettingsRepository(AsyncStorage, saveSettingsToBackend),
+  const settingsApi = useMemo(
+    () => createGlucoseSettingsApi(AsyncStorage, saveSettingsToBackend),
     [saveSettingsToBackend]
+  );
+  const repository = useMemo(
+    () => createGlucoseSettingsRepository(settingsApi),
+    [settingsApi]
   );
   const [settings, setSettings] = useState(() => createInitialGlucoseSettings(recommendation));
   const currentSettings = useRef(settings);

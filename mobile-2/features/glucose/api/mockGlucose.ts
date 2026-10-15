@@ -1,4 +1,4 @@
-import type { GlucoseMeasurement } from "../../../types/glucose";
+import type { GlucoseMeasurement } from "../types";
 
 const todayAt = (hour: number, minute: number): string => {
   const date = new Date();

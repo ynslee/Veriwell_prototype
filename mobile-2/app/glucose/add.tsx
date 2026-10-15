@@ -15,9 +15,9 @@ import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
 import { useGlucose } from "../../features/glucose/GlucoseProvider";
-import type { GlucoseContext, GlucoseUnit } from "../../types/glucose";
+import type { GlucoseContext, GlucoseUnit } from "../../features/glucose/types";
 import { buildMeasuredAt, getCurrentTimeInput } from "../../utils/date";
-import { convertGlucose, formatGlucose, glucoseContextLabels, glucoseContextOptions } from "../../utils/glucose";
+import { convertGlucose, formatGlucose, glucoseContextLabels, glucoseContextOptions } from "../../features/glucose/services/glucose";
 
 export default function AddGlucoseScreen() {
   const { addMeasurement, preferredUnit: unit, setPreferredUnit, preferenceError } = useGlucose();

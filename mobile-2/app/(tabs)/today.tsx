@@ -7,9 +7,9 @@ import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
 import { useGlucose } from "../../features/glucose/GlucoseProvider";
-import type { GlucoseMeasurement } from "../../types/glucose";
+import type { GlucoseMeasurement } from "../../features/glucose/types";
 import { formatDayLabel, formatTime } from "../../utils/date";
-import { convertGlucose, formatGlucose, formatGlucoseTarget, formatMeasurementValue, getGlucoseStatus, getGlucoseTarget, getReadingsInRange, glucoseContextLabels } from "../../utils/glucose";
+import { convertGlucose, formatGlucose, formatGlucoseTarget, formatMeasurementValue, getGlucoseStatus, getGlucoseTarget, getReadingsInRange, glucoseContextLabels } from "../../features/glucose/services/glucose";
 
 const chartWidth = 156;
 const chartHeight = 104;

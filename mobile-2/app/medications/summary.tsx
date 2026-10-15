@@ -5,7 +5,7 @@ import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { SectionCard } from "../../components/SectionCard";
 import { colors, radii, spacing } from "../../constants/theme";
-import { getMedicationById } from "../../features/medications/api/mockMedications";
+import { getMedicationById } from "../../features/medications/services/medicationService";
 import {
   CalendarGlyph,
   ClockGlyph,

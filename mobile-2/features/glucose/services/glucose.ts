@@ -1,4 +1,4 @@
-import type { GlucoseContext, GlucoseMeasurement, GlucoseTarget, GlucoseUnit } from "../types/glucose";
+import type { GlucoseContext, GlucoseMeasurement, GlucoseTarget, GlucoseUnit } from "../types";
 
 export const glucoseUnits: GlucoseUnit[] = ["mmol/L", "mg/dL"];
 export const defaultGlucoseUnit: GlucoseUnit = "mmol/L";

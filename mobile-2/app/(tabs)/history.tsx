@@ -5,9 +5,9 @@ import { ScreenContainer } from "../../components/ScreenContainer";
 import { SectionCard } from "../../components/SectionCard";
 import { colors, radii, spacing } from "../../constants/theme";
 import { useGlucose } from "../../features/glucose/GlucoseProvider";
-import type { GlucoseMeasurement } from "../../types/glucose";
+import type { GlucoseMeasurement } from "../../features/glucose/types";
 import { formatDayLabel, formatTime } from "../../utils/date";
-import { formatMeasurementValue, glucoseContextLabels } from "../../utils/glucose";
+import { formatMeasurementValue, glucoseContextLabels } from "../../features/glucose/services/glucose";
 
 const filterLabels = ["All", "Glucose", "Meals", "Meds", "Activity"];
 

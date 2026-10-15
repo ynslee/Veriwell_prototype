@@ -4,7 +4,7 @@ import { router } from "expo-router";
 
 import { GlucoseUnitSelector } from "../../components/GlucoseUnitSelector";
 import { useGlucose } from "../../features/glucose/GlucoseProvider";
-import { formatGlucoseTarget } from "../../utils/glucose";
+import { formatGlucoseTarget } from "../../features/glucose/services/glucose";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
 

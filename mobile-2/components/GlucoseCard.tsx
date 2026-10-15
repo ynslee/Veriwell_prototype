@@ -2,10 +2,10 @@ import { Link } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors, spacing } from "../constants/theme";
-import type { GlucoseMeasurement } from "../types/glucose";
+import type { GlucoseMeasurement } from "../features/glucose/types";
 import { formatTime } from "../utils/date";
 import { useGlucose } from "../features/glucose/GlucoseProvider";
-import { formatMeasurementValue, glucoseContextLabels } from "../utils/glucose";
+import { formatMeasurementValue, glucoseContextLabels } from "../features/glucose/services/glucose";
 
 interface GlucoseCardProps {
   measurement: GlucoseMeasurement;

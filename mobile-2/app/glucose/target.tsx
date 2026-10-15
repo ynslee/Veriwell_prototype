@@ -7,8 +7,8 @@ import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
 import { useGlucose } from "../../features/glucose/GlucoseProvider";
-import type { GlucoseUnit } from "../../types/glucose";
-import { formatGlucose, formatGlucoseTarget, getGlucoseTarget, parseGlucoseTargetInput } from "../../utils/glucose";
+import type { GlucoseUnit } from "../../features/glucose/types";
+import { formatGlucose, formatGlucoseTarget, getGlucoseTarget, parseGlucoseTargetInput } from "../../features/glucose/services/glucose";
 
 export default function GlucoseTargetScreen() {
   const { target, targetSource, preferredUnit, recommendation, saveTarget } = useGlucose();

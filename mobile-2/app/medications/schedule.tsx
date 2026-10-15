@@ -7,9 +7,9 @@ import { ScreenContainer } from "../../components/ScreenContainer";
 import { SectionCard } from "../../components/SectionCard";
 import { colors, spacing } from "../../constants/theme";
 import {
-  defaultScheduleDoses,
-  getMedicationById
+  defaultScheduleDoses
 } from "../../features/medications/api/mockMedications";
+import { getMedicationById } from "../../features/medications/services/medicationService";
 import {
   MedicationScreenHeader,
   ToggleRow

@@ -43,7 +43,7 @@ Not included yet:
 
 - The app opens directly to Home. There is no registration or first-use setup flow.
 - The optional target editor displays a supplied suggested range. The current `demoGlucoseRecommendation`
-  in `features/glucose/settingsRepository.ts` is sample data (70–180 mg/dL), not a
+  in `features/glucose/api/mockGlucoseSettings.ts` is sample data (70–180 mg/dL), not a
   personalized recommendation or recommendation algorithm.
 - Users can accept the suggestion or edit the lower/upper values under
   Care → Glucose target → Target range. Targets must be positive, finite, and

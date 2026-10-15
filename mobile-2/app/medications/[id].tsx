@@ -6,7 +6,7 @@ import { ScreenContainer } from "../../components/ScreenContainer";
 import { SectionCard } from "../../components/SectionCard";
 import { colors, radii, spacing } from "../../constants/theme";
 import { useMedication } from "../../features/medications/MedicationProvider";
-import { getMedicationById } from "../../features/medications/api/mockMedications";
+import { getMedicationById } from "../../features/medications/services/medicationService";
 import { MedicationIcon } from "../../features/medications/components/MedicationGlyphs";
 import {
   MedicationScreenHeader,
