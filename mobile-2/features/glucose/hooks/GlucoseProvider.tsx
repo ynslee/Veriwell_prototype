@@ -15,11 +15,14 @@ import {
 import { getInitialGlucoseMeasurements, sortMeasurements } from "../services/glucose";
 
 type NewGlucoseMeasurement = Omit<GlucoseMeasurement, "id">;
+type GlucoseMeasurementChanges = Partial<NewGlucoseMeasurement>;
 
 interface GlucoseState {
   measurements: GlucoseMeasurement[];
   latestMeasurement: GlucoseMeasurement | null;
   addMeasurement: (measurement: NewGlucoseMeasurement) => GlucoseMeasurement;
+  updateMeasurement: (id: string, changes: GlucoseMeasurementChanges) => void;
+  deleteMeasurement: (id: string) => void;
   preferredUnit: GlucoseUnit;
   setPreferredUnit: (unit: GlucoseUnit) => void;
   target: GlucoseTarget;
@@ -143,17 +146,43 @@ export function GlucoseProvider({
     setMeasurements((current) => sortMeasurements([nextMeasurement, ...current]));
     return nextMeasurement;
   }, []);
+  const updateMeasurement = useCallback((id: string, changes: GlucoseMeasurementChanges) => {
+    setMeasurements((current) =>
+      sortMeasurements(
+        current.map((measurement) =>
+          measurement.id === id ? { ...measurement, ...changes } : measurement
+        )
+      )
+    );
+  }, []);
+  const deleteMeasurement = useCallback((id: string) => {
+    setMeasurements((current) => current.filter((measurement) => measurement.id !== id));
+  }, []);
 
   const value = useMemo<GlucoseState>(() => ({
     measurements,
     latestMeasurement: measurements[0] ?? null,
     addMeasurement,
+    updateMeasurement,
+    deleteMeasurement,
     preferredUnit: settings.preferredUnit,
     setPreferredUnit,
     target: settings.target,
     targetSource: settings.targetSource,
     recommendation, saveTarget, preferenceError, syncStatus, retrySettingsSync
-  }), [measurements, addMeasurement, settings, setPreferredUnit, recommendation, saveTarget, preferenceError, syncStatus, retrySettingsSync]);
+  }), [
+    measurements,
+    addMeasurement,
+    updateMeasurement,
+    deleteMeasurement,
+    settings,
+    setPreferredUnit,
+    recommendation,
+    saveTarget,
+    preferenceError,
+    syncStatus,
+    retrySettingsSync
+  ]);
 
   if (!preferencesLoaded) {
     return (

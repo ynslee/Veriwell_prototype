@@ -16,6 +16,8 @@ Useful checks:
 npm run lint
 npm run typecheck
 npm test
+npm run test:e2e:build
+npm run test:e2e
 ```
 
 ## Architecture
@@ -134,6 +136,8 @@ Before submitting a change, run:
 npm run typecheck
 npm run lint
 npm test
+npm run test:e2e:build
+npm run test:e2e
 ```
 
 ## Phase Scope
@@ -175,6 +179,10 @@ Node version pinned in `.node-version` (`26.11.1`).
   of manual readings in range. Targets are stored in mg/dL and converted to the
   preferred unit for display. The chart shows the latest six readings.
 - Settings are currently local to this installation, not an authenticated account.
+- Glucose measurement CRUD is currently local state. The backend boundary is defined
+  in `features/glucose/api/glucoseMeasurements.ts` and scopes every operation to an
+  identified `userId`; the eventual SSO/login implementation can supply that identity.
+- Jest unit and component tests are colocated with the implementation as `*.test.ts` or `*.test.tsx`; Detox tests live separately in `e2e/**/*.e2e.js`.
 
 ### Backend integration points
 

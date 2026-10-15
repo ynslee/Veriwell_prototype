@@ -36,6 +36,7 @@ export default function RootLayout() {
                 presentation: "card"
               }}
             />
+            <Stack.Screen name="glucose/[id]" options={{ title: "Glucose reading" }} />
             <Stack.Screen name="glucose/target" options={{ title: "Glucose target" }} />
             <Stack.Screen name="medications/add" options={{ headerShown: false }} />
             <Stack.Screen

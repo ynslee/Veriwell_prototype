@@ -11,7 +11,10 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "npm run test:jest",
+    "test:jest": "jest --runInBand",
+    "test:e2e:build": "detox build -c android.attached.debug",
+    "test:e2e": "detox test -c android.attached.debug"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.16",
@@ -38,9 +41,13 @@
     }
   },
   "devDependencies": {
+    "@types/jest": "^30.0.0",
     "@types/react": "~19.2.2",
+    "detox": "^20.51.4",
     "eslint": "9.39.5",
     "eslint-config-expo": "~57.0.2",
+    "jest": "^30.5.2",
+    "jest-expo": "^57.0.6",
     "tailwindcss": "^3.4.19",
     "typescript": "~6.0.3"
   }

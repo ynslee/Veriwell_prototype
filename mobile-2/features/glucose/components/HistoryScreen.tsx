@@ -1,16 +1,18 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { Href } from "expo-router";
 
 import { EmptyState } from "../../../components/EmptyState";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
 import { useGlucose } from "../hooks/GlucoseProvider";
-import { useGlucoseView } from "../hooks/useGlucoseView";
+import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import type { GlucoseMeasurement } from "../types";
 
 const filterLabels = ["All", "Glucose", "Meals", "Meds", "Activity"];
 
 export function HistoryScreen() {
   const { measurements } = useGlucose();
+  const router = useGlucoseNavigation();
   const { formatDayLabel } = useGlucoseView();
   const groupedMeasurements = measurements.reduce<Record<string, GlucoseMeasurement[]>>(
     (groups, measurement) => {
@@ -75,6 +77,10 @@ export function HistoryScreen() {
                   key={measurement.id}
                   measurement={measurement}
                   showLine={index < dayMeasurements.length - 1}
+                  onPress={() => router.push({
+                    pathname: "/glucose/[id]",
+                    params: { id: measurement.id }
+                  } as unknown as Href)}
                 />
               ))}
             </View>
@@ -87,15 +93,17 @@ export function HistoryScreen() {
 
 function TimelineRow({
   measurement,
+  onPress,
   showLine
 }: {
   measurement: GlucoseMeasurement;
+  onPress: () => void;
   showLine: boolean;
 }) {
   const { preferredUnit } = useGlucose();
   const { formatTime, formatMeasurementValue, glucoseContextLabels } = useGlucoseView();
   return (
-    <View className="min-h-[74px] flex-row items-start px-lg pt-md">
+    <Pressable accessibilityRole="button" accessibilityLabel={`Edit glucose reading ${measurement.id}`} onPress={onPress} className="min-h-[74px] flex-row items-start px-lg pt-md">
       <Text className="w-[68px] pt-sm text-[15px] font-bold text-text-muted">{formatTime(measurement.measuredAt)}</Text>
       <View className="min-h-[62px] w-[40px] items-center">
         <View className="h-[36px] w-[36px] items-center justify-center rounded-[18px] bg-[#FEEEEE]">
@@ -110,6 +118,6 @@ function TimelineRow({
         <Text className="text-[14px] font-semibold text-text-muted">{glucoseContextLabels[measurement.context]}</Text>
       </View>
       <Text className="pt-sm text-[24px] font-bold text-disabled">{">"}</Text>
-    </View>
+    </Pressable>
   );
 }

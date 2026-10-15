@@ -33,6 +33,7 @@ export function TodayScreen() {
   );
 
   const readingsInRange = getReadingsInRange(todayMeasurements, target);
+  const timeInRange = readingsInRange === null ? null : Math.round(readingsInRange * 100);
 
   const recentLog = todayMeasurements.length > 0 ? todayMeasurements : measurements;
 
@@ -68,9 +69,8 @@ export function TodayScreen() {
           accentColor={colors.accent}
           caption="Goal: >70%"
           label="Time in Range"
-          progress={0.78}
-          value="78%"
-          tone="mock"
+          progress={readingsInRange ?? 0}
+          value={timeInRange === null ? "—" : `${timeInRange}%`}
         />
         <DashboardMetricTile
           accentColor={colors.primary}
