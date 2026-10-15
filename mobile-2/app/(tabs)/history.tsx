@@ -4,7 +4,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { SectionCard } from "../../components/SectionCard";
 import { colors, radii, spacing } from "../../constants/theme";
-import { useGlucose } from "../../features/glucose/GlucoseProvider";
+import { useGlucose } from "../../features/glucose/hooks/GlucoseProvider";
 import type { GlucoseMeasurement } from "../../features/glucose/types";
 import { formatDayLabel, formatTime } from "../../utils/date";
 import { formatMeasurementValue, glucoseContextLabels } from "../../features/glucose/services/glucose";

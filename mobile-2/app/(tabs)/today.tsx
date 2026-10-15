@@ -6,7 +6,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
-import { useGlucose } from "../../features/glucose/GlucoseProvider";
+import { useGlucose } from "../../features/glucose/hooks/GlucoseProvider";
 import type { GlucoseMeasurement } from "../../features/glucose/types";
 import { formatDayLabel, formatTime } from "../../utils/date";
 import { convertGlucose, formatGlucose, formatGlucoseTarget, formatMeasurementValue, getGlucoseStatus, getGlucoseTarget, getReadingsInRange, glucoseContextLabels } from "../../features/glucose/services/glucose";

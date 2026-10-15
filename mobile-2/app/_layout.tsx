@@ -5,8 +5,8 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "../constants/theme";
-import { GlucoseProvider } from "../features/glucose/GlucoseProvider";
-import { MedicationProvider } from "../features/medications/MedicationProvider";
+import { GlucoseProvider } from "../features/glucose/hooks/GlucoseProvider";
+import { MedicationProvider } from "../features/medications/hooks/MedicationProvider";
 
 export default function RootLayout() {
   return (

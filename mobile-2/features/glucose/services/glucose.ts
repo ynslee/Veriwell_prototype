@@ -1,4 +1,9 @@
 import type { GlucoseContext, GlucoseMeasurement, GlucoseTarget, GlucoseUnit } from "../types";
+import { mockGlucoseMeasurements } from "../api/mockGlucose";
+
+export function getInitialGlucoseMeasurements(): GlucoseMeasurement[] {
+  return sortMeasurements(mockGlucoseMeasurements);
+}
 
 export const glucoseUnits: GlucoseUnit[] = ["mmol/L", "mg/dL"];
 export const defaultGlucoseUnit: GlucoseUnit = "mmol/L";

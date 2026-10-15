@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
-import { todayMedicationDoses } from "./api/mockMedications";
-import type { TodayMedicationDose } from "./types";
+import { getInitialTodayMedicationDoses } from "../services/medicationService";
+import type { TodayMedicationDose } from "../types";
 
 interface MedicationContextValue {
   markDoseTaken: (doseId: string) => void;
@@ -12,7 +12,7 @@ interface MedicationContextValue {
 const MedicationContext = createContext<MedicationContextValue | undefined>(undefined);
 
 export function MedicationProvider({ children }: { children: ReactNode }) {
-  const [todayDoses, setTodayDoses] = useState<TodayMedicationDose[]>(todayMedicationDoses);
+  const [todayDoses, setTodayDoses] = useState<TodayMedicationDose[]>(getInitialTodayMedicationDoses);
 
   const value = useMemo<MedicationContextValue>(
     () => ({

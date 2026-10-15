@@ -14,7 +14,7 @@ import { GlucoseUnitSelector } from "../../components/GlucoseUnitSelector";
 import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { colors, radii, spacing } from "../../constants/theme";
-import { useGlucose } from "../../features/glucose/GlucoseProvider";
+import { useGlucose } from "../../features/glucose/hooks/GlucoseProvider";
 import type { GlucoseContext, GlucoseUnit } from "../../features/glucose/types";
 import { buildMeasuredAt, getCurrentTimeInput } from "../../utils/date";
 import { convertGlucose, formatGlucose, glucoseContextLabels, glucoseContextOptions } from "../../features/glucose/services/glucose";

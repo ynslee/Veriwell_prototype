@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { GlucoseSettings } from "../types";
 
 export const glucoseSettingsKey = "veriwell.glucose.settings.v1";
@@ -36,4 +37,10 @@ export function createGlucoseSettingsApi(
       }
     }
   };
+}
+
+export function getGlucoseSettingsApi(
+  sendToBackend?: GlucoseSettingsBackend
+): GlucoseSettingsApi {
+  return createGlucoseSettingsApi(AsyncStorage, sendToBackend);
 }

@@ -2,20 +2,17 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type PropsWithChildren
 } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, View } from "react-native";
 
-import { mockGlucoseMeasurements } from "./api/mockGlucose";
 import type {
   GlucoseMeasurement, GlucoseRecommendation, GlucoseSettings, GlucoseTarget, GlucoseUnit
-} from "./types";
-import { createGlucoseSettingsApi } from "./api/settingsRepository";
+} from "../types";
 import {
   createGlucoseSettingsRepository, createInitialGlucoseSettings,
   demoGlucoseRecommendation, isValidGlucoseTarget,
   type GlucoseSettingsBackend, type SettingsSyncStatus
-} from "./services/glucoseSettings";
-import { sortMeasurements } from "./services/glucose";
+} from "../services/glucoseSettings";
+import { getInitialGlucoseMeasurements, sortMeasurements } from "../services/glucose";
 
 type NewGlucoseMeasurement = Omit<GlucoseMeasurement, "id">;
 
@@ -46,13 +43,9 @@ export function GlucoseProvider({
   recommendation = demoGlucoseRecommendation,
   saveSettingsToBackend
 }: GlucoseProviderProps) {
-  const settingsApi = useMemo(
-    () => createGlucoseSettingsApi(AsyncStorage, saveSettingsToBackend),
-    [saveSettingsToBackend]
-  );
   const repository = useMemo(
-    () => createGlucoseSettingsRepository(settingsApi),
-    [settingsApi]
+    () => createGlucoseSettingsRepository(saveSettingsToBackend),
+    [saveSettingsToBackend]
   );
   const [settings, setSettings] = useState(() => createInitialGlucoseSettings(recommendation));
   const currentSettings = useRef(settings);
@@ -140,7 +133,7 @@ export function GlucoseProvider({
     () => persistSettings(currentSettings.current), [persistSettings]
   );
   const [measurements, setMeasurements] = useState<GlucoseMeasurement[]>(() =>
-    sortMeasurements(mockGlucoseMeasurements)
+    getInitialGlucoseMeasurements()
   );
   const addMeasurement = useCallback((measurement: NewGlucoseMeasurement) => {
     const nextMeasurement = {
