@@ -1,6 +1,19 @@
-import { formatClockInput, getCalendarMonth, getPickerDate, shiftClockMinute } from "./datePicker";
+import { formatClockInput, getClockDialValue, getCalendarMonth, getPickerDate, shiftClockMinute } from "./datePicker";
 
 describe("calendar and clock helpers", () => {
+  it("maps every minute and both hour rings from touch coordinates", () => {
+    for (let minute = 0; minute < 60; minute += 1) {
+      const angle = minute * Math.PI / 30;
+      expect(getClockDialValue(Math.sin(angle) * 96, -Math.cos(angle) * 96, "minute")).toBe(minute);
+    }
+    for (let hour = 0; hour < 12; hour += 1) {
+      const angle = hour * Math.PI / 6;
+      expect(getClockDialValue(Math.sin(angle) * 96, -Math.cos(angle) * 96, "hour")).toBe(hour || 12);
+      expect(getClockDialValue(Math.sin(angle) * 60, -Math.cos(angle) * 60, "hour")).toBe(hour === 0 ? 0 : hour + 12);
+    }
+    expect(getClockDialValue(-1, -114, "minute")).toBe(0);
+    expect(getClockDialValue(0, 0, "hour")).toBeNull();
+  });
   it("builds Monday-first calendar rows and handles leap years", () => {
     const february = getCalendarMonth(2024, 1, new Date(2024, 1, 15));
     expect(february.days.filter(Boolean)).toHaveLength(29);

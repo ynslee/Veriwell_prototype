@@ -124,8 +124,18 @@ describe("glucose forms", () => {
     act(() => button("Choose date 2025-05-14").props.onPress());
     expect(input("Measurement date").props.value).toBe("2025-05-14");
     act(() => button("Open measurement clock").props.onPress());
-    act(() => button("AM").props.onPress());
+    expect(renderer.root.findAll((node) => ["AM", "PM"].includes(node.props.accessibilityLabel))).toHaveLength(0);
     act(() => button("Hour 9").props.onPress());
+    for (let minute = 0; minute < 60; minute += 1) {
+      act(() => button(`Minute ${minute}`).props.onPress());
+      expect(button("Choose minutes").findByType(Text).props.children).toBe(String(minute).padStart(2, "0"));
+    }
+    act(() => button("Add one minute").props.onPress());
+    expect(button("Choose hours").findByType(Text).props.children).toBe("10");
+    expect(button("Choose minutes").findByType(Text).props.children).toBe("00");
+    act(() => button("Subtract one minute").props.onPress());
+    expect(button("Choose hours").findByType(Text).props.children).toBe("09");
+    expect(button("Choose minutes").findByType(Text).props.children).toBe("59");
     act(() => button("Minute 35").props.onPress());
     act(() => button("Add one minute").props.onPress());
     act(() => button("Confirm time").props.onPress());
@@ -173,7 +183,14 @@ describe("glucose forms", () => {
     act(() => button("Choose date 2025-06-10").props.onPress());
     expect(input("Measurement date").props.value).toBe("2025-06-10");
     act(() => button("Open measurement clock").props.onPress());
-    act(() => button("AM").props.onPress());
+    expect(renderer.root.findAll((node) => ["AM", "PM"].includes(node.props.accessibilityLabel))).toHaveLength(0);
+    act(() => button("Hour 20").props.onPress());
+    expect(button("Choose minutes").props.accessibilityState.selected).toBe(true);
+    act(() => button("Choose hours").props.onPress());
+    expect(button("Hour 20").props.accessibilityState.selected).toBe(true);
+    act(() => button("Hour 0").props.onPress());
+    act(() => button("Choose hours").props.onPress());
+    expect(button("Hour 0").props.accessibilityState.selected).toBe(true);
     act(() => button("Hour 8").props.onPress());
     act(() => button("Minute 15").props.onPress());
     act(() => button("Confirm time").props.onPress());

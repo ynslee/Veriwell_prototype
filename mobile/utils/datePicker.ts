@@ -35,3 +35,13 @@ export function getClockInputParts(value: string, now = new Date()) {
     ? { hour: Number(value.slice(0, 2)), minute: Number(value.slice(3, 5)) }
     : { hour: now.getHours(), minute: now.getMinutes() };
 }
+
+// Coordinates are relative to the center of the 248px clock face.
+export function getClockDialValue(x: number, y: number, mode: "hour" | "minute"): number | null {
+  const radius = Math.hypot(x, y);
+  if (radius < 16) return null;
+  const turn = (Math.atan2(x, -y) + Math.PI * 2) % (Math.PI * 2);
+  if (mode === "minute") return Math.round(turn * 60 / (Math.PI * 2)) % 60;
+  const hour = Math.round(turn * 12 / (Math.PI * 2)) % 12;
+  return radius < 78 ? (hour === 0 ? 0 : hour + 12) : (hour || 12);
+}
