@@ -67,7 +67,7 @@ The canonical identifiers are `after_meal` and `bedtime` (not `after_emeal` or `
 ### 2.4 `tags`
 
 | Field | PostgreSQL type | Nullable | Description |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `id` | `uuid` | No | Server-generated primary key |
 | `user_id` | `uuid` | No | Owner |
 | `name` | `varchar(64)` | No | Display label |
@@ -90,7 +90,7 @@ Rules:
 ### 2.5 `glucose_entry_tags`
 
 | Field | PostgreSQL type | Nullable | Description |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `user_id` | `uuid` | No | Owner; supports tenant-safe constraints |
 | `glucose_entry_id` | `uuid` | No | Measurement reference |
 | `tag_id` | `uuid` | No | Tag reference |
@@ -125,7 +125,7 @@ Standard error envelope:
 ```
 
 | Status | Meaning |
-|---|---|
+| --- | --- |
 | `400` | Malformed request |
 | `401` | Authentication required |
 | `403` | Operation not permitted |
@@ -140,7 +140,7 @@ Standard error envelope:
 Returns the authenticated user's tags. Archived tags are excluded by default.
 
 | Query parameter | Type | Default | Purpose |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `search` | string | none | Case-insensitive name search |
 | `include_archived` | boolean | `false` | Include archived tags |
 | `limit` | integer | `50` | Page size |
@@ -353,7 +353,7 @@ Deletes the measurement and its association rows. Reusable tag records are unaff
 Tag management and entry-tag assignment are distinct operations:
 
 | Action | Effect |
-|---|---|
+| --- | --- |
 | Rename tag | Updates the displayed name on all associated entries |
 | Change one entry's tags | Changes only that entry's associations |
 | Remove tag from entry | Removes association, not tag |
