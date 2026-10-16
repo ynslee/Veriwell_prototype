@@ -8,7 +8,9 @@ expo-env.d.ts
 node_modules/
 .expo/
 android/
+**/android
 ios/
+**/ios
 web-build/
 
 # Created by https://www.toptal.com/developers/gitignore/api/react,reactnative,visualstudiocode
