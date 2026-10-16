@@ -1,0 +1,344 @@
+{
+  "info": {
+    "_postman_id": "b221390b-5362-4b06-9b38-91e45bf08471",
+    "name": "VeriWell Glucose API (local smoke tests)",
+    "description": "Backend-only API smoke tests. Run against a disposable local database because registration and created resources persist in the target database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000/api/v1" },
+    { "key": "testPassword", "value": "A-long-unrelated-passphrase-724!" },
+    { "key": "accessToken", "value": "" },
+    { "key": "ownerToken", "value": "" },
+    { "key": "runEmail", "value": "" },
+    { "key": "secondEmail", "value": "" },
+    { "key": "tagName", "value": "" },
+    { "key": "renamedTag", "value": "" },
+    { "key": "tagId", "value": "" },
+    { "key": "entryId", "value": "" },
+    { "key": "measuredAt", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 Account setup",
+      "item": [
+        {
+          "name": "Register primary test account",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const stamp = Date.now();",
+                  "pm.collectionVariables.set('runEmail', `postman-${stamp}@example.test`);",
+                  "pm.collectionVariables.set('tagName', `Postman tag ${stamp}`);",
+                  "pm.collectionVariables.set('renamedTag', `Renamed tag ${stamp}`);",
+                  "pm.collectionVariables.set('measuredAt', new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('registration creates a profile', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('profile exposes a UUID identity and preferences', () => {",
+                  "  pm.expect(body.id).to.match(/^[0-9a-f-]{36}$/i);",
+                  "  pm.expect(body.preferredGlucoseUnit).to.eql('mmol/L');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{runEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"displayName\": \"Postman Smoke Test\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/register/"
+          }
+        },
+        {
+          "name": "Login primary test account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('login returns bearer tokens', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.expect(body.access).to.be.a('string');",
+                  "pm.expect(body.refresh).to.be.a('string');",
+                  "pm.collectionVariables.set('accessToken', body.access);",
+                  "pm.collectionVariables.set('ownerToken', body.access);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{runEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/token/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Tags",
+      "item": [
+        {
+          "name": "Create tag",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('tag created', () => pm.response.to.have.status(201));",
+                "const body = pm.response.json();",
+                "pm.collectionVariables.set('tagId', body.id);",
+                "pm.expect(body.name).to.eql(pm.collectionVariables.get('tagName'));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{tagName}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/tags"
+          }
+        },
+        {
+          "name": "Duplicate normalized name conflicts",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('duplicate tag returns 409', () => pm.response.to.have.status(409));",
+                "const body = pm.response.json();",
+                "pm.expect(body.error.code).to.eql('TAG_ALREADY_EXISTS');",
+                "pm.expect(body.error.details.id).to.eql(pm.collectionVariables.get('tagId'));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"  {{tagName}}  \"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/tags"
+          }
+        },
+        {
+          "name": "List active tags",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('tag list is paginated', () => pm.response.to.have.status(200));",
+                "const body = pm.response.json();",
+                "pm.expect(body.items.some((item) => item.id === pm.collectionVariables.get('tagId'))).to.eql(true);",
+                "pm.expect(body).to.have.property('next_cursor');"
+              ]
+            }
+          }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/tags?limit=50" }
+        },
+        {
+          "name": "Rename tag",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('tag is renamed', () => pm.response.to.have.status(200));",
+                "pm.expect(pm.response.json().name).to.eql(pm.collectionVariables.get('renamedTag'));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{renamedTag}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/tags/{{tagId}}"
+          }
+        },
+        {
+          "name": "Archive tag",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('tag archived', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/tags/{{tagId}}" }
+        },
+        {
+          "name": "Restore tag",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('tag restored', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().archived_at).to.eql(null);"] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/tags/{{tagId}}/restore" }
+        }
+      ]
+    },
+    {
+      "name": "03 Glucose entries",
+      "item": [
+        {
+          "name": "Create mmol/L entry and convert to canonical mg/dL",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('entry created', () => pm.response.to.have.status(201));",
+                "const body = pm.response.json();",
+                "pm.collectionVariables.set('entryId', body.id);",
+                "pm.expect(body.value).to.eql(99.9);",
+                "pm.expect(body.unit).to.eql('mg/dL');",
+                "pm.expect(body.context).to.eql('exercise');",
+                "pm.expect(body.tag_ids).to.include(pm.collectionVariables.get('tagId'));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"5.55\",\n  \"unit\": \"mmol/L\",\n  \"measured_at\": \"{{measuredAt}}\",\n  \"context\": \"exercise\",\n  \"note\": \"API smoke test\",\n  \"source\": \"manual\",\n  \"tag_ids\": [\"{{tagId}}\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/glucose-entries"
+          }
+        },
+        {
+          "name": "Get entry detail",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('owned entry is readable', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('entryId'));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/glucose-entries/{{entryId}}" }
+        },
+        {
+          "name": "Filter history by context and tag",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('history filter returns matching entry', () => pm.response.to.have.status(200));",
+                "const body = pm.response.json();",
+                "pm.expect(body.items.some((item) => item.id === pm.collectionVariables.get('entryId'))).to.eql(true);",
+                "pm.expect(body).to.have.property('next_cursor');"
+              ]
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/glucose-entries?context=exercise&tag_ids={{tagId}}&tag_match=all&limit=10"
+          }
+        },
+        {
+          "name": "Patch note and remove tag associations",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('entry updated', () => pm.response.to.have.status(200));",
+                "pm.expect(pm.response.json().note).to.eql('Updated by Postman');",
+                "pm.expect(pm.response.json().tag_ids).to.eql([]);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"note\": \"Updated by Postman\",\n  \"tag_ids\": []\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/glucose-entries/{{entryId}}"
+          }
+        },
+        {
+          "name": "Reject unsupported precision",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('precision is rejected without rounding', () => pm.response.to.have.status(422));",
+                "pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"value\": \"5.555\",\n  \"unit\": \"mmol/L\",\n  \"measured_at\": \"{{measuredAt}}\",\n  \"context\": \"fasting\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/glucose-entries"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Tenant isolation and cleanup",
+      "item": [
+        {
+          "name": "Register second test account",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('secondEmail', `postman-second-${Date.now()}@example.test`);"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('second account registered', () => pm.response.to.have.status(201));"] } }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{secondEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"displayName\": \"Postman Second User\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/register/"
+          }
+        },
+        {
+          "name": "Login second test account",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('second login succeeds', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('accessToken', pm.response.json().access);"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{secondEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/token/"
+          }
+        },
+        {
+          "name": "Second account cannot read first entry",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('foreign entry is hidden as not found', () => pm.response.to.have.status(404));",
+                "pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND');"
+              ]
+            }
+          }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/glucose-entries/{{entryId}}" }
+        },
+        {
+          "name": "Delete entry with owner token",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('accessToken', pm.collectionVariables.get('ownerToken'));"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('manual entry deleted', () => pm.response.to.have.status(204));"] } }
+          ],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/glucose-entries/{{entryId}}" }
+        }
+      ]
+    }
+  ]
+}

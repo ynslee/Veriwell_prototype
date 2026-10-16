@@ -1,8 +1,7 @@
 # VeriWell backend foundation
 
 This directory contains VeriWell's Django ASGI service, PostgreSQL-backed
-identity API, and development dependencies. Health-data endpoints are added in
-later vertical slices.
+identity and glucose APIs, and development dependencies.
 
 ## Requirements
 
@@ -18,7 +17,8 @@ docker compose --env-file .env.example up --build
 ```
 
 Compose starts PostgreSQL and waits for its `pg_isready` health check before it
-starts Django. The application is available at `http://127.0.0.1:8000`.
+starts Django. The application is available at `http://127.0.0.1:8000` (or the
+configured `API_HOST_PORT`).
 PostgreSQL stays on the private Compose network; use
 `docker compose exec db psql -U veriwell -d veriwell` when direct database
 inspection is needed.
@@ -69,10 +69,10 @@ docker compose --env-file .env.example exec web ruff format --check .
 docker compose --env-file .env.example exec web mypy .
 ```
 
-For a fresh local database, the standard Django auth/admin migrations can be
-applied with `migrate`. Migration application is explicit rather than hidden in
-container startup, so deployment orchestration can run it as a separate release
-step.
+Migrations are explicit rather than hidden in container startup. Apply them as
+a release step before serving a new version. The pytest suite uses a separate
+PostgreSQL test database and synthetic accounts; those test records are removed
+when the test database is discarded.
 
 ## Endpoints
 
@@ -81,8 +81,8 @@ step.
   unavailable.
 - `GET /api/schema/` serves the OpenAPI schema.
 - `GET /api/docs/` serves Swagger UI for the schema.
-- Identity endpoints use the `/api/v1/` prefix. All health-data APIs will require
-  authentication.
+- Identity and glucose endpoints use the `/api/v1/` prefix and require bearer
+  authentication, except registration and token endpoints.
 
 Health responses contain no database or environment details. Liveness does not
 depend on PostgreSQL; readiness runs a single `SELECT 1`.
@@ -120,6 +120,81 @@ blacklist records should be pruned periodically with Django's
 `python manage.py flushexpiredtokens` command. Email verification, password
 recovery, account deletion, and compliance review are outside this identity
 foundation.
+
+## Glucose and tags API
+
+The glucose/tag contract is in [`../../docs/glucose_entries_tags_api_spec.md`](../../docs/glucose_entries_tags_api_spec.md).
+Implemented resources are:
+
+- `GET`, `POST /api/v1/tags`
+- `PATCH`, `DELETE /api/v1/tags/{tag_id}` and
+  `POST /api/v1/tags/{tag_id}/restore`
+- `GET`, `POST /api/v1/glucose-entries`
+- `GET`, `PATCH`, `DELETE /api/v1/glucose-entries/{entry_id}`
+
+Glucose values are stored as PostgreSQL `NUMERIC(6,2)` in canonical `mg/dL`.
+Requests accept `mg/dL` or `mmol/L`; `mmol/L` is converted with exact decimal
+factor 18. Inputs with more than two fractional digits are rejected. Context and
+source use PostgreSQL enum types and matching Django choices. Device-origin
+measurements cannot be created, edited, or deleted through the manual API.
+Identical manual readings are retained as separate events; the API contract does
+not define an idempotency key or duplicate-reading suppression.
+Tags are user-owned reusable rows, limited to 30 active tags per account;
+archiving retains historical assignments. Tag assignment changes are atomic.
+
+The API returns a signed keyset cursor in `next_cursor`, ordered by
+`measured_at DESC, id DESC` for glucose entries and `created_at ASC, id ASC`
+for tags. A supplied `from` timestamp is inclusive; `to` is exclusive. Errors
+use the documented `error` envelope; serializer/domain validation returns 422,
+malformed JSON returns 400, and unavailable user-owned resources return 404.
+
+PostgreSQL enforces tenant policies on glucose entries, tags, and their join
+table. Each authenticated request sets a transaction-local account UUID after
+authentication. **The existing local Compose database connection uses its
+bootstrap `POSTGRES_USER`, which is a superuser and bypasses RLS.** API queries
+still enforce ownership locally, but the database policy is not exercised by
+that local role; the RLS-specific test skips for this reason. A deployed runtime
+must use a dedicated `NOSUPERUSER NOBYPASSRLS` role with only the permissions
+it needs.
+
+### Postman smoke tests
+
+Import `postman/veriwell-glucose-api.postman_collection.json` and
+`postman/veriwell-local.postman_environment.json`. The collection registers
+synthetic users on each run, so use its separate Compose project and database
+volume rather than the regular development database:
+
+```bash
+docker compose -p veriwell-api-test --env-file .env.api-test.example up --build -d
+docker compose -p veriwell-api-test --env-file .env.api-test.example exec web python manage.py migrate
+```
+
+Select the imported environment, set `baseUrl` to
+`http://localhost:8001/api/v1`, and run the full collection in order. The
+collection covers registration/login, tag creation/normalization/rename/archive/
+restore, glucose decimal conversion and CRUD, filters, validation, and
+cross-account isolation. The example environment contains only synthetic local
+credentials. Postman collection data persists in that isolated database until
+the test stack is removed. To discard only that test database and its volume:
+
+```bash
+docker compose -p veriwell-api-test --env-file .env.api-test.example down --volumes
+```
+
+The automated pytest suite remains the authoritative repeatable test suite;
+Postman provides an interactive HTTP-level smoke test. It does not replace
+PostgreSQL integration tests or prove performance.
+
+## Request concurrency
+
+The service runs through ASGI with Uvicorn. Current DRF endpoints are
+synchronous because they perform short, transactional Django ORM work; they
+run through Django's ASGI sync bridge rather than calling synchronous database
+operations from an async event loop. Health and schema endpoints opt out of
+`ATOMIC_REQUESTS` so liveness does not depend on opening a database connection.
+No Redis, worker queue, or connection pooler is included before measurements
+show a need. Production worker counts must be sized with PostgreSQL connection
+limits; this development setup has no load-test results or performance claim.
 
 ## Operational notes
 
