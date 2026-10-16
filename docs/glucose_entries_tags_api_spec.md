@@ -1,0 +1,407 @@
+# Glucose Entries, Contexts, and Tags — Data Model & API Specification
+
+**Status:** Adopted design  
+**Version:** 1.0  
+**API base path:** `/v1`  
+**Database:** PostgreSQL  
+**Authentication:** Bearer token
+
+## 1. Architecture
+
+The system uses shared relational tables scoped by `user_id`. PostgreSQL Row-Level Security (RLS) enforces tenant isolation for database roles subject to RLS. Backend authorization independently validates ownership. There are no per-user physical tables.
+
+The data model consists of:
+
+- `glucose_entries`: individual blood glucose measurements.
+- `glucose_context`: standardized measurement-context enum.
+- `glucose_source`: measurement-origin enum.
+- `tags`: reusable, user-defined tags scoped to a user.
+- `glucose_entry_tags`: many-to-many associations between measurements and tags.
+
+A glucose entry has one context and zero or more tags. A tag can be assigned to multiple glucose entries.
+
+## 2. Data model
+
+### 2.1 `glucose_entries`
+
+| Field | PostgreSQL type | Nullable | Description |
+|---|---|---|---|
+| `id` | `uuid` | No | Server-generated primary key |
+| `user_id` | `uuid` | No | Owner, derived from authenticated identity |
+| `value` | `numeric(6,2)` | No | Glucose value stored in canonical `mg/dL` |
+| `measured_at` | `timestamptz` | No | Time measurement was taken |
+| `context` | `glucose_context` | No | Standardized measurement context |
+| `note` | `text` | Yes | Optional user note |
+| `source` | `glucose_source` | No | Measurement origin |
+| `created_at` | `timestamptz` | No | Server-generated creation time |
+| `updated_at` | `timestamptz` | No | Server-maintained update time |
+
+Constraints:
+
+- `value > 0`; additional physiologically appropriate validation is enforced at the API boundary.
+- `measured_at` must be a valid timestamp with timezone.
+- All persisted glucose values use `mg/dL`, independent of display preferences.
+- `created_at` and `updated_at` are server-maintained.
+- `source=device` is permitted only through an authorized device ingestion flow; the standard manual-entry endpoint uses `source=manual`.
+
+### 2.2 `glucose_context` enum
+
+| Value | Display label | Meaning |
+|---|---|---|
+| `fasting` | Fasting | Measurement during fasting |
+| `before_meal` | Before Meal | Measurement before eating |
+| `after_meal` | After Meal | Measurement after eating |
+| `bedtime` | Bedtime | Measurement before sleeping |
+| `exercise` | Exercise | Measurement associated with exercise |
+| `other` | Other | Context not covered above |
+
+The canonical identifiers are `after_meal` and `bedtime` (not `after_emeal` or `bed_time`).
+
+### 2.3 `glucose_source` enum
+
+| Value | Meaning |
+|---|---|
+| `manual` | Entered manually by the user |
+| `device` | Received through an authorized device integration |
+
+### 2.4 `tags`
+
+| Field | PostgreSQL type | Nullable | Description |
+|---|---|---|---|
+| `id` | `uuid` | No | Server-generated primary key |
+| `user_id` | `uuid` | No | Owner |
+| `name` | `varchar(64)` | No | Display label |
+| `normalized_name` | `varchar(64)` | No | Normalized label for uniqueness |
+| `created_at` | `timestamptz` | No | Creation time |
+| `updated_at` | `timestamptz` | No | Modification time |
+| `archived_at` | `timestamptz` | Yes | `NULL` when active |
+
+Rules:
+
+- Tag names are user-defined and reusable.
+- Each user may have at most **30 active tags** (`archived_at IS NULL`). Archived tags do not count toward this limit, and their historical associations are retained.
+- The 30-tag limit is enforced server-side for tag creation and restoration, with concurrent operations handled atomically to prevent exceeding the limit.
+- Names are trimmed and normalized consistently; names differing only by case or surrounding whitespace are duplicates.
+- `(user_id, normalized_name)` is unique across active **and archived** tags.
+- Renaming a tag updates its label for every associated entry without changing its ID.
+- Archiving hides the tag from default selection but retains historical associations and filtering.
+- Re-creating an archived name returns a conflict; the archived tag must be restored.
+
+### 2.5 `glucose_entry_tags`
+
+| Field | PostgreSQL type | Nullable | Description |
+|---|---|---|---|
+| `user_id` | `uuid` | No | Owner; supports tenant-safe constraints |
+| `glucose_entry_id` | `uuid` | No | Measurement reference |
+| `tag_id` | `uuid` | No | Tag reference |
+
+- Primary key: `(glucose_entry_id, tag_id)`.
+- Foreign keys use `(user_id, glucose_entry_id)` and `(user_id, tag_id)` to ensure both referenced records belong to the same user. Corresponding unique constraints exist on parent tables.
+- Deleting a glucose entry removes its association rows; deleting an association never deletes a tag or entry.
+- A tag may exist without associations.
+
+## 3. API conventions
+
+- All endpoints require authentication.
+- `user_id`, resource IDs, and timestamps are generated or resolved by the server as applicable.
+- Identifiers are UUID strings; timestamps are ISO 8601 and returned in UTC.
+- The API accepts glucose units `mg/dL` and `mmol/L`; values are converted to canonical `mg/dL` before storage. Conversion and rounding are performed consistently server-side.
+- Responses expose stored glucose values in `mg/dL`; the client handles display-unit preferences.
+- Requests cannot assign tags owned by another user.
+- User-owned resources not accessible to the caller return `404`.
+- List endpoints use `{ "items": [...], "next_cursor": null | string }`.
+- Cursor pagination uses stable ordering.
+
+Standard error envelope:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request",
+    "details": {}
+  }
+}
+```
+
+| Status | Meaning |
+|---|---|
+| `400` | Malformed request |
+| `401` | Authentication required |
+| `403` | Operation not permitted |
+| `404` | Resource absent or not owned |
+| `409` | Duplicate name, tag limit reached, or conflicting resource state |
+| `422` | Invalid field or domain value |
+
+## 4. Tags API
+
+### `GET /v1/tags`
+
+Returns the authenticated user's tags. Archived tags are excluded by default.
+
+| Query parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `search` | string | none | Case-insensitive name search |
+| `include_archived` | boolean | `false` | Include archived tags |
+| `limit` | integer | `50` | Page size |
+| `cursor` | string | none | Pagination |
+
+**Response: `200 OK`**
+
+```json
+{
+  "items": [
+    {
+      "id": "8a7e4c21-80ae-47dd-bd9a-1a45b90a3140",
+      "name": "Poor sleep",
+      "archived_at": null,
+      "created_at": "2026-10-16T10:00:00Z",
+      "updated_at": "2026-10-16T10:00:00Z"
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+### `POST /v1/tags`
+
+Creates a reusable tag.
+
+**Request**
+
+```json
+{ "name": "Poor sleep" }
+```
+
+**Response: `201 Created`**
+
+```json
+{
+  "id": "8a7e4c21-80ae-47dd-bd9a-1a45b90a3140",
+  "name": "Poor sleep",
+  "archived_at": null,
+  "created_at": "2026-10-16T10:00:00Z",
+  "updated_at": "2026-10-16T10:00:00Z"
+}
+```
+
+An existing normalized name (including an archived tag) returns `409 TAG_ALREADY_EXISTS`. The error details include the existing tag ID and whether it is archived.
+
+If the user already has 30 active tags, creation returns `409 TAG_LIMIT_REACHED` with `details.max_active_tags` set to `30`. The limit check and insertion are atomic.
+
+### `PATCH /v1/tags/{tag_id}`
+
+Renames a tag globally.
+
+**Request**
+
+```json
+{ "name": "Sleep deprivation" }
+```
+
+**Response: `200 OK`** — Updated tag resource. Existing associations retain the same `tag_id`.
+
+### `DELETE /v1/tags/{tag_id}`
+
+Archives the tag by setting `archived_at`.
+
+**Response: `204 No Content`**. Existing entry associations remain intact.
+
+### `POST /v1/tags/{tag_id}/restore`
+
+Restores an archived tag by clearing `archived_at`. Restoration counts toward the 30-active-tag limit. If the user already has 30 active tags, return `409 TAG_LIMIT_REACHED` and leave the tag archived.
+
+**Response: `200 OK`** — Restored tag resource.
+
+Permanent tag deletion is not exposed in the initial API.
+
+## 5. Glucose entries API
+
+### `POST /v1/glucose-entries`
+
+Creates a manual measurement and its tag associations atomically.
+
+**Request**
+
+```json
+{
+  "value": 112,
+  "unit": "mg/dL",
+  "measured_at": "2026-10-16T08:30:00Z",
+  "context": "after_meal",
+  "note": "Poor sleep last night",
+  "source": "manual",
+  "tag_ids": ["8a7e4c21-80ae-47dd-bd9a-1a45b90a3140"]
+}
+```
+
+- `value`, `unit`, `measured_at`, and `context` are required.
+- `note` is optional and may be `null`.
+- `source` is optional and defaults to `manual`; `device` is rejected on this endpoint.
+- `tag_ids` is optional and defaults to `[]`.
+- Each supplied tag must exist, be active, and belong to the caller.
+- Duplicate tag IDs are rejected with `422`.
+- Entry insertion and association insertion are performed in one transaction.
+
+**Response: `201 Created`**
+
+```json
+{
+  "id": "c124bca0-59fd-4685-8a78-99fd8dd3f100",
+  "value": 112,
+  "unit": "mg/dL",
+  "measured_at": "2026-10-16T08:30:00Z",
+  "context": "after_meal",
+  "note": "Poor sleep last night",
+  "source": "manual",
+  "tag_ids": ["8a7e4c21-80ae-47dd-bd9a-1a45b90a3140"],
+  "created_at": "2026-10-16T10:05:00Z",
+  "updated_at": "2026-10-16T10:05:00Z"
+}
+```
+
+### `GET /v1/glucose-entries`
+
+Returns a paginated list of the caller's measurements, ordered by `measured_at DESC, id DESC`.
+
+| Query parameter | Type | Purpose |
+|---|---|---|
+| `from` | datetime | Inclusive lower bound for `measured_at` |
+| `to` | datetime | Exclusive upper bound for `measured_at` |
+| `context` | enum | Exact context match |
+| `tag_ids` | comma-separated UUIDs | Filter by tag IDs |
+| `tag_match` | `any` or `all` | Match at least one or every specified tag; default `any` |
+| `source` | enum | Exact source match |
+| `limit` | integer | Page size; default `50` |
+| `cursor` | string | Pagination |
+
+Archived tags remain eligible for historical filtering.
+
+**Example**
+
+```http
+GET /v1/glucose-entries?context=after_meal&tag_ids=8a7e4c21-80ae-47dd-bd9a-1a45b90a3140&tag_match=all
+```
+
+**Response: `200 OK`**
+
+```json
+{
+  "items": [
+    {
+      "id": "c124bca0-59fd-4685-8a78-99fd8dd3f100",
+      "value": 112,
+      "unit": "mg/dL",
+      "measured_at": "2026-10-16T08:30:00Z",
+      "context": "after_meal",
+      "note": "Poor sleep last night",
+      "source": "manual",
+      "tag_ids": ["8a7e4c21-80ae-47dd-bd9a-1a45b90a3140"],
+      "created_at": "2026-10-16T10:05:00Z",
+      "updated_at": "2026-10-16T10:05:00Z"
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+### `GET /v1/glucose-entries/{entry_id}`
+
+Returns one owned measurement.
+
+**Response: `200 OK`** — Glucose entry resource as above.
+
+### `PATCH /v1/glucose-entries/{entry_id}`
+
+Updates the measurement and/or its tag assignments atomically.
+
+**Request**
+
+```json
+{
+  "note": "Poor sleep and stressful morning",
+  "tag_ids": ["8a7e4c21-80ae-47dd-bd9a-1a45b90a3140"]
+}
+```
+
+`tag_ids` uses **replacement semantics**:
+
+- Omitted: associations remain unchanged.
+- `[]`: remove all associations.
+- Nonempty array: replace associations with the specified set.
+
+Existing archived-tag assignments may be retained during unrelated edits or included unchanged in a replacement set. Archived tags cannot be newly assigned to an entry; they must first be restored. Updates to measurements with `source=device` are subject to the device-data policy.
+
+**Response: `200 OK`** — Updated entry resource.
+
+### `DELETE /v1/glucose-entries/{entry_id}`
+
+Deletes the measurement and its association rows. Reusable tag records are unaffected.
+
+**Response: `204 No Content`**.
+
+## 6. UI contract: Add measurement
+
+1. On opening the form, fetch active tags using `GET /v1/tags`.
+2. Display selectable chips for suggested/recent tags.
+3. Selecting a chip adds its ID to local `tag_ids`; deselecting removes it. Neither action makes an API request.
+4. The **+ Add tags** control opens a searchable tag picker with an option to create a new tag.
+5. Creating a tag calls `POST /v1/tags`; the returned tag is added to the available options and **automatically selected**. When the 30-active-tag limit is reached, creation is disabled in the picker and the user is directed to archive an existing tag. The server independently enforces the limit.
+6. Saving the measurement sends the selected `tag_ids` to `POST /v1/glucose-entries`.
+7. Discarding the form does not create a measurement. Tags created earlier through `POST /v1/tags` remain in the user's reusable tag collection.
+
+Tag management and entry-tag assignment are distinct operations:
+
+| Action | Effect |
+|---|---|
+| Rename tag | Updates the displayed name on all associated entries |
+| Change one entry's tags | Changes only that entry's associations |
+| Remove tag from entry | Removes association, not tag |
+| Archive tag | Hides from default picker; preserves historical associations |
+| Restore tag | Makes tag available for new assignments |
+
+## 7. Database security and indexes
+
+RLS is enabled on `glucose_entries`, `tags`, and `glucose_entry_tags`. Policies restrict row visibility and modification to the authenticated `user_id`. The application database role must not bypass RLS. Privileged/service roles are restricted to trusted backend processes.
+
+Example Supabase-style policy (adapt identity resolution for other PostgreSQL stacks):
+
+```sql
+ALTER TABLE tags ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tags_user_isolation ON tags
+FOR ALL
+USING (user_id = auth.uid())
+WITH CHECK (user_id = auth.uid());
+```
+
+Equivalent policies apply to the other user-owned tables. Composite foreign keys additionally enforce cross-table ownership.
+
+```sql
+CREATE UNIQUE INDEX tags_user_name_unique
+ON tags (user_id, normalized_name);
+
+CREATE INDEX tags_user_active_idx
+ON tags (user_id, name)
+WHERE archived_at IS NULL;
+
+CREATE INDEX glucose_entries_user_measured_idx
+ON glucose_entries (user_id, measured_at DESC, id DESC);
+
+CREATE INDEX glucose_entry_tags_tag_idx
+ON glucose_entry_tags (tag_id, glucose_entry_id);
+```
+
+All API queries are user-scoped. Tag ownership and active status are validated transactionally when assigning tags.
+
+## 8. Scope and follow-up specifications
+
+The following are not part of this API version and require separate specifications before implementation:
+
+- Device integration, trusted provenance, and device-measurement update rules.
+- Clinical validation thresholds, unit-conversion precision, and measurement rounding policy.
+- Data-retention, audit logging, and permanent deletion requirements.
+- Maximum tags per measurement and tag-picker ranking rules.
+- Optional tag colors, icons, and historical label snapshots.
+
+These extensions do not change the core relational model or the defined tag-assignment semantics.
