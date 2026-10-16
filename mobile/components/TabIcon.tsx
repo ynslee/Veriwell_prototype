@@ -69,10 +69,7 @@ const styles = StyleSheet.create({
     height: 54,
     justifyContent: "center",
     marginBottom: 18,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.26,
-    shadowRadius: 16,
+    boxShadow: "0px 10px 16px rgba(11, 93, 223, 0.26)",
     width: 54
   },
 });
