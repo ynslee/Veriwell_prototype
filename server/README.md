@@ -1,9 +1,8 @@
 # VeriWell backend foundation
 
-This directory contains the Django ASGI service and its development dependencies.
-The first stage establishes the runtime and PostgreSQL connection only; domain
-models, authentication endpoints, and health-data APIs are planned for later
-phases.
+This directory contains VeriWell's Django ASGI service, PostgreSQL-backed
+identity API, and development dependencies. Health-data endpoints are added in
+later vertical slices.
 
 ## Requirements
 
@@ -63,11 +62,11 @@ docker compose down
 Run commands from the repository root:
 
 ```bash
-docker compose exec web python manage.py migrate
-docker compose exec web pytest
-docker compose exec web ruff check .
-docker compose exec web ruff format --check .
-docker compose exec web mypy .
+docker compose --env-file .env.example exec web python manage.py migrate
+docker compose --env-file .env.example exec web pytest
+docker compose --env-file .env.example exec web ruff check .
+docker compose --env-file .env.example exec web ruff format --check .
+docker compose --env-file .env.example exec web mypy .
 ```
 
 For a fresh local database, the standard Django auth/admin migrations can be
@@ -82,10 +81,45 @@ step.
   unavailable.
 - `GET /api/schema/` serves the OpenAPI schema.
 - `GET /api/docs/` serves Swagger UI for the schema.
-- Domain API endpoints will use the `/api/v1/` prefix.
+- Identity endpoints use the `/api/v1/` prefix. All health-data APIs will require
+  authentication.
 
 Health responses contain no database or environment details. Liveness does not
 depend on PostgreSQL; readiness runs a single `SELECT 1`.
+
+## Identity API
+
+- `POST /api/v1/auth/register/` accepts `{ "email", "password", "displayName" }`
+  and returns the created profile. Emails are trimmed and case-normalized;
+  registration uses Django's configured password validators.
+- `POST /api/v1/auth/token/` accepts `{ "email", "password" }` and returns a
+  short-lived bearer access token plus a rotating refresh token. Login failures
+  use one generic response so they do not reveal whether an email is registered.
+- `POST /api/v1/auth/token/refresh/` accepts `{ "refresh" }`, revokes the
+  presented refresh token, and returns its replacement and a new access token.
+- `POST /api/v1/auth/logout/` requires bearer authentication and `{ "refresh" }`;
+  it revokes that account's refresh token. Clients should remove their local
+  tokens after logout. Access tokens expire within five minutes.
+- `GET` and `PATCH /api/v1/me/` retrieve or update only the authenticated user's
+  profile. Supported fields are `displayName`, `preferredGlucoseUnit`
+  (`mmol/L` or `mg/dL`), and an IANA `timezone`. Email changes are not supported
+  by this endpoint.
+
+The Django built-in user model remains the identity authority. A one-to-one
+profile stores normalized email and VeriWell preferences. This avoids replacing
+the user model after the foundation's auth migrations were applied. Mobile
+clients should store refresh tokens in platform-protected secure storage and
+send access tokens as `Authorization: Bearer ...`; this API does not use browser
+cookies or session authentication.
+
+Registration, login, refresh, and logout have scoped DRF throttles. The default
+throttle cache is process-local, so it is a per-process guard only. Before
+running multiple production workers, enforce shared rate limits at the ingress
+or configure a shared cache after selecting that infrastructure. Refresh-token
+blacklist records should be pruned periodically with Django's
+`python manage.py flushexpiredtokens` command. Email verification, password
+recovery, account deletion, and compliance review are outside this identity
+foundation.
 
 ## Operational notes
 
