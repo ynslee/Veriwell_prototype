@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 
 import { useGlucose } from "../../glucose/hooks/GlucoseProvider";
-import { useGlucoseView } from "../../glucose/hooks/useGlucoseView";
+import { useGlucoseNavigation, useGlucoseView } from "../../glucose/hooks/useGlucoseView";
 import type { GlucoseMeasurement } from "../../glucose/types";
 import AppIcon from "../../../components/icons/AppIcon";
 import { colors } from "../../../constants/theme";
@@ -32,7 +32,6 @@ export function TodayLogSection({ measurements, onOpenHistory }: TodayLogSection
           <LogRow
             key={measurement.id}
             measurement={measurement}
-            onOpenHistory={onOpenHistory}
           />
         ))}
       </View>
@@ -41,13 +40,12 @@ export function TodayLogSection({ measurements, onOpenHistory }: TodayLogSection
 }
 
 function LogRow({
-  measurement,
-  onOpenHistory
+  measurement
 }: {
   measurement: GlucoseMeasurement;
-  onOpenHistory: () => void;
 }) {
   const { preferredUnit } = useGlucose();
+  const router = useGlucoseNavigation();
   const { formatMeasurementValue, formatTime, glucoseContextLabels } = useGlucoseView();
   return (
     <Pressable
@@ -55,7 +53,7 @@ function LogRow({
         measurement, preferredUnit
       )} ${preferredUnit}`}
       accessibilityRole="button"
-      onPress={onOpenHistory}
+      onPress={() => router.push({ pathname: "/glucose/[id]", params: { id: measurement.id } })}
       className="min-h-[82px] flex-row items-center gap-md border-b border-border px-lg py-md"
     >
       <View className="h-[52px] w-[52px] items-center justify-center rounded-md bg-surface-muted">

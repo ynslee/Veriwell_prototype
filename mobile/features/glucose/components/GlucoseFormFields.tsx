@@ -1,0 +1,112 @@
+import { Pressable, Text, TextInput, View } from "react-native";
+import {
+  MoonIcon, MoonStarsIcon, ForkKnifeIcon, CheckCircleIcon, PersonSimpleRunIcon,
+  DotsThreeIcon, CalendarBlankIcon, ClockIcon, TagIcon, NotePencilIcon,
+  CaretDownIcon, CaretUpIcon, CaretCircleRightIcon, CheckIcon
+} from "phosphor-react-native";
+
+import { colors } from "../../../constants/theme";
+import type { GlucoseContext } from "../types";
+import type { GlucoseFormFields as GlucoseFormFieldsState } from "../hooks/useGlucoseFormFields";
+import { GlucoseTagPicker } from "./GlucoseTagPicker";
+import { GlucoseCalendarPicker, GlucoseClockPicker } from "./GlucoseDateTimePickers";
+
+const contextIcons: Partial<Record<GlucoseContext, typeof MoonIcon>> = {
+  fasting: MoonIcon,
+  before_meal: ForkKnifeIcon,
+  after_meal: CheckCircleIcon,
+  bedtime: MoonStarsIcon,
+  exercise: PersonSimpleRunIcon,
+  other: DotsThreeIcon
+};
+
+export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = false }: {
+  form: GlucoseFormFieldsState;
+  requiredContext?: boolean;
+  wrapWhen?: boolean;
+}) {
+  return (
+    <>
+        <View className="mb-lg rounded-[24px] border border-border bg-surface p-lg">
+          <Text className="mb-md text-sm font-bold uppercase tracking-widest text-text-muted">{requiredContext ? "Context (required)" : "Context"}</Text>
+          <View className="flex-row flex-wrap gap-sm">
+            {form.contextOptions.map(({ value: option, label, selected }) => {
+              const Icon = contextIcons[option] ?? DotsThreeIcon;
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected }}
+                  onPress={() => form.changeContext(option)}
+                  className={`min-h-[80px] min-w-[76px] flex-1 basis-[28%] items-center justify-center gap-xs rounded-[20px] border-2 px-sm py-md ${selected ? "border-primary bg-surface-muted" : "border-surface-muted bg-surface-muted"}`}
+                >
+                  <Icon size={24} color={selected ? colors.primary : colors.textMuted} />
+                  <Text className={`text-center text-sm font-bold ${selected ? "text-primary" : "text-text-muted"}`}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View className="mb-lg rounded-[24px] border border-border bg-surface p-lg">
+          <Text className="mb-md text-sm font-bold uppercase tracking-widest text-text-muted">When</Text>
+          <View className={wrapWhen ? "flex-row flex-wrap gap-md" : "flex-row gap-md"}>
+            <View className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>
+              <Text className="mb-sm text-base text-text-muted">Date</Text>
+              <View className="min-h-[52px] flex-row items-center rounded-md border border-border bg-surface">
+                <TextInput accessibilityLabel="Measurement date" accessibilityHint="Date format: YYYY-MM-DD" placeholder="YYYY-MM-DD" onChangeText={form.changeDate} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.dateInput} />
+                <Pressable accessibilityRole="button" accessibilityLabel="Open measurement calendar" onPress={form.openCalendar} className="h-[44px] w-[44px] items-center justify-center"><CalendarBlankIcon size={20} color={colors.primary} /></Pressable>
+              </View>
+              <Text className="mt-xs pl-md text-xs text-text-muted">YYYY-MM-DD</Text>
+            </View>
+            <View className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>
+              <Text className="mb-sm text-base text-text-muted">Time</Text>
+              <View className="min-h-[52px] flex-row items-center rounded-md border border-border bg-surface">
+                <TextInput accessibilityLabel="Measurement time" placeholder="HH:MM" onChangeText={form.changeTime} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.timeInput} />
+                <Pressable accessibilityRole="button" accessibilityLabel="Open measurement clock" onPress={form.openClock} className="h-[44px] w-[44px] items-center justify-center"><ClockIcon size={20} color={colors.primary} /></Pressable>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        <View className="mb-lg rounded-[24px] border border-border bg-surface p-lg">
+          <View className="mb-md flex-row items-center gap-sm"><TagIcon size={18} color={colors.textMuted} /><Text className="text-sm font-bold uppercase tracking-widest text-text-muted">Tags (optional)</Text></View>
+          <View className="flex-row flex-wrap gap-sm">
+            {form.tagOptions.map(({ label: tag, selected }) => {
+              return (
+                <Pressable key={tag.toLowerCase()} accessibilityRole="button" accessibilityLabel={`Tag ${tag}`} accessibilityState={{ selected }} onPress={() => form.toggleTag(tag)} className={`min-h-[40px] flex-row items-center gap-xs rounded-pill border px-md py-sm ${selected ? "border-primary bg-surface-muted" : "border-surface-muted bg-surface-muted"}`}>
+                  {selected ? <CheckIcon size={14} color={colors.primary} /> : null}
+                  <Text className={`text-sm ${selected ? "font-bold text-primary" : "text-text-muted"}`}>{tag}</Text>
+                </Pressable>
+              );
+            })}
+            <Pressable accessibilityRole="button" accessibilityLabel="See more tags" accessibilityState={{ expanded: form.tagPickerOpen }} onPress={form.openTagPicker} className="min-h-[40px] flex-row items-center gap-xs rounded-pill border border-dashed border-border px-md py-sm">
+              <Text className="text-sm text-text-muted">See more</Text><CaretCircleRightIcon size={18} color={colors.textMuted} weight="bold" />
+            </Pressable>
+          </View>
+
+        </View>
+
+        <View className="mb-lg rounded-[24px] border border-border bg-surface p-lg">
+          <Pressable accessibilityRole="button" accessibilityLabel="Toggle glucose notes" accessibilityState={{ expanded: form.notesOpen }} onPress={form.toggleNotes} className="min-h-[32px] flex-row items-center gap-sm">
+            <NotePencilIcon size={18} color={colors.textMuted} />
+            <Text className="flex-1 text-sm font-bold uppercase tracking-widest text-text-muted">Notes{form.hasNote ? " · Added" : " (optional)"}</Text>
+            {form.notesOpen ? <CaretUpIcon size={18} color={colors.textMuted} /> : <CaretDownIcon size={18} color={colors.textMuted} />}
+          </Pressable>
+          {form.notesOpen ? <TextInput accessibilityLabel="Glucose notes" multiline onChangeText={form.changeNote} placeholder="Write additional notes" className="mt-md min-h-[96px] rounded-md border border-border bg-surface p-lg text-base text-text" value={form.draft.noteInput} /> : null}
+        </View>
+
+    </>
+  );
+}
+
+export function GlucoseFormPickers({ form }: { form: GlucoseFormFieldsState }) {
+  return (
+    <>
+      {form.tagPickerOpen ? <GlucoseTagPicker availableTags={form.tagCatalog} selectedTags={form.draft.tags} onCreate={form.createTag} onRename={form.renameTag} onDelete={form.deleteTag} onApply={form.applyTags} onClose={form.closeTagPicker} /> : null}
+      {form.picker === "date" ? <GlucoseCalendarPicker value={form.draft.dateInput} onSelect={form.changeDate} onClose={form.closePicker} /> : null}
+      {form.picker === "time" ? <GlucoseClockPicker value={form.draft.timeInput} onSelect={form.changeTime} onClose={form.closePicker} /> : null}
+    </>
+  );
+}

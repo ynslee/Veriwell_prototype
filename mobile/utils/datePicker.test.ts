@@ -1,0 +1,25 @@
+import { formatClockInput, getCalendarMonth, getPickerDate, shiftClockMinute } from "./datePicker";
+
+describe("calendar and clock helpers", () => {
+  it("builds Monday-first calendar rows and handles leap years", () => {
+    const february = getCalendarMonth(2024, 1, new Date(2024, 1, 15));
+    expect(february.days.filter(Boolean)).toHaveLength(29);
+    expect(february.days[0]).toBeNull();
+    expect(february.days[3]).toMatchObject({ day: 1, date: "2024-02-01", future: false });
+    expect(february.days.find((day) => day?.day === 16)?.future).toBe(true);
+  });
+  it("adjusts minutes across hour and midnight boundaries", () => {
+    expect(shiftClockMinute(9, 59, 1)).toEqual({ hour: 10, minute: 0 });
+    expect(shiftClockMinute(0, 0, -1)).toEqual({ hour: 23, minute: 59 });
+    expect(shiftClockMinute(23, 59, 1)).toEqual({ hour: 0, minute: 0 });
+  });
+  it("formats clock selections as 24-hour text and seeds dates from manual input", () => {
+    expect(formatClockInput(0, 5)).toBe("00:05");
+    expect(formatClockInput(23, 59)).toBe("23:59");
+    const date = getPickerDate("2025-06-12");
+    expect(date.getFullYear()).toBe(2025);
+    expect(date.getMonth()).toBe(5);
+    expect(date.getDate()).toBe(12);
+    expect(Number.isFinite(getPickerDate("invalid").getTime())).toBe(true);
+  });
+});

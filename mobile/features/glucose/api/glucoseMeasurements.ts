@@ -1,7 +1,6 @@
-import type { GlucoseMeasurement } from "../types";
+import type { GlucoseMeasurement, NewGlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
 
-export type NewGlucoseMeasurement = Omit<GlucoseMeasurement, "id">;
-export type GlucoseMeasurementChanges = Partial<NewGlucoseMeasurement>;
+export type { NewGlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
 
 /**
  * Backend boundary for the glucose measurement vertical slice.
@@ -17,3 +16,11 @@ export interface GlucoseMeasurementsBackend {
   ) => Promise<GlucoseMeasurement>;
   remove: (userId: string, measurementId: string) => Promise<void>;
 }
+
+/** The authenticated adapter must compare an earlier reading from the requested local day,
+ * exclude measurementId itself, and return null when no suitable reading exists.
+ * Trend thresholds are owned by the server, not the frontend.
+ */
+export type GlucoseTrendBackend = (
+  request: import("../types").GlucoseTrendRequest
+) => Promise<import("../types").GlucoseTrendSuggestion>;

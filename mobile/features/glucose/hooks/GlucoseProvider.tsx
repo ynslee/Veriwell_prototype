@@ -5,20 +5,33 @@ import {
 import { ActivityIndicator, View } from "react-native";
 
 import type {
-  GlucoseMeasurement, GlucoseRecommendation, GlucoseSettings, GlucoseTarget, GlucoseUnit
+  GlucoseTag, GlucoseTagOption, GlucoseTrendRequest, GlucoseTrendSuggestion, NewGlucoseMeasurement, GlucoseMeasurementChanges, GlucoseMeasurement, GlucoseRecommendation, GlucoseSettings, GlucoseTarget, GlucoseUnit
 } from "../types";
 import {
   createGlucoseSettingsRepository, createInitialGlucoseSettings,
   demoGlucoseRecommendation, isValidGlucoseTarget,
   type GlucoseSettingsBackend, type SettingsSyncStatus
 } from "../services/glucoseSettings";
-import { getInitialGlucoseMeasurements, sortMeasurements } from "../services/glucose";
+import { createGlucoseMeasurement, editGlucoseMeasurement, getInitialGlucoseMeasurements, sortMeasurements } from "../services/glucose";
 
-type NewGlucoseMeasurement = Omit<GlucoseMeasurement, "id">;
-type GlucoseMeasurementChanges = Partial<NewGlucoseMeasurement>;
+import { requestGlucoseTrend, type GlucoseTrendBackend } from "../services/glucoseTrend";
+
+import { deleteLocalGlucoseTag, getGlucoseTagCatalog, getGlucoseTagOptions, mergeLocalGlucoseTags, renameLocalGlucoseTag, resolveGlucoseTagNames, validateGlucoseTagName } from "../services/glucoseTags";
+
+const createLocalTagId = () => `local-tag-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+interface LocalGlucoseRecords {
+  measurements: GlucoseMeasurement[];
+  tags: GlucoseTag[];
+}
 
 interface GlucoseState {
   measurements: GlucoseMeasurement[];
+  tags: GlucoseTagOption[];
+  createTag: (name: string) => GlucoseTag;
+  renameTag: (id: string, name: string) => GlucoseTag;
+  deleteTag: (id: string) => void;
+  trendBackendConnected: boolean;
+  suggestTrend: (request: GlucoseTrendRequest) => Promise<GlucoseTrendSuggestion | null>;
   latestMeasurement: GlucoseMeasurement | null;
   addMeasurement: (measurement: NewGlucoseMeasurement) => GlucoseMeasurement;
   updateMeasurement: (id: string, changes: GlucoseMeasurementChanges) => void;
@@ -37,6 +50,7 @@ interface GlucoseState {
 interface GlucoseProviderProps extends PropsWithChildren {
   recommendation?: GlucoseRecommendation;
   saveSettingsToBackend?: GlucoseSettingsBackend;
+  suggestTrendFromBackend?: GlucoseTrendBackend;
 }
 
 const GlucoseContext = createContext<GlucoseState | null>(null);
@@ -44,7 +58,8 @@ const GlucoseContext = createContext<GlucoseState | null>(null);
 export function GlucoseProvider({
   children,
   recommendation = demoGlucoseRecommendation,
-  saveSettingsToBackend
+  saveSettingsToBackend,
+  suggestTrendFromBackend
 }: GlucoseProviderProps) {
   const repository = useMemo(
     () => createGlucoseSettingsRepository(saveSettingsToBackend),
@@ -135,32 +150,65 @@ export function GlucoseProvider({
   const retrySettingsSync = useCallback(
     () => persistSettings(currentSettings.current), [persistSettings]
   );
-  const [measurements, setMeasurements] = useState<GlucoseMeasurement[]>(() =>
-    getInitialGlucoseMeasurements()
-  );
-  const addMeasurement = useCallback((measurement: NewGlucoseMeasurement) => {
-    const nextMeasurement = {
-      id: `glucose-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      ...measurement
+  const [records, setRecords] = useState<LocalGlucoseRecords>(() => {
+    const measurements = getInitialGlucoseMeasurements();
+    return {
+      measurements,
+      tags: getGlucoseTagCatalog(measurements, []).map((name, index) => ({ id: `local-tag-${index}`, name }))
     };
-    setMeasurements((current) => sortMeasurements([nextMeasurement, ...current]));
+  });
+  const currentRecords = useRef(records);
+  const commitRecords = useCallback((next: LocalGlucoseRecords) => {
+    currentRecords.current = next;
+    setRecords(next);
+  }, []);
+  const { measurements } = records;
+  const tags = useMemo(() => getGlucoseTagOptions(records.tags, measurements), [records.tags, measurements]);
+  const addMeasurement = useCallback((measurement: NewGlucoseMeasurement) => {
+    const created = createGlucoseMeasurement(measurement, `glucose-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+    const current = currentRecords.current;
+    const nextTags = mergeLocalGlucoseTags(current.tags, created.tags ?? [], createLocalTagId);
+    const nextMeasurement = { ...created, tags: created.tags ? resolveGlucoseTagNames(nextTags, created.tags) : undefined };
+    commitRecords({ tags: nextTags, measurements: sortMeasurements([nextMeasurement, ...current.measurements]) });
     return nextMeasurement;
-  }, []);
+  }, [commitRecords]);
   const updateMeasurement = useCallback((id: string, changes: GlucoseMeasurementChanges) => {
-    setMeasurements((current) =>
-      sortMeasurements(
-        current.map((measurement) =>
-          measurement.id === id ? { ...measurement, ...changes } : measurement
-        )
-      )
-    );
-  }, []);
+    const current = currentRecords.current;
+    const original = current.measurements.find((measurement) => measurement.id === id);
+    if (!original) throw new Error("This reading is no longer available.");
+    const updated = editGlucoseMeasurement(original, changes);
+    const nextTags = mergeLocalGlucoseTags(current.tags, updated.tags ?? [], createLocalTagId);
+    const nextMeasurement = { ...updated, tags: updated.tags ? resolveGlucoseTagNames(nextTags, updated.tags) : undefined };
+    commitRecords({ tags: nextTags, measurements: sortMeasurements(current.measurements.map((measurement) => measurement.id === id ? nextMeasurement : measurement)) });
+  }, [commitRecords]);
   const deleteMeasurement = useCallback((id: string) => {
-    setMeasurements((current) => current.filter((measurement) => measurement.id !== id));
-  }, []);
+    const current = currentRecords.current;
+    commitRecords({ ...current, measurements: current.measurements.filter((measurement) => measurement.id !== id) });
+  }, [commitRecords]);
+  const createTag = useCallback((name: string) => {
+    const current = currentRecords.current;
+    const tag = { id: createLocalTagId(), name: validateGlucoseTagName(name, current.tags) };
+    commitRecords({ ...current, tags: [...current.tags, tag] });
+    return tag;
+  }, [commitRecords]);
+  const renameTag = useCallback((id: string, name: string) => {
+    const current = currentRecords.current;
+    const renamed = renameLocalGlucoseTag(current.tags, current.measurements, id, name);
+    commitRecords({ tags: renamed.tags, measurements: renamed.measurements });
+    return renamed.tag;
+  }, [commitRecords]);
+  const deleteTag = useCallback((id: string) => {
+    const current = currentRecords.current;
+    commitRecords({ ...current, tags: deleteLocalGlucoseTag(current.tags, current.measurements, id) });
+  }, [commitRecords]);
+
+  const suggestTrend = useCallback((request: GlucoseTrendRequest) =>
+    requestGlucoseTrend(suggestTrendFromBackend, request), [suggestTrendFromBackend]);
 
   const value = useMemo<GlucoseState>(() => ({
-    measurements,
+    measurements, tags, createTag, renameTag, deleteTag,
+    trendBackendConnected: Boolean(suggestTrendFromBackend),
+    suggestTrend,
     latestMeasurement: measurements[0] ?? null,
     addMeasurement,
     updateMeasurement,
@@ -171,7 +219,9 @@ export function GlucoseProvider({
     targetSource: settings.targetSource,
     recommendation, saveTarget, preferenceError, syncStatus, retrySettingsSync
   }), [
-    measurements,
+    measurements, tags, createTag, renameTag, deleteTag,
+    suggestTrendFromBackend,
+    suggestTrend,
     addMeasurement,
     updateMeasurement,
     deleteMeasurement,

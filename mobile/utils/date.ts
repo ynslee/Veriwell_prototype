@@ -78,5 +78,17 @@ export function buildMeasuredAt(dateInput: string, timeInput: string): string | 
 
   date.setHours(Number(timeMatch[1]), Number(timeMatch[2]), 0, 0);
 
+  // Reject local times skipped by daylight-saving transitions.
+  if (date.getHours() !== Number(timeMatch[1]) || date.getMinutes() !== Number(timeMatch[2])) return null;
   return date.toISOString();
+}
+
+/** Date/time inputs use the local timezone; storage uses UTC ISO timestamps. */
+export function getMeasurementDateTimeInputs(isoDate: string) {
+  const date = new Date(isoDate);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return {
+    date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    time: `${pad(date.getHours())}:${pad(date.getMinutes())}`
+  };
 }

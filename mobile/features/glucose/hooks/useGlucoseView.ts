@@ -9,14 +9,22 @@ import {
   getGlucoseTarget,
   getReadingsInRange,
   glucoseContextLabels,
+  getEditingGlucoseContext,
+  glucoseTrendLabels,
+  glucoseTrendOptions,
+  glucoseTagSuggestions,
+  normalizeGlucoseTags,
   glucoseContextOptions,
+  parseGlucoseValue,
   parseGlucoseTargetInput
 } from "../services/glucose";
-import { buildMeasuredAt, formatDayLabel, formatTime, getCurrentTimeInput } from "../../../utils/date";
+import { buildMeasuredAt, formatDayLabel, formatTime, getCurrentTimeInput, getMeasurementDateTimeInputs } from "../../../utils/date";
 
 export function useGlucoseView() {
   return {
     buildMeasuredAt,
+    getMeasurementDateTimeInputs,
+    parseGlucoseValue,
     convertGlucose,
     formatDayLabel,
     formatGlucose,
@@ -28,6 +36,11 @@ export function useGlucoseView() {
     getGlucoseTarget,
     getReadingsInRange,
     glucoseContextLabels,
+    getEditingGlucoseContext,
+    glucoseTrendLabels,
+    glucoseTrendOptions,
+    glucoseTagSuggestions,
+    normalizeGlucoseTags,
     glucoseContextOptions,
     parseGlucoseTargetInput
   };

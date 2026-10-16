@@ -232,3 +232,156 @@ sync is tested with an injected fake service; no live endpoint exists.
 Manual verification: open the app root to reach Home, open the target editor in
 Care, try an invalid range, save a custom range, check Home, switch units, and reload. In a custom
 native development build, rebuild after adding the AsyncStorage dependency.
+
+## Glucose record decisions
+
+- Unit scope: retain both `mmol/L` and `mg/dL`. The saved preference is global
+  to this installation and controls Today/Home, History, and charts. Add's unit
+  selector defaults to that preference but changes only the current reading. The detail editor uses the saved
+  preference with a read-only unit label and an equivalent value underneath. Each reading retains its entered value and unit;
+  changing a display preference does not rewrite stored readings. Conversion
+  stays in the glucose service and rounds only for presentation.
+- `context` is required. Current choices are `fasting`, `before_meal`,
+  `after_meal`, `bedtime`, `exercise`, and `other`; these supersede the PDF
+  choices following the updated screen request. Meal-specific contexts have been
+  removed; demo readings use the general before/after meal values. Only the legacy
+  aliases `random` and `before_sleep` remain readable and map to Other and Bedtime
+  when editing. Add requires an explicit selection.
+- Notes are optional, trimmed, and cleared when saved blank. Manual entry sets
+  `source: "manual"`; the model also supports `"device"` for future imports.
+  Editing cannot change the source or original record ID.
+- `measuredAt` is the time the reading was taken. `createdAt` and `updatedAt`
+  record when the app created/changed the record. These are UTC ISO timestamps;
+  forms and details display local time. Editing other fields preserves the exact
+  measurement timestamp. Demo timestamps are fixture data.
+- Add/edit accept finite positive decimal values with a dot or comma separator.
+  Blank, zero, negative, exponent, hexadecimal, malformed, and overflowing values
+  are rejected. Dates must be real local calendar dates and valid times, no later
+  than now. The same validation runs in the shared service at the state boundary.
+- Target-range status is informational and never prevents saving. The PDF's
+  example 1–35 mmol/L range is not an approved hard limit; no clinical upper/lower
+  bounds beyond positive finite values are enforced. Clinical limits and any
+  associated warning copy still need product/clinical agreement.
+- Measurement storage remains in memory. The typed backend boundary accepts
+  editable fields separately from record metadata; a future backend should
+  generate/return authoritative creation and update timestamps and enforce the
+  same validation. Device import and authenticated user identity are not connected.
+
+### Glucose detail layout
+
+- Tapping a reading in Today or History opens its detail editor. Only the detail
+  editor and Add share the same context, When, tags, and collapsible notes
+  layout. Shared theme tokens remain unchanged.
+- The main value uses the saved display unit. The smaller equivalent value uses
+  the other unit, marked approximate because display formatting rounds it. Saving
+  without changing the value preserves the original stored value and unit.
+- `trend` is optional and suggested by the server when connected; users can override it: `soaring_high`,
+  `relatively_high`, `about_same`, `relatively_low`, or `soaring_down`. It is never
+  calculated by the frontend. The server can compare an earlier reading from
+  the same local day. Tapping a selected trend clears it as a user override.
+- `tags` are optional text labels separate from context. Suggested tags are
+  Insulin, Medication, Sick, Stressed, Alcohol, Hypoglycemia, and Hyperglycemia.
+  Users can select several, search, create, rename, and delete unused labels in the tag popup. Blank labels are removed and
+  duplicates are merged without regard to case. Tags do not infer diagnoses or
+  medication administration.
+- Notes begin collapsed, including for records with notes. The row indicates
+  whether a note exists. Folding notes preserves their draft text; Discard closes
+  the editor without saving any draft changes.
+
+### Server trend suggestions and date/time pickers
+
+The optional `GlucoseProvider` prop `suggestTrendFromBackend` accepts an authenticated
+API adapter with the `GlucoseTrendBackend` signature from
+`features/glucose/api/glucoseMeasurements.ts`. It is not wired to a live server.
+No frontend threshold or fake automatic suggestion is used when it is absent.
+
+The request contains `{ measurementId, value, unit, measuredAt, dayStartAt,
+timeZone }`. “Within a day” currently means the measurement's local calendar day,
+not a rolling 24 hours. `dayStartAt` is that local midnight expressed in UTC;
+`timeZone` is the installation's IANA timezone. The server should use the latest
+suitable earlier reading at or after that boundary, exclude `measurementId`,
+normalize units, and apply its own agreed trend thresholds. Return
+`{ trend: null }` when no comparison is available, otherwise return
+`{ trend, comparedMeasurementId, comparedMeasuredAt }`. The frontend rejects
+comparisons outside the window, against the same record, or at/after the reading.
+
+The editor asks for the suggestion using the current draft value/date/time.
+A returned suggestion fills the selection unless the user has overridden it.
+Late/stale responses cannot overwrite a manual choice or a newer draft request.
+`trendSource` records `server` or `user`; a user-cleared trend is also a deliberate
+override. “Use server suggestion” removes that override. Suggestion failures and
+missing comparison data leave manual selection available and do not block saving.
+Backend calculation, thresholds, authentication and transport still need connecting.
+
+Date and time remain manually editable. Phosphor icons inside each input open
+local popup controls, without adding a package. The calendar supports month
+navigation, leap years and disables future dates. The clock supports hour/minute
+selection, AM/PM, and exact one-minute adjustments; the stored time is 24-hour.
+Clock changes apply only after “Use time”; closing the popup discards its draft.
+Normal validation still rejects future measurement times on save.
+
+### Add glucose layout
+
+Add places its unit dropdown to the right of the value input. It starts with
+this installation's saved preferred unit. Selecting a unit converts an existing
+valid value for the current reading without updating the saved display preference.
+Saving the reading also leaves the preference unchanged. The context tiles, calendar/clock
+pickers inside the When card, searchable multi-select tags, and initially folded
+notes match the detail editor. Context selection is required and is not
+preselected. Notes and tags are optional and are saved with the new reading.
+
+Date fields on Add and the detail editor show a persistent `YYYY-MM-DD` hint below
+the input, so the format remains visible when a date is already filled in.
+
+### Glucose form architecture
+
+- `components/AddGlucoseScreen.tsx` and `components/GlucoseDetailsScreen.tsx`
+  compose the UI from their form hooks. They contain no form state, persistence,
+  payload preparation, or save/delete orchestration.
+- `components/GlucoseFormFields.tsx` renders the shared context, When, tags,
+  notes, and picker composition from controlled values and callbacks. Existing
+  classes and the screens' distinct When wrapping behavior are preserved.
+- `hooks/useAddGlucoseForm.ts` and `hooks/useEditGlucoseForm.ts` connect draft
+  state, services, navigation, and the measurement provider. The edit hook also
+  connects server trend suggestions and delete confirmation.
+- `hooks/useGlucoseFormFields.ts` owns shared field state and interaction handlers.
+  `hooks/useGlucoseDateTimePickers.ts` and `hooks/useGlucoseUnitDropdown.ts` own
+  picker/dropdown interaction state; their components render the controls.
+- `services/glucoseForm.ts` owns draft initialization, unit conversion, payload
+  preparation, tag toggling, and preservation of original measurement precision,
+  timestamps, and legacy context values. Final record validation stays in the
+  existing glucose service; data-source contracts stay in `api/`.
+- `GlucoseForms.test.tsx` clears mocked AsyncStorage before each test so unit
+  preferences cannot leak between tests. The suite also passes with shuffled
+  test order (`npm run test:jest -- --randomize --seed=1 --showSeed`).
+
+The Other context uses Phosphor's `DotsThreeIcon`. Legacy `random` context values
+are displayed as Other and map to its tile in the editor; saving unrelated
+fields preserves the legacy stored value.
+
+### Tag search popup
+
+See more opens `components/GlucoseTagPicker.tsx` on both Add and Edit. All tags
+appear initially; typing filters names without clearing selections. Icons use
+Phosphor. `components/GlucoseTagDialog.tsx` renders the management steps inside
+the popup. `hooks/useGlucoseTagPicker.ts` owns search, pending selections, dialogs,
+and confirmation handlers. `services/glucoseTags.ts` owns normalization, unique
+name validation, filtering, usage counting, rename, and guarded deletion rules.
+The provider keeps tag identities and reading associations consistent in memory.
+
+- Create opens a name-check confirmation with Save and Cancel. Save creates the
+  tag and selects it. Names are trimmed, repeated spaces collapsed, limited to
+  40 characters, and unique without regard to case.
+- The pencil opens the name editor. Save changes opens a separate impact warning
+  with the number of saved readings affected. Only Continue renames the tag,
+  retaining its identity and updating matching local reading labels. Cancel
+  returns to the editor with the draft name preserved.
+- Trash blocks deletion when a saved local reading uses the tag. Unused tags
+  require confirmation before removal. The rule is checked again on deletion.
+- Done applies pending selections to the reading draft; the reading's Save
+  commits those associations. Closing the popup cancels pending selections.
+  Confirmed library actions remain applied even if the popup or reading closes.
+
+The library and readings are frontend memory for this app session and reset on
+restart. Counts cover loaded local glucose readings only. No API code or backend
+connection is added for tag management.

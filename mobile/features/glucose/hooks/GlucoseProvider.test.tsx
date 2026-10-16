@@ -35,10 +35,7 @@ describe("GlucoseProvider", () => {
   it("adds, updates, and deletes a measurement through the local state", async () => {
     const getState = await renderProvider();
     const initialCount = getState().measurements.length;
-    // Keep the new reading newer than the mock data, regardless of today's date.
-    const measuredAt = new Date(
-      new Date(getState().latestMeasurement!.measuredAt).getTime() + 60_000
-    ).toISOString();
+    const measuredAt = new Date().toISOString();
     let addedId = "";
 
     act(() => {
@@ -46,22 +43,30 @@ describe("GlucoseProvider", () => {
         value: 150,
         unit: "mg/dL",
         context: "after_meal",
-        measuredAt
+        measuredAt,
+        source: "manual",
+        note: "  After breakfast  "
       });
       addedId = added.id;
     });
 
     expect(getState().measurements).toHaveLength(initialCount + 1);
-    expect(getState().latestMeasurement?.id).toBe(addedId);
+    const added = getState().measurements.find(({ id }) => id === addedId)!;
+    expect(added.note).toBe("After breakfast");
+    expect(added.createdAt).toBe(added.updatedAt);
+    expect(Number.isFinite(Date.parse(added.createdAt))).toBe(true);
 
     act(() => {
       getState().updateMeasurement(addedId, { value: 145, context: "before_meal" });
     });
 
-    expect(getState().measurements[0]).toMatchObject({
+    expect(getState().measurements.find(({ id }) => id === addedId)).toMatchObject({
       id: addedId,
       value: 145,
-      context: "before_meal"
+      context: "before_meal",
+      createdAt: added.createdAt,
+      measuredAt,
+      source: "manual"
     });
 
     act(() => {
@@ -70,6 +75,14 @@ describe("GlucoseProvider", () => {
 
     expect(getState().measurements).toHaveLength(initialCount);
     expect(getState().measurements.some(({ id }) => id === addedId)).toBe(false);
+  });
+
+  it("rejects invalid adds and edits without changing records", async () => {
+    const getState = await renderProvider();
+    const original = getState().measurements;
+    expect(() => getState().addMeasurement({ value: -1, unit: "mmol/L", context: "fasting", measuredAt: new Date().toISOString(), source: "manual" })).toThrow();
+    expect(() => getState().updateMeasurement(original[0].id, { value: 0 })).toThrow();
+    expect(getState().measurements).toBe(original);
   });
 
   it("rejects invalid targets without changing settings", async () => {

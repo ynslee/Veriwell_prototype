@@ -1,4 +1,4 @@
-import type { GlucoseMeasurement } from "../types";
+import type { GlucoseMeasurement, NewGlucoseMeasurement } from "../types";
 
 const todayAt = (hour: number, minute: number): string => {
   const date = new Date();
@@ -15,12 +15,13 @@ const yesterdayAt = (hour: number, minute: number): string => {
   return date.toISOString();
 };
 
-export const mockGlucoseMeasurements: GlucoseMeasurement[] = [
+const fixtures: (NewGlucoseMeasurement & { id: string })[] = [
   {
     id: "mock-today-0930",
     value: 112,
     unit: "mg/dL",
     context: "before_meal",
+    source: "manual",
     measuredAt: todayAt(9, 30)
   },
   {
@@ -28,6 +29,7 @@ export const mockGlucoseMeasurements: GlucoseMeasurement[] = [
     value: 126,
     unit: "mg/dL",
     context: "fasting",
+    source: "manual",
     measuredAt: todayAt(7, 30)
   },
   {
@@ -35,20 +37,23 @@ export const mockGlucoseMeasurements: GlucoseMeasurement[] = [
     value: 129,
     unit: "mg/dL",
     context: "fasting",
+    source: "manual",
     measuredAt: todayAt(6, 0)
   },
   {
     id: "mock-today-0330",
     value: 118,
     unit: "mg/dL",
-    context: "other",
+    context: "fasting",
+    source: "manual",
     measuredAt: todayAt(3, 30)
   },
   {
     id: "mock-today-0100",
     value: 111,
     unit: "mg/dL",
-    context: "other",
+    context: "fasting",
+    source: "manual",
     measuredAt: todayAt(1, 0)
   },
   {
@@ -56,6 +61,7 @@ export const mockGlucoseMeasurements: GlucoseMeasurement[] = [
     value: 103,
     unit: "mg/dL",
     context: "before_meal",
+    source: "manual",
     measuredAt: yesterdayAt(18, 15)
   },
   {
@@ -63,6 +69,12 @@ export const mockGlucoseMeasurements: GlucoseMeasurement[] = [
     value: 138,
     unit: "mg/dL",
     context: "after_meal",
+    source: "manual",
     measuredAt: yesterdayAt(13, 30)
   }
 ];
+
+// Demo metadata; actual records receive timestamps when created or updated.
+export const mockGlucoseMeasurements: GlucoseMeasurement[] = fixtures.map((record) => ({
+  ...record, createdAt: record.measuredAt, updatedAt: record.measuredAt
+}));

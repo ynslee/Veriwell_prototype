@@ -1,0 +1,275 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { Text, TextInput } from "react-native";
+
+import { AddGlucoseScreen } from "./AddGlucoseScreen";
+import { GlucoseDetailsScreen } from "./GlucoseDetailsScreen";
+import { GlucoseProvider, useGlucose } from "../hooks/GlucoseProvider";
+
+const mockReplace = jest.fn();
+const mockBack = jest.fn();
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ replace: mockReplace, back: mockBack })
+}));
+jest.mock("../../../components/ScreenContainer", () => ({
+  ScreenContainer: ({ children }: { children: React.ReactNode }) => children
+}));
+
+describe("glucose forms", () => {
+  let renderer: ReactTestRenderer;
+  let state: ReturnType<typeof useGlucose>;
+  function Probe() {
+    state = useGlucose();
+    return null;
+  }
+  beforeEach(async () => { await AsyncStorage.clear(); });
+  afterEach(() => { act(() => renderer?.unmount()); });
+
+  const input = (label: string) => renderer.root.findAllByType(TextInput)
+    .find((node) => node.props.accessibilityLabel === label)!;
+  const button = (label: string) => renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
+
+  it("requires an explicit context, then saves notes and manual provenance", async () => {
+    await act(async () => {
+      renderer = create(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>);
+    });
+    act(() => input("Blood glucose value").props.onChangeText("6,4"));
+    act(() => button("Save glucose measurement").props.onPress());
+    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Choose a glucose context.")).toBe(true);
+    expect(mockReplace).not.toHaveBeenCalled();
+    const tag = renderer.root.find((node) => typeof node.props.onPress === "function" &&
+      node.findAllByType(Text).some((text) => text.props.children === "After meal")
+    )!;
+    act(() => {
+      tag.props.onPress();
+      button("Toggle glucose notes").props.onPress();
+    });
+    act(() => {
+      input("Glucose notes").props.onChangeText("  Walked after lunch  ");
+      button("Tag Stressed").props.onPress();
+    });
+    act(() => button("Save glucose measurement").props.onPress());
+    const saved = state.measurements.find((record) => record.note === "Walked after lunch")!;
+    expect(saved).toMatchObject({ value: 6.4, unit: "mmol/L", context: "after_meal", source: "manual", tags: ["Stressed"] });
+    expect(saved.createdAt).toBe(saved.updatedAt);
+    expect(mockReplace).toHaveBeenCalledWith("/today");
+  });
+
+  it("preserves precision and timestamps when editing notes, context, trend, and tags", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    let id = "";
+    const measuredAt = new Date(Date.now() - 86_400_000 + 123).toISOString();
+    act(() => {
+      id = state.addMeasurement({ value: 6.234, unit: "mmol/L", context: "fasting", measuredAt, source: "manual" }).id;
+    });
+    const original = state.measurements.find((record) => record.id === id)!;
+    await act(async () => {
+      renderer.update(<GlucoseProvider><Probe /><GlucoseDetailsScreen measurementId={id} /></GlucoseProvider>);
+    });
+    expect(input("Blood glucose value").props.value).toBe("6.2");
+    expect(renderer.root.findAllByType(TextInput).some((node) => node.props.accessibilityLabel === "Glucose notes")).toBe(false);
+    act(() => button("Toggle glucose notes").props.onPress());
+    act(() => input("Glucose notes").props.onChangeText("Added context"));
+    act(() => {
+      button("Relatively high").props.onPress();
+      button("Tag Stressed").props.onPress();
+      button("After meal").props.onPress();
+    });
+    act(() => button("See more tags").props.onPress());
+    act(() => input("Search glucose tags").props.onChangeText("medi"));
+    act(() => button("Select tag Medication").props.onPress());
+    act(() => button("Apply glucose tags").props.onPress());
+    act(() => button("Toggle glucose notes").props.onPress());
+    expect(renderer.root.findAllByType(TextInput).some((node) => node.props.accessibilityLabel === "Glucose notes")).toBe(false);
+    act(() => button("Save glucose changes").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)).toMatchObject({
+      value: original.value, measuredAt, createdAt: original.createdAt, note: "Added context", source: "manual", trend: "relatively_high", tags: ["Stressed", "Medication"], context: "after_meal"
+    });
+    expect(mockBack).toHaveBeenCalled();
+  });
+  it("uses the preferred unit and preserves the original record when discarded", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    await act(async () => { state.setPreferredUnit("mg/dL"); });
+    let id = "";
+    act(() => {
+      id = state.addMeasurement({ value: 6.234, unit: "mmol/L", context: "before_meal", measuredAt: new Date(Date.now() - 60_000).toISOString(), source: "manual", trend: "about_same", tags: ["Sick"], note: "Existing note" }).id;
+    });
+    const original = state.measurements.find((record) => record.id === id)!;
+    await act(async () => { renderer.update(<GlucoseProvider><Probe /><GlucoseDetailsScreen measurementId={id} /></GlucoseProvider>); });
+    expect(input("Blood glucose value").props.value).toBe("112");
+    expect(button("Before meal").props.accessibilityState.selected).toBe(true);
+    expect(button("About same").props.accessibilityState.selected).toBe(true);
+    act(() => button("About same").props.onPress());
+    expect(button("About same").props.accessibilityState.selected).toBe(false);
+    act(() => button("Save glucose changes").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)).toMatchObject({ value: original.value, unit: "mmol/L", context: "before_meal", tags: ["Sick"], note: "Existing note" });
+    expect(state.measurements.find((record) => record.id === id)?.trend).toBeUndefined();
+    const saved = state.measurements.find((record) => record.id === id);
+    act(() => {
+      input("Blood glucose value").props.onChangeText("150");
+      button("Tag Alcohol").props.onPress();
+      button("Soaring down").props.onPress();
+    });
+    act(() => button("Discard glucose changes").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)).toBe(saved);
+  });
+
+  it("opens calendar and clock from the inputs, confirms selections, and cancels clock drafts", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    let id = "";
+    act(() => { id = state.addMeasurement({ value: 6.2, unit: "mmol/L", context: "fasting", measuredAt: new Date(2025, 5, 12, 12, 30).toISOString(), source: "manual" }).id; });
+    await act(async () => { renderer.update(<GlucoseProvider><Probe /><GlucoseDetailsScreen measurementId={id} /></GlucoseProvider>); });
+    act(() => button("Open measurement calendar").props.onPress());
+    act(() => button("Previous month").props.onPress());
+    act(() => button("Choose date 2025-05-14").props.onPress());
+    expect(input("Measurement date").props.value).toBe("2025-05-14");
+    act(() => button("Open measurement clock").props.onPress());
+    act(() => button("AM").props.onPress());
+    act(() => button("Hour 9").props.onPress());
+    act(() => button("Minute 35").props.onPress());
+    act(() => button("Add one minute").props.onPress());
+    act(() => button("Confirm time").props.onPress());
+    expect(input("Measurement time").props.value).toBe("09:36");
+    act(() => button("Open measurement clock").props.onPress());
+    act(() => button("Hour 6").props.onPress());
+    act(() => button("Close picker").props.onPress());
+    expect(input("Measurement time").props.value).toBe("09:36");
+    act(() => input("Measurement time").props.onChangeText("10:15"));
+    act(() => button("Save glucose changes").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)?.measuredAt).toBe(new Date(2025, 4, 14, 10, 15).toISOString());
+  });
+
+  it("starts Add with the preferred unit and changes only the draft unit", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    await act(async () => { state.setPreferredUnit("mg/dL"); });
+    await act(async () => { renderer.update(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>); });
+    expect(button("Glucose unit").props.accessibilityValue.text).toBe("mg/dL");
+    act(() => input("Blood glucose value").props.onChangeText("126"));
+    act(() => button("Glucose unit").props.onPress());
+    expect(button("Use mg/dL for glucose").props.accessibilityState.selected).toBe(true);
+    await act(async () => { button("Use mmol/L for glucose").props.onPress(); });
+    expect(input("Blood glucose value").props.value).toBe("7");
+    expect(button("Glucose unit").props.accessibilityValue.text).toBe("mmol/L");
+    expect(button("Glucose unit").props.accessibilityState.expanded).toBe(false);
+    expect(state.preferredUnit).toBe("mg/dL");
+    act(() => button("Before meal").props.onPress());
+    act(() => button("Save glucose measurement").props.onPress());
+    expect(state.measurements.some((record) => record.value === 7 && record.unit === "mmol/L" && record.context === "before_meal")).toBe(true);
+    expect(state.preferredUnit).toBe("mg/dL");
+  });
+
+  it("adds a reading with calendar/clock selections, an existing custom tag, and a folded note", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    act(() => { state.addMeasurement({ value: 6.1, unit: "mmol/L", context: "exercise", measuredAt: new Date(2025, 5, 1, 12).toISOString(), source: "manual", tags: ["Morning run"] }); });
+    await act(async () => { renderer.update(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>); });
+    expect(renderer.root.findAllByType(TextInput).some((node) => node.props.accessibilityLabel === "Glucose notes")).toBe(false);
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6.5");
+      input("Measurement date").props.onChangeText("2025-06-12");
+      input("Measurement time").props.onChangeText("12:30");
+      button("Exercise").props.onPress();
+    });
+    act(() => button("Open measurement calendar").props.onPress());
+    act(() => button("Choose date 2025-06-10").props.onPress());
+    expect(input("Measurement date").props.value).toBe("2025-06-10");
+    act(() => button("Open measurement clock").props.onPress());
+    act(() => button("AM").props.onPress());
+    act(() => button("Hour 8").props.onPress());
+    act(() => button("Minute 15").props.onPress());
+    act(() => button("Confirm time").props.onPress());
+    expect(input("Measurement time").props.value).toBe("08:15");
+    act(() => button("See more tags").props.onPress());
+    act(() => input("Search glucose tags").props.onChangeText("  mOrN  "));
+    act(() => button("Select tag Morning run").props.onPress());
+    act(() => button("Apply glucose tags").props.onPress());
+    act(() => button("Tag Stressed").props.onPress());
+    act(() => button("Tag Stressed").props.onPress());
+    act(() => button("Toggle glucose notes").props.onPress());
+    act(() => input("Glucose notes").props.onChangeText("  After running  "));
+    act(() => button("Toggle glucose notes").props.onPress());
+    act(() => button("Save glucose measurement").props.onPress());
+    const saved = state.measurements.find((record) => record.note === "After running");
+    expect(saved).toMatchObject({ value: 6.5, context: "exercise", tags: ["Morning run"], source: "manual", measuredAt: new Date(2025, 5, 10, 8, 15).toISOString() });
+  });
+
+  it("filters tags in the popup, handles no matches, and applies only confirmed selections", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>); });
+    const count = state.measurements.length;
+    act(() => button("See more tags").props.onPress());
+    act(() => input("Search glucose tags").props.onChangeText("StRe"));
+    expect(button("Select tag Stressed")).toBeTruthy();
+    expect(renderer.root.findAll((node) => node.props.accessibilityLabel === "Select tag Medication")).toHaveLength(0);
+    act(() => button("Select tag Stressed").props.onPress());
+    act(() => input("Search glucose tags").props.onChangeText("missing-tag-123"));
+    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "No tags found")).toBe(true);
+    act(() => button("Close tag picker").props.onPress());
+    expect(button("Tag Stressed").props.accessibilityState.selected).toBe(false);
+    act(() => button("See more tags").props.onPress());
+    expect(input("Search glucose tags").props.value).toBe("");
+    act(() => button("Select tag Medication").props.onPress());
+    act(() => input("Search glucose tags").props.onChangeText("missing-tag-123"));
+    act(() => button("Apply glucose tags").props.onPress());
+    expect(button("Tag Medication").props.accessibilityState.selected).toBe(true);
+    expect(state.measurements).toHaveLength(count);
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6.7");
+      button("Other").props.onPress();
+    });
+    act(() => button("Save glucose measurement").props.onPress());
+    expect(state.measurements.find((record) => record.value === 6.7)).toMatchObject({ tags: ["Medication"], context: "other" });
+  });
+
+  it("confirms creation, retains the library after closing, and deletes unused selected tags", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>); });
+    act(() => button("See more tags").props.onPress());
+    act(() => input("Search glucose tags").props.onChangeText("Before walk"));
+    act(() => button("Create glucose tag").props.onPress());
+    expect(state.tags.some((tag) => tag.name === "Before walk")).toBe(false);
+    act(() => button("Cancel tag action").props.onPress());
+    expect(input("Search glucose tags").props.value).toBe("Before walk");
+    act(() => button("Create glucose tag").props.onPress());
+    act(() => button("Save new tag").props.onPress());
+    expect(button("Select tag Before walk").props.accessibilityState.checked).toBe(true);
+    act(() => button("Close tag picker").props.onPress());
+    expect(state.tags.some((tag) => tag.name === "Before walk")).toBe(true);
+    act(() => button("See more tags").props.onPress());
+    expect(button("Select tag Before walk").props.accessibilityState.checked).toBe(false);
+    act(() => button("Select tag Before walk").props.onPress());
+    act(() => button("Delete tag Before walk").props.onPress());
+    act(() => button("Cancel tag action").props.onPress());
+    expect(state.tags.some((tag) => tag.name === "Before walk")).toBe(true);
+    act(() => button("Delete tag Before walk").props.onPress());
+    act(() => button("Confirm tag deletion").props.onPress());
+    expect(state.tags.some((tag) => tag.name === "Before walk")).toBe(false);
+    act(() => button("Apply glucose tags").props.onPress());
+    expect(state.measurements.some((record) => record.tags?.includes("Before walk"))).toBe(false);
+  });
+
+  it("warns after Save changes, renames only on Continue, and blocks deleting a used tag", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    let id = "";
+    act(() => { id = state.addMeasurement({ value: 6.2, unit: "mmol/L", context: "exercise", measuredAt: new Date(Date.now() - 60000).toISOString(), source: "manual", tags: ["Before walk"] }).id; });
+    const original = state.measurements.find((record) => record.id === id)!;
+    await act(async () => { renderer.update(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>); });
+    act(() => button("See more tags").props.onPress());
+    act(() => button("Select tag Before walk").props.onPress());
+    act(() => button("Edit tag Before walk").props.onPress());
+    act(() => input("Edit tag name").props.onChangeText("Morning walk"));
+    act(() => button("Review tag changes").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)?.tags).toEqual(["Before walk"]);
+    act(() => button("Cancel tag action").props.onPress());
+    expect(input("Edit tag name").props.value).toBe("Morning walk");
+    act(() => button("Review tag changes").props.onPress());
+    act(() => button("Continue tag rename").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)).toMatchObject({ tags: ["Morning walk"], value: original.value, createdAt: original.createdAt, measuredAt: original.measuredAt });
+    expect(button("Select tag Morning walk").props.accessibilityState.checked).toBe(true);
+    expect(state.tags.find((tag) => tag.name === "Morning walk")?.usageCount).toBe(1);
+    act(() => button("Delete tag Morning walk").props.onPress());
+    expect(renderer.root.findAll((node) => node.props.accessibilityLabel === "Confirm tag deletion")).toHaveLength(0);
+    act(() => button("Acknowledge tag in use").props.onPress());
+    act(() => button("Apply glucose tags").props.onPress());
+    expect(button("Tag Morning walk").props.accessibilityState.selected).toBe(true);
+  });
+
+});
+
