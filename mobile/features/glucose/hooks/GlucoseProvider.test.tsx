@@ -35,6 +35,10 @@ describe("GlucoseProvider", () => {
   it("adds, updates, and deletes a measurement through the local state", async () => {
     const getState = await renderProvider();
     const initialCount = getState().measurements.length;
+    // Keep the new reading newer than the mock data, regardless of today's date.
+    const measuredAt = new Date(
+      new Date(getState().latestMeasurement!.measuredAt).getTime() + 60_000
+    ).toISOString();
     let addedId = "";
 
     act(() => {
@@ -42,7 +46,7 @@ describe("GlucoseProvider", () => {
         value: 150,
         unit: "mg/dL",
         context: "after_meal",
-        measuredAt: "2026-10-15T12:00:00Z"
+        measuredAt
       });
       addedId = added.id;
     });
