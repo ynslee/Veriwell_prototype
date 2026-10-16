@@ -21,7 +21,7 @@ services:
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     command: python -m uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload --timeout-keep-alive 5
     environment:
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-development-only-change-me}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-development-only-change-me-not-a-secret}
       DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,web}
       POSTGRES_DB: ${POSTGRES_DB:-veriwell}

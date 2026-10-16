@@ -1,0 +1,27 @@
+from django.conf import settings
+from django.db import models
+
+
+class AccountProfile(models.Model):
+    class GlucoseUnit(models.TextChoices):
+        MMOL_L = "mmol/L", "mmol/L"
+        MG_DL = "mg/dL", "mg/dL"
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile",
+    )
+    email = models.EmailField(max_length=150, unique=True)
+    display_name = models.CharField(max_length=150)
+    preferred_glucose_unit = models.CharField(
+        max_length=6,
+        choices=GlucoseUnit.choices,
+        default=GlucoseUnit.MMOL_L,
+    )
+    timezone = models.CharField(max_length=64, default="UTC")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return self.email
