@@ -311,24 +311,27 @@ def test_rls_policies_and_composite_foreign_keys_are_enabled(client: APIClient) 
     tag_id = create_tag(client, "RLS tag")
     create_entry(client, tag_ids=[tag_id])
 
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT rolbypassrls, rolsuper FROM pg_roles WHERE rolname = current_user")
-        bypass_rls, is_superuser = cursor.fetchone()
-        if bypass_rls or is_superuser:
-            pytest.skip(
-                "RLS enforcement requires a PostgreSQL role without BYPASSRLS or superuser."
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT rolbypassrls, rolsuper FROM pg_roles WHERE rolname = current_user"
             )
-        cursor.execute(
-            "SELECT relrowsecurity, relforcerowsecurity FROM pg_class "
-            "WHERE oid = 'glucose_entries'::regclass"
-        )
-        assert cursor.fetchone() == (True, True)
-        cursor.execute("SELECT set_config('veriwell.user_id', '', true)")
-        cursor.execute("SELECT count(*) FROM glucose_entries")
-        assert cursor.fetchone()[0] == 0
-        cursor.execute("SELECT set_config('veriwell.user_id', %s, true)", [profile_id])
-        cursor.execute("SELECT count(*) FROM glucose_entries")
-        assert cursor.fetchone()[0] == 1
+            bypass_rls, is_superuser = cursor.fetchone()
+            if bypass_rls or is_superuser:
+                pytest.skip(
+                    "RLS enforcement requires a PostgreSQL role without BYPASSRLS or superuser."
+                )
+            cursor.execute(
+                "SELECT relrowsecurity, relforcerowsecurity FROM pg_class "
+                "WHERE oid = 'glucose_entries'::regclass"
+            )
+            assert cursor.fetchone() == (True, True)
+            cursor.execute("SELECT set_config('veriwell.user_id', '', true)")
+            cursor.execute("SELECT count(*) FROM glucose_entries")
+            assert cursor.fetchone()[0] == 0
+            cursor.execute("SELECT set_config('veriwell.user_id', %s, true)", [profile_id])
+            cursor.execute("SELECT count(*) FROM glucose_entries")
+            assert cursor.fetchone()[0] == 1
 
 
 @pytest.mark.django_db(transaction=True)
@@ -341,6 +344,10 @@ def test_composite_foreign_key_rejects_cross_owner_entry_tag(client: APIClient) 
     with pytest.raises(IntegrityError):
         with transaction.atomic():
             with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT set_config('veriwell.user_id', %s, true)",
+                    [profile_id],
+                )
                 cursor.execute(
                     "INSERT INTO glucose_entry_tags (user_id, glucose_entry_id, tag_id) "
                     "VALUES (%s, %s, %s)",

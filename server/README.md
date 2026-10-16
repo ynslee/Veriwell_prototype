@@ -23,6 +23,12 @@ PostgreSQL stays on the private Compose network; use
 `docker compose exec db psql -U veriwell -d veriwell` when direct database
 inspection is needed.
 
+The web container connects as `veriwell_app`, a `NOSUPERUSER NOBYPASSRLS` role.
+PostgreSQL's bootstrap `POSTGRES_USER` is reserved for migrations and local
+administration. The test role alone has `CREATEDB`, allowing pytest to create
+its temporary PostgreSQL database. Example role passwords are disposable local
+credentials.
+
 To override local settings, copy `.env.example` to `.env`, edit it, and run
 `docker compose --env-file .env up --build`. The example values are only for
 local development. Do not commit `.env` or use its credentials in a shared
@@ -43,7 +49,7 @@ that fresh local database:
 
 ```bash
 docker compose exec -T db pg_restore -U veriwell -d veriwell --clean --if-exists < veriwell-local.dump
-docker compose exec web pytest
+docker compose exec -e DATABASE_USER=veriwell_test -e DATABASE_PASSWORD=veriwell-test-local-only web pytest
 ```
 
 Keep an additional copy of the dump outside the machine for data you cannot
@@ -62,17 +68,26 @@ docker compose down
 Run commands from the repository root:
 
 ```bash
-docker compose --env-file .env.example exec web python manage.py migrate
-docker compose --env-file .env.example exec web pytest
+docker compose --env-file .env.example exec -e DATABASE_USER=veriwell -e DATABASE_PASSWORD=veriwell-local-only web python manage.py migrate
+docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell -f /opt/veriwell/postgres/grant-local-app-privileges.sql
+docker compose --env-file .env.example exec -e DATABASE_USER=veriwell_test -e DATABASE_PASSWORD=veriwell-test-local-only web pytest
 docker compose --env-file .env.example exec web ruff check .
 docker compose --env-file .env.example exec web ruff format --check .
 docker compose --env-file .env.example exec web mypy .
 ```
 
-Migrations are explicit rather than hidden in container startup. Apply them as
-a release step before serving a new version. The pytest suite uses a separate
-PostgreSQL test database and synthetic accounts; those test records are removed
-when the test database is discarded.
+Migrations are explicit rather than hidden in container startup. Run them with
+the bootstrap administrator as a release step, then grant the runtime role the
+specific table access used by this application. The test role owns its separate
+PostgreSQL test database and synthetic accounts; pytest removes that database
+after the run.
+
+For an existing local volume, run the idempotent role bootstrap once after
+starting PostgreSQL, then apply migrations and grants as above:
+
+```bash
+docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell -f /opt/veriwell/postgres/init/01-local-roles.sql
+```
 
 ## Endpoints
 
@@ -150,12 +165,11 @@ malformed JSON returns 400, and unavailable user-owned resources return 404.
 
 PostgreSQL enforces tenant policies on glucose entries, tags, and their join
 table. Each authenticated request sets a transaction-local account UUID after
-authentication. **The existing local Compose database connection uses its
-bootstrap `POSTGRES_USER`, which is a superuser and bypasses RLS.** API queries
-still enforce ownership locally, but the database policy is not exercised by
-that local role; the RLS-specific test skips for this reason. A deployed runtime
-must use a dedicated `NOSUPERUSER NOBYPASSRLS` role with only the permissions
-it needs.
+authentication. The web container uses `veriwell_app`, which is `NOSUPERUSER
+NOBYPASSRLS` and has DML access only to auth, account-profile, token-blacklist,
+and glucose/tag tables and the sequences those writes require. The bootstrap
+administrator bypasses RLS and must be reserved for migrations and trusted
+database administration.
 
 ### Postman smoke tests
 
@@ -166,7 +180,8 @@ volume rather than the regular development database:
 
 ```bash
 docker compose -p veriwell-api-test --env-file .env.api-test.example up --build -d
-docker compose -p veriwell-api-test --env-file .env.api-test.example exec web python manage.py migrate
+docker compose -p veriwell-api-test --env-file .env.api-test.example exec -e DATABASE_USER=veriwell_api_test -e DATABASE_PASSWORD=veriwell-api-test-only web python manage.py migrate
+docker compose -p veriwell-api-test --env-file .env.api-test.example exec -T db psql -U veriwell_api_test -d veriwell_api_test -f /opt/veriwell/postgres/grant-local-app-privileges.sql
 ```
 
 Select the imported environment, set `baseUrl` to

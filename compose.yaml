@@ -5,8 +5,12 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-veriwell}
       POSTGRES_USER: ${POSTGRES_USER:-veriwell}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-veriwell-local-only}
+      VERIWELL_APP_PASSWORD: ${DATABASE_PASSWORD:-veriwell-app-local-only}
+      VERIWELL_TEST_PASSWORD: ${DATABASE_TEST_PASSWORD:-veriwell-test-local-only}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./server/postgres:/opt/veriwell/postgres:ro
+      - ./server/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -25,8 +29,8 @@ services:
       DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,web}
       POSTGRES_DB: ${POSTGRES_DB:-veriwell}
-      POSTGRES_USER: ${POSTGRES_USER:-veriwell}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-veriwell-local-only}
+      DATABASE_USER: ${DATABASE_USER:-veriwell_app}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-veriwell-app-local-only}
       POSTGRES_HOST: db
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
     ports:
