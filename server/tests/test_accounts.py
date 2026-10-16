@@ -1,6 +1,7 @@
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.test import Client
 from rest_framework.test import APIClient
 
 from accounts.models import AccountProfile
@@ -55,6 +56,43 @@ def test_registration_normalizes_email_and_stores_hashed_password(client: APICli
     user = get_user_model().objects.get(username="person@example.test")
     assert user.check_password(PASSWORD)
     assert user.password != PASSWORD
+
+
+@pytest.mark.django_db
+def test_admin_can_add_user_with_matching_profile() -> None:
+    admin_user = get_user_model().objects.create_superuser(
+        username="admin@example.test",
+        email="admin@example.test",
+        password=PASSWORD,
+    )
+    client = Client()
+    assert client.login(username=admin_user.username, password=PASSWORD)
+
+    response = client.post(
+        "/admin/auth/user/add/",
+        {
+            "email": "  New.User@Example.Test ",
+            "password1": PASSWORD,
+            "password2": PASSWORD,
+            "profile-TOTAL_FORMS": "1",
+            "profile-INITIAL_FORMS": "0",
+            "profile-MIN_NUM_FORMS": "1",
+            "profile-MAX_NUM_FORMS": "1",
+            "profile-0-display_name": "New User",
+            "profile-0-preferred_glucose_unit": "mmol/L",
+            "profile-0-timezone": "Europe/Helsinki",
+            "_save": "Save",
+        },
+    )
+
+    assert response.status_code == 302
+    user = get_user_model().objects.get(username="new.user@example.test")
+    assert user.email == "new.user@example.test"
+    assert user.check_password(PASSWORD)
+    profile = AccountProfile.objects.get(user=user)
+    assert profile.email == user.email
+    assert profile.display_name == "New User"
+    assert profile.timezone == "Europe/Helsinki"
 
 
 @pytest.mark.django_db

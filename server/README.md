@@ -69,7 +69,7 @@ Run commands from the repository root:
 
 ```bash
 docker compose --env-file .env.example exec -e DATABASE_USER=veriwell -e DATABASE_PASSWORD=veriwell-local-only web python manage.py migrate
-docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell -f /opt/veriwell/postgres/grant-local-app-privileges.sql
+docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell < server/postgres/grant-local-app-privileges.sql
 docker compose --env-file .env.example exec -e DATABASE_USER=veriwell_test -e DATABASE_PASSWORD=veriwell-test-local-only web pytest
 docker compose --env-file .env.example exec web ruff check .
 docker compose --env-file .env.example exec web ruff format --check .
@@ -86,7 +86,7 @@ For an existing local volume, run the idempotent role bootstrap once after
 starting PostgreSQL, then apply migrations and grants as above:
 
 ```bash
-docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell -f /opt/veriwell/postgres/init/01-local-roles.sql
+docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell < server/postgres/init/01-local-roles.sql
 ```
 
 ## Endpoints
@@ -136,6 +136,37 @@ blacklist records should be pruned periodically with Django's
 recovery, account deletion, and compliance review are outside this identity
 foundation.
 
+### Local Django Admin
+
+The development admin is available at `http://127.0.0.1:8000/admin/`. Create
+the first administrator from the repository root:
+
+```bash
+docker compose --env-file .env.example exec \
+  -e DATABASE_USER=veriwell \
+  -e DATABASE_PASSWORD=veriwell-local-only \
+  web python manage.py createsuperuser
+```
+
+Use the same email for the requested username and email, then sign in to
+`/admin/`. The admin add-user form creates both the Django user and its VeriWell
+profile in one operation. It normalizes the email and uses it as the API login
+username, so the created account can sign in through the mobile API later.
+Admin-created users receive Django's normal password validation and hashing.
+This one-time command uses the local PostgreSQL bootstrap role because Django
+checks `django_migrations` first; the regular `veriwell_app` role intentionally
+cannot read migration metadata and should not be granted that access.
+
+The web role has only the extra database grants needed for admin sessions,
+account management, and Django's admin audit log. It remains a non-superuser
+without `BYPASSRLS`; the admin currently manages identities and profiles only,
+not glucose records. Reapply the local grants after updating an existing
+database:
+
+```bash
+docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell < server/postgres/grant-local-app-privileges.sql
+```
+
 ## Glucose and tags API
 
 The glucose/tag contract is in [`../../docs/glucose_entries_tags_api_spec.md`](../../docs/glucose_entries_tags_api_spec.md).
@@ -181,7 +212,7 @@ volume rather than the regular development database:
 ```bash
 docker compose -p veriwell-api-test --env-file .env.api-test.example up --build -d
 docker compose -p veriwell-api-test --env-file .env.api-test.example exec -e DATABASE_USER=veriwell_api_test -e DATABASE_PASSWORD=veriwell-api-test-only web python manage.py migrate
-docker compose -p veriwell-api-test --env-file .env.api-test.example exec -T db psql -U veriwell_api_test -d veriwell_api_test -f /opt/veriwell/postgres/grant-local-app-privileges.sql
+docker compose -p veriwell-api-test --env-file .env.api-test.example exec -T db psql -U veriwell_api_test -d veriwell_api_test < server/postgres/grant-local-app-privileges.sql
 ```
 
 Select the imported environment, set `baseUrl` to
