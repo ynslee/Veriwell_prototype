@@ -1,22 +1,31 @@
 """Root URL configuration."""
 
 from django.contrib import admin
+from django.db import transaction
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
+
+schema_view = transaction.non_atomic_requests(
+    SpectacularAPIView.as_view(permission_classes=[AllowAny])
+)
+docs_view = transaction.non_atomic_requests(
+    SpectacularSwaggerView.as_view(url_name="schema", permission_classes=[AllowAny])
+)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("health/", include("common.urls")),
     path("api/v1/", include("accounts.urls")),
+    path("api/v1/", include("glucose.urls")),
     path(
         "api/schema/",
-        SpectacularAPIView.as_view(permission_classes=[AllowAny]),
+        schema_view,
         name="schema",
     ),
     path(
         "api/docs/",
-        SpectacularSwaggerView.as_view(url_name="schema", permission_classes=[AllowAny]),
+        docs_view,
         name="swagger-ui",
     ),
 ]

@@ -1,17 +1,19 @@
 """Operational endpoints; responses intentionally reveal no configuration details."""
 
-from django.db import DatabaseError, connections
+from django.db import DatabaseError, connections, transaction
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
 
 @require_GET
+@transaction.non_atomic_requests
 def live(_request: object) -> JsonResponse:
     """Return success when the process can serve requests."""
     return JsonResponse({"status": "ok"})
 
 
 @require_GET
+@transaction.non_atomic_requests
 def ready(_request: object) -> JsonResponse:
     """Return success only when PostgreSQL accepts a simple query."""
     try:

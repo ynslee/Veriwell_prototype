@@ -2,7 +2,7 @@
 
 **Status:** Adopted design  
 **Version:** 1.0  
-**API base path:** `/v1`  
+**API base path:** `/api/v1`
 **Database:** PostgreSQL  
 **Authentication:** Bearer token
 
@@ -135,7 +135,7 @@ Standard error envelope:
 
 ## 4. Tags API
 
-### `GET /v1/tags`
+### `GET /api/v1/tags`
 
 Returns the authenticated user's tags. Archived tags are excluded by default.
 
@@ -163,7 +163,7 @@ Returns the authenticated user's tags. Archived tags are excluded by default.
 }
 ```
 
-### `POST /v1/tags`
+### `POST /api/v1/tags`
 
 Creates a reusable tag.
 
@@ -189,7 +189,7 @@ An existing normalized name (including an archived tag) returns `409 TAG_ALREADY
 
 If the user already has 30 active tags, creation returns `409 TAG_LIMIT_REACHED` with `details.max_active_tags` set to `30`. The limit check and insertion are atomic.
 
-### `PATCH /v1/tags/{tag_id}`
+### `PATCH /api/v1/tags/{tag_id}`
 
 Renames a tag globally.
 
@@ -201,13 +201,13 @@ Renames a tag globally.
 
 **Response: `200 OK`** — Updated tag resource. Existing associations retain the same `tag_id`.
 
-### `DELETE /v1/tags/{tag_id}`
+### `DELETE /api/v1/tags/{tag_id}`
 
 Archives the tag by setting `archived_at`.
 
 **Response: `204 No Content`**. Existing entry associations remain intact.
 
-### `POST /v1/tags/{tag_id}/restore`
+### `POST /api/v1/tags/{tag_id}/restore`
 
 Restores an archived tag by clearing `archived_at`. Restoration counts toward the 30-active-tag limit. If the user already has 30 active tags, return `409 TAG_LIMIT_REACHED` and leave the tag archived.
 
@@ -217,7 +217,7 @@ Permanent tag deletion is not exposed in the initial API.
 
 ## 5. Glucose entries API
 
-### `POST /v1/glucose-entries`
+### `POST /api/v1/glucose-entries`
 
 Creates a manual measurement and its tag associations atomically.
 
@@ -260,12 +260,12 @@ Creates a manual measurement and its tag associations atomically.
 }
 ```
 
-### `GET /v1/glucose-entries`
+### `GET /api/v1/glucose-entries`
 
 Returns a paginated list of the caller's measurements, ordered by `measured_at DESC, id DESC`.
 
 | Query parameter | Type | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | `from` | datetime | Inclusive lower bound for `measured_at` |
 | `to` | datetime | Exclusive upper bound for `measured_at` |
 | `context` | enum | Exact context match |
@@ -277,10 +277,10 @@ Returns a paginated list of the caller's measurements, ordered by `measured_at D
 
 Archived tags remain eligible for historical filtering.
 
-**Example**
+### Example
 
 ```http
-GET /v1/glucose-entries?context=after_meal&tag_ids=8a7e4c21-80ae-47dd-bd9a-1a45b90a3140&tag_match=all
+GET /api/v1/glucose-entries?context=after_meal&tag_ids=8a7e4c21-80ae-47dd-bd9a-1a45b90a3140&tag_match=all
 ```
 
 **Response: `200 OK`**
@@ -305,13 +305,13 @@ GET /v1/glucose-entries?context=after_meal&tag_ids=8a7e4c21-80ae-47dd-bd9a-1a45b
 }
 ```
 
-### `GET /v1/glucose-entries/{entry_id}`
+### `GET /api/v1/glucose-entries/{entry_id}`
 
 Returns one owned measurement.
 
 **Response: `200 OK`** — Glucose entry resource as above.
 
-### `PATCH /v1/glucose-entries/{entry_id}`
+### `PATCH /api/v1/glucose-entries/{entry_id}`
 
 Updates the measurement and/or its tag assignments atomically.
 
@@ -334,7 +334,7 @@ Existing archived-tag assignments may be retained during unrelated edits or incl
 
 **Response: `200 OK`** — Updated entry resource.
 
-### `DELETE /v1/glucose-entries/{entry_id}`
+### `DELETE /api/v1/glucose-entries/{entry_id}`
 
 Deletes the measurement and its association rows. Reusable tag records are unaffected.
 
@@ -342,13 +342,13 @@ Deletes the measurement and its association rows. Reusable tag records are unaff
 
 ## 6. UI contract: Add measurement
 
-1. On opening the form, fetch active tags using `GET /v1/tags`.
+1. On opening the form, fetch active tags using `GET /api/v1/tags`.
 2. Display selectable chips for suggested/recent tags.
 3. Selecting a chip adds its ID to local `tag_ids`; deselecting removes it. Neither action makes an API request.
 4. The **+ Add tags** control opens a searchable tag picker with an option to create a new tag.
-5. Creating a tag calls `POST /v1/tags`; the returned tag is added to the available options and **automatically selected**. When the 30-active-tag limit is reached, creation is disabled in the picker and the user is directed to archive an existing tag. The server independently enforces the limit.
-6. Saving the measurement sends the selected `tag_ids` to `POST /v1/glucose-entries`.
-7. Discarding the form does not create a measurement. Tags created earlier through `POST /v1/tags` remain in the user's reusable tag collection.
+5. Creating a tag calls `POST /api/v1/tags`; the returned tag is added to the available options and **automatically selected**. When the 30-active-tag limit is reached, creation is disabled in the picker and the user is directed to archive an existing tag. The server independently enforces the limit.
+6. Saving the measurement sends the selected `tag_ids` to `POST /api/v1/glucose-entries`.
+7. Discarding the form does not create a measurement. Tags created earlier through `POST /api/v1/tags` remain in the user's reusable tag collection.
 
 Tag management and entry-tag assignment are distinct operations:
 

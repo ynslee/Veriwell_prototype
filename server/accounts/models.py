@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
 
@@ -12,6 +14,7 @@ class AccountProfile(models.Model):
         on_delete=models.CASCADE,
         related_name="profile",
     )
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     email = models.EmailField(max_length=150, unique=True)
     display_name = models.CharField(max_length=150)
     preferred_glucose_unit = models.CharField(

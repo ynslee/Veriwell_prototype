@@ -12,7 +12,7 @@ User = get_user_model()
 
 
 class AccountProfileSerializer(serializers.ModelSerializer):
-    id = serializers.IntegerField(source="user_id", read_only=True)
+    id = serializers.UUIDField(source="public_id", read_only=True)
     email = serializers.EmailField(read_only=True)
     displayName = serializers.CharField(source="display_name", max_length=150)
     preferredGlucoseUnit = serializers.ChoiceField(

@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "rest_framework_simplejwt.token_blacklist",
     "accounts",
+    "glucose",
     "common",
 ]
 
@@ -75,10 +76,13 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.environ.get("POSTGRES_DB", "veriwell"),
-        "USER": os.environ.get("POSTGRES_USER", "veriwell"),
-        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "veriwell-local-only"),
+        "USER": os.environ.get("DATABASE_USER", os.environ.get("POSTGRES_USER", "veriwell")),
+        "PASSWORD": os.environ.get(
+            "DATABASE_PASSWORD", os.environ.get("POSTGRES_PASSWORD", "veriwell-local-only")
+        ),
         "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
         "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+        "ATOMIC_REQUESTS": True,
         # Django recommends disabling persistent connections under ASGI.
         # Add a pooler only after sizing worker and connection limits together.
         "CONN_MAX_AGE": 0,
@@ -117,7 +121,10 @@ REST_FRAMEWORK = {
         "login": "10/minute",
         "token_refresh": "60/minute",
         "logout": "30/minute",
+        "glucose_write": "120/minute",
+        "tag_write": "120/minute",
     },
+    "EXCEPTION_HANDLER": "common.api_errors.api_exception_handler",
 }
 
 SIMPLE_JWT = {
@@ -133,6 +140,9 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Versioned API for the VeriWell self-management application.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "GlucoseUnitEnum": [("mmol/L", "mmol/L"), ("mg/dL", "mg/dL")],
+    },
 }
 
 LOGGING = {
