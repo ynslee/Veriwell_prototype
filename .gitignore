@@ -1,0 +1,23 @@
+tempdocs
+.agents
+.codex
+
+# Local environment configuration
+.env
+.env.*
+!.env.example
+
+# Python backend
+__pycache__/
+*.py[cod]
+*.sqlite3
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+coverage.xml
+server/staticfiles/
+*.dump
+.github
+.aws
