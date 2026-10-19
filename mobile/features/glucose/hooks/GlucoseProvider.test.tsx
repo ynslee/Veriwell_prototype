@@ -24,7 +24,7 @@ describe("GlucoseProvider", () => {
     return () => glucoseState!;
   }
 
-  it("loads mock measurements in descending time order", async () => {
+  it("loads explicitly supplied test measurements in descending time order", async () => {
     const getState = await renderProvider();
     const state = getState();
 

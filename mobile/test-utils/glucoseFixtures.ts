@@ -1,4 +1,4 @@
-import type { GlucoseMeasurement, NewGlucoseMeasurement } from "../types";
+import type { GlucoseMeasurement, NewGlucoseMeasurement } from "../features/glucose/types";
 
 const todayAt = (hour: number, minute: number): string => {
   const date = new Date();
@@ -74,7 +74,7 @@ const fixtures: (NewGlucoseMeasurement & { id: string })[] = [
   }
 ];
 
-// Demo metadata; actual records receive timestamps when created or updated.
-export const mockGlucoseMeasurements: GlucoseMeasurement[] = fixtures.map((record) => ({
+// Synthetic records used only by tests; never seed the running application.
+export const glucoseTestMeasurements: GlucoseMeasurement[] = fixtures.map((record) => ({
   ...record, createdAt: record.measuredAt, updatedAt: record.measuredAt
 }));

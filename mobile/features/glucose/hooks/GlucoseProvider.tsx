@@ -14,7 +14,7 @@ import {
   demoGlucoseRecommendation, isValidGlucoseTarget,
   type GlucoseSettingsBackend, type SettingsSyncStatus
 } from "../services/glucoseSettings";
-import { createGlucoseMeasurement, editGlucoseMeasurement, getInitialGlucoseMeasurements, sortMeasurements } from "../services/glucose";
+import { createGlucoseMeasurement, editGlucoseMeasurement, sortMeasurements } from "../services/glucose";
 
 import { requestGlucoseTrend, type GlucoseTrendBackend } from "../services/glucoseTrend";
 
@@ -59,6 +59,7 @@ interface GlucoseState {
 }
 
 interface GlucoseProviderProps extends PropsWithChildren {
+  initialMeasurements?: GlucoseMeasurement[];
   remote?: GlucoseRemoteBackend;
   recommendation?: GlucoseRecommendation;
   saveSettingsToBackend?: GlucoseSettingsBackend;
@@ -70,6 +71,7 @@ const GlucoseContext = createContext<GlucoseState | null>(null);
 
 export function GlucoseProvider({
   children,
+  initialMeasurements = [],
   remote,
   recommendation = demoGlucoseRecommendation,
   saveSettingsToBackend,
@@ -172,7 +174,7 @@ export function GlucoseProvider({
     () => persistSettings(currentSettings.current), [persistSettings]
   );
   const [records, setRecords] = useState<LocalGlucoseRecords>(() => {
-    const measurements = remote ? [] : getInitialGlucoseMeasurements();
+    const measurements = remote ? [] : sortMeasurements(initialMeasurements);
     return {
       measurements,
       tags: getGlucoseTagCatalog(measurements, []).map((name, index) => ({ id: `local-tag-${index}`, name }))

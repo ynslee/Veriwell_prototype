@@ -1,13 +1,8 @@
 import type { GlucoseContext, GlucoseTrend, GlucoseMeasurement, GlucoseTarget, GlucoseUnit, NewGlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
-import { mockGlucoseMeasurements } from "../api/mockGlucose.ts";
 import { createGlucoseMeasurementSchema } from "../schema/glucoseMeasurement";
 import { convertGlucose } from "./glucoseConversion";
 
 export { convertGlucose } from "./glucoseConversion";
-
-export function getInitialGlucoseMeasurements(): GlucoseMeasurement[] {
-  return sortMeasurements(mockGlucoseMeasurements);
-}
 
 export const glucoseUnits: GlucoseUnit[] = ["mmol/L", "mg/dL"];
 export const defaultGlucoseUnit: GlucoseUnit = "mmol/L";
