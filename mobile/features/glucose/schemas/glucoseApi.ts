@@ -69,10 +69,17 @@ export const glucoseTagResponseSchema = z.object({
 
 export const glucoseTagPageSchema = z.object({
   items: z.array(glucoseTagResponseSchema),
-  next_cursor: z.string().nullable()
+  next_cursor: z.string().min(1).nullable()
+});
+
+export const glucoseEntryPageSchema = z.object({
+  items: z.array(glucoseEntryResponseSchema),
+  next_cursor: z.string().min(1).nullable()
 });
 
 export type GlucoseEntryCreateRequest = z.infer<typeof glucoseEntryCreateRequestSchema>;
 export type GlucoseEntryResponse = z.infer<typeof glucoseEntryResponseSchema>;
 export type GlucoseApiErrorEnvelope = z.infer<typeof glucoseApiErrorEnvelopeSchema>;
 export type GlucoseTagResponse = z.infer<typeof glucoseTagResponseSchema>;
+export type GlucoseEntryPage = z.infer<typeof glucoseEntryPageSchema>;
+export type GlucoseTagPage = z.infer<typeof glucoseTagPageSchema>;

@@ -55,6 +55,26 @@ function makeApi(
 }
 
 describe("glucose entry API client", () => {
+  it("loads a validated history page with a safely encoded cursor", async () => {
+    const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
+      .mockResolvedValue(jsonResponse({ items: [response], next_cursor: "older" }, 200));
+    await expect(makeApi(fetchImpl).listEntries({ cursor: "signed+cursor" })).resolves.toEqual({ items: [response], next_cursor: "older" });
+    expect(fetchImpl.mock.calls[0][0]).toBe("https://api.veriwell.test/api/v1/glucose-entries?limit=50&cursor=signed%2Bcursor");
+  });
+
+  it("supports paginated archived tag reads for historical associations", async () => {
+    const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
+      .mockResolvedValue(jsonResponse({ items: [tagResponse], next_cursor: null }, 200));
+    await makeApi(fetchImpl).listTagPage({ includeArchived: true, cursor: "older" });
+    expect(fetchImpl.mock.calls[0][0]).toBe("https://api.veriwell.test/api/v1/tags?limit=100&include_archived=true&cursor=older");
+  });
+
+  it("reports invalid history responses as contract errors", async () => {
+    const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
+      .mockResolvedValue(jsonResponse({ items: [{ ...response, value: "112.125" }], next_cursor: null }, 200));
+    await expect(makeApi(fetchImpl).listEntries()).rejects.toMatchObject({ kind: "invalid_response" });
+  });
+
   it("posts the validated request with bearer authentication and parses the response", async () => {
     const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
       .mockResolvedValue(jsonResponse(response));

@@ -2,11 +2,14 @@ import {
   glucoseApiErrorEnvelopeSchema,
   glucoseEntryCreateRequestSchema,
   glucoseEntryResponseSchema,
+  glucoseEntryPageSchema,
   glucoseTagPageSchema,
   glucoseTagResponseSchema,
   type GlucoseEntryCreateRequest,
   type GlucoseEntryResponse,
-  type GlucoseTagResponse
+  type GlucoseTagResponse,
+  type GlucoseEntryPage,
+  type GlucoseTagPage
 } from "../schemas/glucoseApi";
 
 export type GlucoseApiErrorKind = "authentication" | "network" | "timeout" | "http" | "invalid_response";
@@ -48,6 +51,8 @@ export interface GlucoseEntriesApi {
   create: (request: GlucoseEntryCreateRequest, options?: { signal?: AbortSignal }) => Promise<GlucoseEntryResponse>;
   listTags: (options?: { signal?: AbortSignal }) => Promise<GlucoseTagResponse[]>;
   createTag: (name: string, options?: { signal?: AbortSignal }) => Promise<GlucoseTagResponse>;
+  listEntries: (options?: { cursor?: string; signal?: AbortSignal }) => Promise<GlucoseEntryPage>;
+  listTagPage: (options?: { cursor?: string; includeArchived?: boolean; signal?: AbortSignal }) => Promise<GlucoseTagPage>;
 }
 
 const ENTRIES_PATH = "/api/v1/glucose-entries";
@@ -121,6 +126,22 @@ export function createGlucoseEntriesApi({
   };
 
   return {
+    async listEntries(options = {}) {
+      const params = new URLSearchParams({ limit: "50" });
+      if (options.cursor) params.set("cursor", options.cursor);
+      const { payload } = await requestJson(`${ENTRIES_PATH}?${params}`, "GET", undefined, options.signal);
+      const parsed = glucoseEntryPageSchema.safeParse(payload);
+      if (!parsed.success) throw new GlucoseApiError("invalid_response", "The API returned an unexpected glucose history page.");
+      return parsed.data;
+    },
+    async listTagPage(options = {}) {
+      const params = new URLSearchParams({ limit: "100", include_archived: String(options.includeArchived ?? false) });
+      if (options.cursor) params.set("cursor", options.cursor);
+      const { payload } = await requestJson(`${TAGS_PATH}?${params}`, "GET", undefined, options.signal);
+      const parsed = glucoseTagPageSchema.safeParse(payload);
+      if (!parsed.success) throw new GlucoseApiError("invalid_response", "The API returned an unexpected tag page.");
+      return parsed.data;
+    },
     async create(request, options = {}) {
       const validatedRequest = glucoseEntryCreateRequestSchema.parse(request);
       const { response, payload } = await requestJson(ENTRIES_PATH, "POST", validatedRequest, options.signal);

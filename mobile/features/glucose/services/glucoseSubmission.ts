@@ -54,6 +54,10 @@ export function createGlucoseSubmissionService(api: GlucoseEntriesApi) {
 
       return {
         ...measurement,
+        value: saved.value,
+        unit: saved.unit,
+        context: saved.context,
+        note: saved.note ?? undefined,
         id: saved.id,
         measuredAt: saved.measured_at,
         source: saved.source,

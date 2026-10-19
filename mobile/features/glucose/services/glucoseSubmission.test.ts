@@ -25,6 +25,8 @@ const saved: GlucoseEntryResponse = {
 function makeApi(overrides: Partial<GlucoseEntriesApi> = {}): GlucoseEntriesApi {
   return {
     listTags: jest.fn().mockResolvedValue([tag]),
+    listEntries: jest.fn(),
+    listTagPage: jest.fn(),
     createTag: jest.fn(),
     create: jest.fn().mockResolvedValue(saved),
     ...overrides
@@ -48,6 +50,8 @@ describe("glucose submission service", () => {
 
     await expect(service.submit(measurement)).resolves.toMatchObject({
       ...measurement,
+      value: saved.value,
+      unit: saved.unit,
       id: saved.id,
       measuredAt: saved.measured_at,
       tags: [tag.name],
