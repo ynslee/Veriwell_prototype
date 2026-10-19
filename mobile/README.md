@@ -1,6 +1,6 @@
 # VeriWell Mobile
 
-Phase 1 mobile prototype for VeriWell. This app is frontend-only and uses in-memory mock glucose measurements.
+VeriWell mobile prototype with authenticated glucose submission and local demo features. History loading and server-backed editing are not yet connected.
 
 ## Commands
 
@@ -274,10 +274,55 @@ native development build, rebuild after adding the AsyncStorage dependency.
   example 1–35 mmol/L range is not an approved hard limit; no clinical upper/lower
   bounds beyond positive finite values are enforced. Clinical limits and any
   associated warning copy still need product/clinical agreement.
-- Measurement storage remains in memory. The typed backend boundary accepts
-  editable fields separately from record metadata; a future backend should
-  generate/return authoritative creation and update timestamps and enforce the
-  same validation. Device import and authenticated user identity are not connected.
+- The Add form now submits through the glucose submission service when the local
+  API URL is configured. The service resolves reusable tag names to server tag
+  IDs, creates the measurement, and only adds it to the app state after the API
+  returns its authoritative ID and timestamps. Without an API URL, Add remains
+  in local demo mode. History loading and editing/deleting server records are
+  still local-only.
+
+### Registration, sign-in, and glucose API submission
+
+Copy `mobile/.env.example` to `mobile/.env.local`, set the backend URL, and
+restart Expo. The app provides registration and sign-in routes. Registration
+creates the profile, then signs in with the submitted credentials. Email
+ownership verification is deferred; `server/accounts/serializers.py` carries a
+`TODO(auth)` for revisiting it. Backend password rules and email validation are
+shown as form errors.
+
+Password reset is deferred and tracked by `TODO(auth)` in
+`server/accounts/urls.py`; email verification and password reset are also on the
+checklist in `docs/mobile_api_auth_integration_plan.md`.
+
+Auth follows the same feature layers as glucose:
+
+- `components/AuthScreen.tsx` renders fields and hook state.
+- `hooks/useAuthForm.ts` owns field values, pending state, and displayed errors.
+- `hooks/AuthProvider.tsx` exposes the account and session actions to the UI.
+- `services/authSession.ts` coordinates login, token rotation, and logout.
+- `api/authApi.ts` owns HTTP requests and validates payloads with `schemas/authApi.ts`.
+- `api/refreshTokenStore.ts` accesses native secure storage; Expo selects
+  `refreshTokenStore.web.ts` for the browser's memory-only adapter.
+
+Navigation during startup, expired-session propagation, and logout/refresh
+concurrency still need the follow-up work listed in the integration plan.
+
+The app keeps access tokens in memory and stores the rotating refresh token in
+iOS Keychain or Android Keystore through Expo SecureStore. Expo web uses memory
+only and requires sign-in after a page reload. A `401` can trigger one refresh
+and one replay; network failures and timeouts are not retried. Sign out revokes
+the refresh token when reachable and clears the local token regardless.
+
+The root Compose file publishes the API at
+`127.0.0.1:${API_HOST_PORT:-8000}`; the root `.env.example` sets
+`API_HOST_PORT=8000`. Use `http://127.0.0.1:8000` for web or iOS simulator
+when it reaches the host machine. Android emulator commonly needs
+`http://10.0.2.2:8000`. Compose currently binds the published port to loopback,
+so a physical device cannot reach it over the LAN with this configuration.
+For Expo web on a different localhost origin, the backend CORS allowlist must
+include that exact origin via `CORS_ALLOWED_ORIGINS`. For a physical device,
+configure a reachable development-machine address and expose the Compose port
+deliberately; loopback-only publication is not reachable over Wi-Fi.
 
 ### Glucose detail layout
 

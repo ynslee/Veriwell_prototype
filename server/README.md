@@ -110,7 +110,9 @@ depend on PostgreSQL; readiness runs a single `SELECT 1`.
 
 - `POST /api/v1/auth/register/` accepts `{ "email", "password", "displayName" }`
   and returns the created profile. Emails are trimmed and case-normalized;
-  registration uses Django's configured password validators.
+  email syntax and Django's configured password validators are checked. Email
+  ownership verification is not part of the current MVP; see the auth TODO in
+  `accounts/serializers.py` before expanding registration for production use.
 - `POST /api/v1/auth/token/` accepts `{ "email", "password" }` and returns a
   short-lived bearer access token plus a rotating refresh token. Login failures
   use one generic response so they do not reveal whether an email is registered.
@@ -139,6 +141,16 @@ blacklist records should be pruned periodically with Django's
 `python manage.py flushexpiredtokens` command. Email verification, password
 recovery, account deletion, and compliance review are outside this identity
 foundation.
+Password reset is tracked by `TODO(auth)` in `accounts/urls.py` and the deferred
+checklist in `docs/mobile_api_auth_integration_plan.md` at the repository root.
+
+The Expo client registers at `/auth/register`, signs in at `/auth/login`, and
+stores only the rotating refresh token in iOS Keychain/Android Keystore. Expo
+web keeps it in memory, so a browser reload requires signing in again. The
+short-lived access token remains in memory and a rejected request may trigger
+one refresh-and-replay; network failures and timeouts never trigger request
+retries. Configure `mobile/.env.local` from `mobile/.env.example`, then restart
+Expo. For local web access, its default API URL is `http://127.0.0.1:8000`.
 
 ### Local Django Admin
 

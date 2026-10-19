@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { BellIcon, CaretRightIcon } from "phosphor-react-native";
+import { BellIcon } from "phosphor-react-native";
 
 import { DetailRow, ToggleRow } from "./CareSettingRows";
 import { CareSettingsSection } from "./CareSettingsSection";
@@ -11,7 +11,7 @@ import { ScreenContainer } from "../../../components/ScreenContainer";
 import { colors } from "../../../constants/theme";
 import AppIcon from "../../../components/icons/AppIcon";
 
-export function CareScreen() {
+export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
   const { preferredUnit, setPreferredUnit, preferenceError, target, targetSource, syncStatus, retrySettingsSync } = useGlucose();
   const router = useGlucoseNavigation();
   const { formatGlucoseTarget } = useGlucoseView();
@@ -140,6 +140,10 @@ export function CareScreen() {
           tone="placeholder"
         />
       </CareSettingsSection>
+
+      {onSignOut ? <Pressable accessibilityRole="button" onPress={onSignOut} className="mb-xl min-h-[48px] items-center justify-center rounded-md border border-border bg-surface">
+        <Text className="text-base font-bold text-text">Sign out</Text>
+      </Pressable> : null}
     </ScreenContainer>
   );
 }
