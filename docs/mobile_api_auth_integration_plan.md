@@ -181,9 +181,9 @@ submission.
   Root `Stack.Protected` groups expose routes based on session status; the index
   route selects login or Today after restoration. Form and logout actions do not
   issue competing redirects.
-- [ ] Propagate expired refresh credentials to the provider and login screen.
-- [ ] Prevent an in-flight refresh from restoring credentials after logout.
-- [ ] Add focused provider/navigation and session lifecycle tests.
+- [x] Propagate expired refresh credentials to the provider and login screen.
+- [x] Prevent an in-flight refresh from restoring credentials after logout.
+- [x] Add focused provider/navigation and session lifecycle tests.
 - [ ] Exercise registration, login, logout, and glucose submission from Expo web
   and one native target against the running backend.
 

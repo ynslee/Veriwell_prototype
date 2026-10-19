@@ -348,8 +348,15 @@ Auth follows the same feature layers as glucose:
   `refreshTokenStore.web.ts` for the browser's memory-only adapter.
 
 The root stack uses protected routes to select login or Today from session state.
-Form and logout actions do not issue competing redirects. Expired-session
-propagation and logout/refresh concurrency remain follow-ups in the integration plan.
+Form and logout actions do not issue competing redirects. Expired refresh
+credentials clear the profile and return to login. Logout immediately invalidates
+the session; late refresh, profile and login responses cannot restore it. Token
+storage writes are serialized so logout clears pending credential writes.
+
+Registration requires matching email and password confirmation fields. These are
+validated in the form hook and are never included in the API request. Login has a
+Show/Hide password button; passwords are hidden initially and after submission.
+Email ownership verification and password reset remain TODOs.
 
 The app keeps access tokens in memory and stores the rotating refresh token in
 iOS Keychain or Android Keystore through Expo SecureStore. Expo web uses memory
