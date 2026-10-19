@@ -3,18 +3,18 @@ import type { GlucoseMeasurement, NewGlucoseMeasurement, GlucoseMeasurementChang
 export type { NewGlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
 
 /**
- * Backend boundary for the glucose measurement vertical slice.
- * Implementations must scope every operation to the identified user.
+ * Service-facing backend port for glucose measurements. The authenticated
+ * server derives ownership from the bearer token, so user IDs are not passed
+ * as request arguments. A service/adapter maps app models to API DTOs.
  */
 export interface GlucoseMeasurementsBackend {
-  list: (userId: string) => Promise<GlucoseMeasurement[]>;
-  create: (userId: string, measurement: NewGlucoseMeasurement) => Promise<GlucoseMeasurement>;
+  list: () => Promise<GlucoseMeasurement[]>;
+  create: (measurement: NewGlucoseMeasurement) => Promise<GlucoseMeasurement>;
   update: (
-    userId: string,
     measurementId: string,
     changes: GlucoseMeasurementChanges
   ) => Promise<GlucoseMeasurement>;
-  remove: (userId: string, measurementId: string) => Promise<void>;
+  remove: (measurementId: string) => Promise<void>;
 }
 
 /** The authenticated adapter must compare an earlier reading from the requested local day,

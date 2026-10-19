@@ -1,0 +1,165 @@
+import {
+  glucoseApiErrorEnvelopeSchema,
+  glucoseEntryCreateRequestSchema,
+  glucoseEntryResponseSchema,
+  glucoseTagPageSchema,
+  glucoseTagResponseSchema,
+  type GlucoseEntryCreateRequest,
+  type GlucoseEntryResponse,
+  type GlucoseTagResponse
+} from "../schemas/glucoseApi";
+
+export type GlucoseApiErrorKind = "authentication" | "network" | "timeout" | "http" | "invalid_response";
+
+export class GlucoseApiError extends Error {
+  readonly kind: GlucoseApiErrorKind;
+  readonly status?: number;
+  readonly code?: string;
+  readonly details?: unknown;
+  readonly cause?: unknown;
+
+  constructor(kind: GlucoseApiErrorKind, message: string, options: { status?: number; code?: string; details?: unknown; cause?: unknown } = {}) {
+    super(message);
+    this.name = "GlucoseApiError";
+    this.kind = kind;
+    this.status = options.status;
+    this.code = options.code;
+    this.details = options.details;
+    this.cause = options.cause;
+  }
+}
+
+export interface GlucoseEntriesApiOptions {
+  /** Origin of the backend, for example `http://localhost:8000`. */
+  baseUrl: string;
+  /** Returns the current access token from the app's auth/session layer. */
+  getAccessToken: () => Promise<string | null>;
+  /** Refreshes a rejected token once; write requests are never replayed for network failures. */
+  refreshAccessToken?: () => Promise<string | null>;
+  /** Injectable to keep API tests independent of the network. */
+  fetchImpl?: FetchImplementation;
+  /** Upper bound for one request. Writes are not automatically retried. */
+  timeoutMs?: number;
+}
+
+export type FetchImplementation = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+export interface GlucoseEntriesApi {
+  create: (request: GlucoseEntryCreateRequest, options?: { signal?: AbortSignal }) => Promise<GlucoseEntryResponse>;
+  listTags: (options?: { signal?: AbortSignal }) => Promise<GlucoseTagResponse[]>;
+  createTag: (name: string, options?: { signal?: AbortSignal }) => Promise<GlucoseTagResponse>;
+}
+
+const ENTRIES_PATH = "/api/v1/glucose-entries";
+const TAGS_PATH = "/api/v1/tags";
+const DEFAULT_TIMEOUT_MS = 15_000;
+
+export function createGlucoseEntriesApi({
+  baseUrl,
+  getAccessToken,
+  refreshAccessToken,
+  fetchImpl = fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS
+}: GlucoseEntriesApiOptions): GlucoseEntriesApi {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("timeoutMs must be a positive finite number.");
+
+  const requestJson = async (path: string, method: "GET" | "POST", body?: unknown, signal?: AbortSignal) => {
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+      throw new GlucoseApiError("authentication", "Sign in is required to save a glucose entry.", {
+        status: 401, code: "AUTHENTICATION_REQUIRED"
+      });
+    }
+
+    const controller = new AbortController();
+    let timedOut = false;
+    const onCallerAbort = () => controller.abort();
+    if (signal?.aborted) controller.abort();
+    else signal?.addEventListener("abort", onCallerAbort, { once: true });
+    const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+    let response: Response;
+    let payload: unknown;
+    try {
+      const send = (token: string) => fetchImpl(new URL(path, baseUrl).toString(), {
+          method,
+          headers: {
+            Accept: "application/json",
+            ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+            Authorization: `Bearer ${token}`
+          },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+          signal: controller.signal
+        });
+      response = await send(accessToken);
+      if (response.status === 401 && refreshAccessToken) {
+        const renewedToken = await refreshAccessToken();
+        if (renewedToken) response = await send(renewedToken);
+      }
+      payload = response.status === 204 ? undefined : await readJson(response);
+    } catch (cause) {
+      if (signal?.aborted || (isAbortError(cause) && !timedOut)) throw cause;
+      if (timedOut) throw new GlucoseApiError("timeout", "The glucose request timed out.", { code: "REQUEST_TIMEOUT", cause });
+      throw new GlucoseApiError("network", "Could not reach the VeriWell API.", { cause });
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", onCallerAbort);
+    }
+
+    if (!response.ok) {
+      const parsedError = glucoseApiErrorEnvelopeSchema.safeParse(payload);
+      if (parsedError.success) {
+        const { code, message, details } = parsedError.data.error;
+        throw new GlucoseApiError(response.status === 401 ? "authentication" : "http", message, {
+          status: response.status, code, details
+        });
+      }
+      throw new GlucoseApiError(response.status === 401 ? "authentication" : "http", "The glucose request failed.", {
+        status: response.status, code: "REQUEST_FAILED"
+      });
+    }
+    return { response, payload };
+  };
+
+  return {
+    async create(request, options = {}) {
+      const validatedRequest = glucoseEntryCreateRequestSchema.parse(request);
+      const { response, payload } = await requestJson(ENTRIES_PATH, "POST", validatedRequest, options.signal);
+      const parsed = glucoseEntryResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        throw new GlucoseApiError("invalid_response", "The API returned an unexpected glucose entry response.", {
+          status: response.status, cause: parsed.error
+        });
+      }
+      return parsed.data;
+    },
+    async listTags(options = {}) {
+      const { payload } = await requestJson(`${TAGS_PATH}?limit=100`, "GET", undefined, options.signal);
+      const parsed = glucoseTagPageSchema.safeParse(payload);
+      if (!parsed.success || parsed.data.next_cursor !== null) {
+        throw new GlucoseApiError("invalid_response", "The API returned an unexpected tag list response.", {
+          cause: parsed.success ? undefined : parsed.error
+        });
+      }
+      return parsed.data.items;
+    },
+    async createTag(name, options = {}) {
+      const { response, payload } = await requestJson(TAGS_PATH, "POST", { name }, options.signal);
+      const parsed = glucoseTagResponseSchema.safeParse(payload);
+      if (!parsed.success || parsed.data.archived_at !== null) {
+        throw new GlucoseApiError("invalid_response", "The API returned an unexpected tag response.", {
+          status: response.status, cause: parsed.success ? undefined : parsed.error
+        });
+      }
+      return parsed.data;
+    }
+  };
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  try { return await response.json(); }
+  catch (error) { if (isAbortError(error)) throw error; return undefined; }
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError";
+}

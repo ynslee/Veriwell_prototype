@@ -1,0 +1,78 @@
+import { z } from "zod";
+
+export const glucoseUnitSchema = z.enum(["mg/dL", "mmol/L"]);
+
+export const glucoseContextSchema = z.enum([
+  "fasting",
+  "before_meal",
+  "after_meal",
+  "bedtime",
+  "exercise",
+  "other"
+]);
+
+const glucoseInputValueSchema = z.number()
+  .finite()
+  .min(0.01)
+  .max(9999.99)
+  .refine((value) => {
+    const fractionalPart = String(value).split(".")[1];
+    return fractionalPart === undefined || fractionalPart.length <= 2;
+  }, "Use at most two fractional digits.");
+
+export const glucoseEntryCreateRequestSchema = z.object({
+  value: glucoseInputValueSchema,
+  unit: glucoseUnitSchema,
+  measured_at: z.string().datetime({ offset: true }),
+  context: glucoseContextSchema,
+  note: z.string().nullable().optional(),
+  source: z.literal("manual").optional(),
+  tag_ids: z.array(z.string().uuid()).optional()
+}).strict().superRefine((entry, context) => {
+  if (entry.unit === "mmol/L" && entry.value * 18 > 9999.99) {
+    context.addIssue({
+      code: "custom",
+      path: ["value"],
+      message: "Converted value exceeds the supported mg/dL range."
+    });
+  }
+});
+
+export const glucoseEntryResponseSchema = z.object({
+  id: z.string().uuid(),
+  value: z.number().finite().positive().max(99999.999),
+  unit: z.literal("mg/dL"),
+  measured_at: z.string().datetime(),
+  context: glucoseContextSchema,
+  note: z.string().nullable(),
+  source: z.enum(["manual", "device"]),
+  tag_ids: z.array(z.string().uuid()),
+  created_at: z.string().datetime(),
+  updated_at: z.string().datetime()
+});
+
+export const glucoseApiErrorEnvelopeSchema = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    details: z.unknown()
+  })
+});
+
+export const glucoseTagResponseSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().min(1),
+  archived_at: z.string().datetime().nullable(),
+  created_at: z.string().datetime(),
+  updated_at: z.string().datetime()
+});
+
+export const glucoseTagPageSchema = z.object({
+  items: z.array(glucoseTagResponseSchema),
+  next_cursor: z.string().nullable()
+});
+
+export type GlucoseEntryCreateRequest = z.infer<typeof glucoseEntryCreateRequestSchema>;
+export type GlucoseEntryResponse = z.infer<typeof glucoseEntryResponseSchema>;
+export type GlucoseApiErrorEnvelope = z.infer<typeof glucoseApiErrorEnvelopeSchema>;
+export type GlucoseTagResponse = z.infer<typeof glucoseTagResponseSchema>;
