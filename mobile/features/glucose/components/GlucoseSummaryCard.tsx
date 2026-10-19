@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 
 import { EmptyState } from "../../../components/EmptyState";
@@ -8,6 +8,9 @@ import { useGlucoseView } from "../hooks/useGlucoseView";
 import { GlucoseTrendChart } from "./GlucoseTrendChart";
 
 interface GlucoseSummaryCardProps {
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   glucoseStatus: string | null;
   latestMeasurement: GlucoseMeasurement | null;
   measurements: GlucoseMeasurement[];
@@ -19,6 +22,9 @@ interface GlucoseSummaryCardProps {
 }
 
 export function GlucoseSummaryCard({
+  loading = false,
+  error,
+  onRetry,
   glucoseStatus,
   latestMeasurement,
   measurements,
@@ -32,6 +38,15 @@ export function GlucoseSummaryCard({
 
   return (
     <View className="mb-lg rounded-md border border-border bg-surface p-lg" style={cardShadow}>
+      {loading ? <ActivityIndicator accessibilityLabel="Loading glucose readings" /> : null}
+      {error ? (
+        <View className="mb-lg gap-sm">
+          <Text accessibilityLiveRegion="polite" className="text-base text-danger">Could not refresh glucose readings. {error}</Text>
+          {onRetry ? <Pressable accessibilityRole="button" onPress={onRetry} disabled={loading} className="min-h-[44px] justify-center">
+            <Text className="font-bold text-primary">Retry</Text>
+          </Pressable> : null}
+        </View>
+      ) : null}
       {latestMeasurement ? (
         <>
           <View className="mb-lg flex-row items-center justify-between">
@@ -73,7 +88,7 @@ export function GlucoseSummaryCard({
             </Pressable>
           </View>
         </>
-      ) : (
+      ) : !loading && !error ? (
         <EmptyState
           title="No measurements yet."
           action={
@@ -85,7 +100,7 @@ export function GlucoseSummaryCard({
             />
           }
         />
-      )}
+      ) : null}
     </View>
   );
 }

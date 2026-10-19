@@ -6,6 +6,8 @@ import { ScreenContainer } from "../../../components/ScreenContainer";
 import { colors } from "../../../constants/theme";
 import { GlucoseFormFields, GlucoseFormPickers } from "./GlucoseFormFields";
 import { useEditGlucoseForm } from "../hooks/useEditGlucoseForm";
+import { useGlucose } from "../hooks/GlucoseProvider";
+import { RemoteGlucoseDetails } from "./RemoteGlucoseDetails";
 
 const trendIcons = {
   soaring_high: ArrowUpIcon,
@@ -19,6 +21,11 @@ interface GlucoseDetailsScreenProps {
 }
 
 export function GlucoseDetailsScreen({ measurementId }: GlucoseDetailsScreenProps) {
+  const { isRemote } = useGlucose();
+  return isRemote ? <RemoteGlucoseDetails measurementId={measurementId} /> : <EditableGlucoseDetails measurementId={measurementId} />;
+}
+
+function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
   const form = useEditGlucoseForm(measurementId);
   const { fields } = form;
   if (!form.available) {

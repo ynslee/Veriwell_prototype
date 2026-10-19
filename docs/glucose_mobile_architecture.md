@@ -43,6 +43,25 @@ Django API → API client → Service → Hook → Component
 
 Client validation provides useful feedback and catches malformed data. The Django API remains authoritative for validation and data integrity.
 
+## TanStack Query integration
+
+TanStack Query lives in the hooks layer. `useAddGlucoseForm` uses a mutation
+around the submission action exposed by `GlucoseProvider`; local validation
+still runs before the mutation starts. TanStack supplies pending/error state.
+A synchronous ref also blocks duplicate taps before React has re-rendered.
+
+`useGlucoseHistory` uses an infinite query around the history service. The API
+client validates each response page; the service maps records and resolves tag
+names. The hook owns pagination and invalidates history after a successful
+submission. Query keys include the account ID, and app composition mounts a
+fresh query client when the account changes. Unmounting clears cached health
+data and cancels reads. Late mutation results cannot populate a disposed cache.
+
+Writes are neither retried nor queued automatically. There is no query cache
+persistence. Authentication and token rotation remain in the auth service and
+provider. Components receive loading/errors/actions through feature hooks and
+do not import TanStack, API clients, or services directly.
+
 ## Glucose precision contract
 
 The API request schema should accept submitted glucose values with up to two fractional digits. The response schema should allow canonical glucose values in mg/dL with up to three fractional digits. Keep the request and response schemas separate so the response schema does not accidentally limit the precision returned by the backend.

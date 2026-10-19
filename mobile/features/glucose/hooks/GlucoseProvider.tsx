@@ -3,6 +3,8 @@ import {
   type PropsWithChildren
 } from "react";
 import { ActivityIndicator, View } from "react-native";
+import { useGlucoseHistory } from "./useGlucoseHistory";
+import type { GlucoseRemoteBackend } from "../services/glucoseHistory";
 
 import type {
   GlucoseTag, GlucoseTagOption, GlucoseTrendRequest, GlucoseTrendSuggestion, NewGlucoseMeasurement, GlucoseMeasurementChanges, GlucoseMeasurement, GlucoseRecommendation, GlucoseSettings, GlucoseTarget, GlucoseUnit
@@ -25,6 +27,14 @@ interface LocalGlucoseRecords {
 }
 
 interface GlucoseState {
+  isRemote: boolean;
+  historyLoading: boolean;
+  historyFetching: boolean;
+  historyError: string | null;
+  hasMoreHistory: boolean;
+  historyLoadingMore: boolean;
+  loadMoreHistory: () => Promise<void>;
+  refreshHistory: () => Promise<void>;
   measurements: GlucoseMeasurement[];
   tags: GlucoseTagOption[];
   createTag: (name: string) => GlucoseTag;
@@ -49,6 +59,7 @@ interface GlucoseState {
 }
 
 interface GlucoseProviderProps extends PropsWithChildren {
+  remote?: GlucoseRemoteBackend;
   recommendation?: GlucoseRecommendation;
   saveSettingsToBackend?: GlucoseSettingsBackend;
   suggestTrendFromBackend?: GlucoseTrendBackend;
@@ -59,11 +70,18 @@ const GlucoseContext = createContext<GlucoseState | null>(null);
 
 export function GlucoseProvider({
   children,
+  remote,
   recommendation = demoGlucoseRecommendation,
   saveSettingsToBackend,
   suggestTrendFromBackend,
   submitGlucoseEntry
 }: GlucoseProviderProps) {
+  const { query: historyQuery, measurements: serverMeasurements, submit: submitRemote } = useGlucoseHistory(remote);
+  const {
+    isLoading: historyLoading, isFetching: historyFetching, error: historyError,
+    hasNextPage: hasMoreHistory, isFetchingNextPage: historyLoadingMore,
+    fetchNextPage, refetch
+  } = historyQuery;
   const repository = useMemo(
     () => createGlucoseSettingsRepository(saveSettingsToBackend),
     [saveSettingsToBackend]
@@ -154,7 +172,7 @@ export function GlucoseProvider({
     () => persistSettings(currentSettings.current), [persistSettings]
   );
   const [records, setRecords] = useState<LocalGlucoseRecords>(() => {
-    const measurements = getInitialGlucoseMeasurements();
+    const measurements = remote ? [] : getInitialGlucoseMeasurements();
     return {
       measurements,
       tags: getGlucoseTagCatalog(measurements, []).map((name, index) => ({ id: `local-tag-${index}`, name }))
@@ -165,17 +183,19 @@ export function GlucoseProvider({
     currentRecords.current = next;
     setRecords(next);
   }, []);
-  const { measurements } = records;
+  const measurements = remote ? serverMeasurements : records.measurements;
   const tags = useMemo(() => getGlucoseTagOptions(records.tags, measurements), [records.tags, measurements]);
   const addMeasurement = useCallback((measurement: NewGlucoseMeasurement) => {
+    if (remote) throw new Error("Use submission to save a server-owned reading.");
     const created = createGlucoseMeasurement(measurement, `glucose-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
     const current = currentRecords.current;
     const nextTags = mergeLocalGlucoseTags(current.tags, created.tags ?? [], createLocalTagId);
     const nextMeasurement = { ...created, tags: created.tags ? resolveGlucoseTagNames(nextTags, created.tags) : undefined };
     commitRecords({ tags: nextTags, measurements: sortMeasurements([nextMeasurement, ...current.measurements]) });
     return nextMeasurement;
-  }, [commitRecords]);
+  }, [commitRecords, remote]);
   const submitMeasurement = useCallback(async (measurement: NewGlucoseMeasurement) => {
+    if (remote) return submitRemote(measurement);
     if (!submitGlucoseEntry) return addMeasurement(measurement);
     const created = await submitGlucoseEntry(measurement);
     const current = currentRecords.current;
@@ -183,8 +203,9 @@ export function GlucoseProvider({
     const nextMeasurement = { ...created, tags: created.tags ? resolveGlucoseTagNames(nextTags, created.tags) : undefined };
     commitRecords({ tags: nextTags, measurements: sortMeasurements([nextMeasurement, ...current.measurements]) });
     return nextMeasurement;
-  }, [addMeasurement, commitRecords, submitGlucoseEntry]);
+  }, [addMeasurement, commitRecords, submitGlucoseEntry, remote, submitRemote]);
   const updateMeasurement = useCallback((id: string, changes: GlucoseMeasurementChanges) => {
+    if (remote) throw new Error("Editing server-owned readings is not connected yet.");
     const current = currentRecords.current;
     const original = current.measurements.find((measurement) => measurement.id === id);
     if (!original) throw new Error("This reading is no longer available.");
@@ -192,11 +213,12 @@ export function GlucoseProvider({
     const nextTags = mergeLocalGlucoseTags(current.tags, updated.tags ?? [], createLocalTagId);
     const nextMeasurement = { ...updated, tags: updated.tags ? resolveGlucoseTagNames(nextTags, updated.tags) : undefined };
     commitRecords({ tags: nextTags, measurements: sortMeasurements(current.measurements.map((measurement) => measurement.id === id ? nextMeasurement : measurement)) });
-  }, [commitRecords]);
+  }, [commitRecords, remote]);
   const deleteMeasurement = useCallback((id: string) => {
+    if (remote) throw new Error("Deleting server-owned readings is not connected yet.");
     const current = currentRecords.current;
     commitRecords({ ...current, measurements: current.measurements.filter((measurement) => measurement.id !== id) });
-  }, [commitRecords]);
+  }, [commitRecords, remote]);
   const createTag = useCallback((name: string) => {
     const current = currentRecords.current;
     const tag = { id: createLocalTagId(), name: validateGlucoseTagName(name, current.tags) };
@@ -204,20 +226,30 @@ export function GlucoseProvider({
     return tag;
   }, [commitRecords]);
   const renameTag = useCallback((id: string, name: string) => {
+    if (remote) throw new Error("Renaming server tags is not connected yet.");
     const current = currentRecords.current;
     const renamed = renameLocalGlucoseTag(current.tags, current.measurements, id, name);
     commitRecords({ tags: renamed.tags, measurements: renamed.measurements });
     return renamed.tag;
-  }, [commitRecords]);
+  }, [commitRecords, remote]);
   const deleteTag = useCallback((id: string) => {
+    if (remote) throw new Error("Archiving server tags is not connected yet.");
     const current = currentRecords.current;
     commitRecords({ ...current, tags: deleteLocalGlucoseTag(current.tags, current.measurements, id) });
-  }, [commitRecords]);
+  }, [commitRecords, remote]);
 
   const suggestTrend = useCallback((request: GlucoseTrendRequest) =>
     requestGlucoseTrend(suggestTrendFromBackend, request), [suggestTrendFromBackend]);
 
   const value = useMemo<GlucoseState>(() => ({
+    isRemote: Boolean(remote),
+    historyLoading: Boolean(remote) && historyLoading,
+    historyFetching: Boolean(remote) && historyFetching,
+    historyError: remote && historyError ? historyError.message : null,
+    hasMoreHistory: Boolean(remote) && hasMoreHistory,
+    historyLoadingMore: Boolean(remote) && historyLoadingMore,
+    loadMoreHistory: async () => { if (remote) await fetchNextPage(); },
+    refreshHistory: async () => { if (remote) await refetch(); },
     measurements, tags, createTag, renameTag, deleteTag,
     trendBackendConnected: Boolean(suggestTrendFromBackend),
     suggestTrend,
@@ -232,6 +264,8 @@ export function GlucoseProvider({
     targetSource: settings.targetSource,
     recommendation, saveTarget, preferenceError, syncStatus, retrySettingsSync
   }), [
+    remote, historyLoading, historyFetching, historyError,
+    hasMoreHistory, historyLoadingMore, fetchNextPage, refetch,
     measurements, tags, createTag, renameTag, deleteTag,
     suggestTrendFromBackend,
     suggestTrend,

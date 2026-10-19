@@ -8,10 +8,9 @@ import { ArrowLeftIcon } from "phosphor-react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { AppQueryProvider } from "../providers/AppQueryProvider";
-
 import { colors } from "../constants/theme";
-import { useGlucoseSubmission, GlucoseProvider } from "../features/glucose";
+import { useGlucoseBackend, GlucoseProvider } from "../features/glucose";
+import { AppQueryProvider } from "../providers/AppQueryProvider";
 import { AuthProvider, useAuth } from "../features/auth";
 import { MedicationProvider } from "../features/medications/hooks/MedicationProvider";
 
@@ -25,49 +24,49 @@ export default function RootLayout() {
 
 function ApplicationProviders() {
   const { status, profile, getAccessToken, refreshAccessToken } = useAuth();
-  const submitGlucoseEntry = useGlucoseSubmission(getAccessToken, refreshAccessToken);
+  const remote = useGlucoseBackend(profile?.id, getAccessToken, refreshAccessToken);
   return (
     <AppQueryProvider key={profile?.id ?? "guest"}>
-    <GlucoseProvider submitGlucoseEntry={submitGlucoseEntry}>
-      <MedicationProvider>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerBackVisible: false,
-            headerLeft: ({ canGoBack }) => canGoBack ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} hitSlop={8} className="h-[44px] w-[44px] items-center justify-center">
-                <ArrowLeftIcon size={24} color={colors.text} weight="regular" />
-              </Pressable>
-            ) : null,
-            contentStyle: { backgroundColor: colors.background },
-            headerShadowVisible: false,
-            headerStyle: { backgroundColor: colors.background },
-            headerTintColor: colors.text,
-            headerTitleStyle: { fontWeight: "700" }
-          }}
-        >
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Protected guard={status === "unauthenticated"}>
-            <Stack.Screen name="auth/login" options={{ title: "Sign in", headerShown: false }} />
-            <Stack.Screen name="auth/register" options={{ title: "Create account", headerShown: false }} />
-          </Stack.Protected>
-          <Stack.Protected guard={status === "authenticated" || status === "demo"}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="glucose/add" options={{ title: "Add glucose", presentation: "card" }} />
-            <Stack.Screen name="glucose/[id]" options={{ title: "Glucose reading" }} />
-            <Stack.Screen name="glucose/target" options={{ title: "Glucose target" }} />
-            <Stack.Screen name="medications/add" options={{ headerShown: false }} />
-            <Stack.Screen name="medications/search" options={{ headerShown: false, presentation: "modal" }} />
-            <Stack.Screen name="medications/schedule" options={{ headerShown: false }} />
-            <Stack.Screen name="medications/summary" options={{ headerShown: false }} />
-            <Stack.Screen name="medications/reminders" options={{ headerShown: false }} />
-            <Stack.Screen name="medications/[id]" options={{ headerShown: false }} />
-            <Stack.Screen name="medications/[id]/edit" options={{ headerShown: false }} />
-            <Stack.Screen name="medications/log/[id]" options={{ headerShown: false }} />
-          </Stack.Protected>
-        </Stack>
-      </MedicationProvider>
-    </GlucoseProvider>
+      <GlucoseProvider remote={remote}>
+        <MedicationProvider>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerBackVisible: false,
+              headerLeft: ({ canGoBack }) => canGoBack ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} hitSlop={8} className="h-[44px] w-[44px] items-center justify-center">
+                  <ArrowLeftIcon size={24} color={colors.text} weight="regular" />
+                </Pressable>
+              ) : null,
+              contentStyle: { backgroundColor: colors.background },
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: colors.background },
+              headerTintColor: colors.text,
+              headerTitleStyle: { fontWeight: "700" }
+            }}
+          >
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Protected guard={status === "unauthenticated"}>
+              <Stack.Screen name="auth/login" options={{ title: "Sign in", headerShown: false }} />
+              <Stack.Screen name="auth/register" options={{ title: "Create account", headerShown: false }} />
+            </Stack.Protected>
+            <Stack.Protected guard={status === "authenticated" || status === "demo"}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="glucose/add" options={{ title: "Add glucose", presentation: "card" }} />
+              <Stack.Screen name="glucose/[id]" options={{ title: "Glucose reading" }} />
+              <Stack.Screen name="glucose/target" options={{ title: "Glucose target" }} />
+              <Stack.Screen name="medications/add" options={{ headerShown: false }} />
+              <Stack.Screen name="medications/search" options={{ headerShown: false, presentation: "modal" }} />
+              <Stack.Screen name="medications/schedule" options={{ headerShown: false }} />
+              <Stack.Screen name="medications/summary" options={{ headerShown: false }} />
+              <Stack.Screen name="medications/reminders" options={{ headerShown: false }} />
+              <Stack.Screen name="medications/[id]" options={{ headerShown: false }} />
+              <Stack.Screen name="medications/[id]/edit" options={{ headerShown: false }} />
+              <Stack.Screen name="medications/log/[id]" options={{ headerShown: false }} />
+            </Stack.Protected>
+          </Stack>
+        </MedicationProvider>
+      </GlucoseProvider>
     </AppQueryProvider>
   );
 }

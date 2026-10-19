@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Href } from "expo-router";
 import { CalendarBlankIcon, CaretDownIcon, CaretRightIcon } from "phosphor-react-native";
 
@@ -13,7 +13,10 @@ import AppIcon from "../../../components/icons/AppIcon";
 const filterLabels = ["All", "Glucose", "Meals", "Meds", "Activity"];
 
 export function HistoryScreen() {
-  const { measurements } = useGlucose();
+  const {
+    measurements, isRemote, historyLoading, historyFetching, historyError,
+    hasMoreHistory, historyLoadingMore, loadMoreHistory, refreshHistory
+  } = useGlucose();
   const router = useGlucoseNavigation();
   const { formatDayLabel } = useGlucoseView();
   const groupedMeasurements = measurements.reduce<Record<string, GlucoseMeasurement[]>>(
@@ -43,7 +46,7 @@ export function HistoryScreen() {
       <View className="mb-md items-start">
         <View className="min-h-[38px] flex-row items-center gap-sm rounded-pill border border-border bg-surface px-md opacity-[0.52]">
           <CalendarBlankIcon size={18} color="#667085" />
-          <Text className="text-[15px] font-extrabold text-text">Today</Text>
+          <Text className="text-[15px] font-extrabold text-text">{isRemote ? "All dates" : "Today"}</Text>
           <CaretDownIcon size={16} color="#667085" />
         </View>
       </View>
@@ -63,7 +66,19 @@ export function HistoryScreen() {
         ))}
       </View>
 
-      {measurements.length === 0 ? (
+      {isRemote ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Refresh glucose history"
+          disabled={historyFetching} onPress={() => { void refreshHistory(); }} className="mb-lg min-h-[44px] justify-center">
+          <Text className="font-bold text-primary">{historyFetching ? "Refreshing…" : "Refresh history"}</Text>
+        </Pressable>
+      ) : null}
+      {historyLoading ? <ActivityIndicator accessibilityLabel="Loading glucose history" /> : null}
+      {historyError ? (
+        <Text accessibilityLiveRegion="polite" className="mb-lg text-base text-danger">
+          Could not load glucose history. {historyError}
+        </Text>
+      ) : null}
+      {!historyLoading && !historyError && measurements.length === 0 ? (
         <SectionCard title="Blood glucose">
           <EmptyState title="No measurements yet." />
         </SectionCard>
@@ -87,6 +102,12 @@ export function HistoryScreen() {
           ))}
         </View>
       )}
+      {hasMoreHistory ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Load older glucose readings"
+          disabled={historyFetching} onPress={() => { void loadMoreHistory(); }} className="mt-lg min-h-[44px] items-center justify-center">
+          <Text className="font-bold text-primary">{historyLoadingMore ? "Loading…" : "Load older readings"}</Text>
+        </Pressable>
+      ) : null}
     </ScreenContainer>
   );
 }
@@ -100,10 +121,10 @@ function TimelineRow({
   onPress: () => void;
   showLine: boolean;
 }) {
-  const { preferredUnit } = useGlucose();
+  const { preferredUnit, isRemote } = useGlucose();
   const { formatTime, formatMeasurementValue, glucoseContextLabels } = useGlucoseView();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Edit glucose reading ${measurement.id}`} onPress={onPress} className="min-h-[74px] flex-row items-start px-lg pt-md">
+    <Pressable accessibilityRole="button" accessibilityLabel={`${isRemote ? "View" : "Edit"} glucose reading ${measurement.id}`} onPress={onPress} className="min-h-[74px] flex-row items-start px-lg pt-md">
       <Text className="w-[68px] pt-sm text-[15px] font-bold text-text-muted">{formatTime(measurement.measuredAt)}</Text>
       <View className="min-h-[62px] w-[40px] items-center">
         <View className="h-[36px] w-[36px] items-center justify-center rounded-[18px] bg-[#FEEEEE]">

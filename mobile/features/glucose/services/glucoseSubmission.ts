@@ -1,4 +1,4 @@
-import { createGlucoseEntriesApi, GlucoseApiError, type GlucoseEntriesApi } from "../api/glucoseEntriesApi";
+import { GlucoseApiError, type GlucoseEntriesApi } from "../api/glucoseEntriesApi";
 import { glucoseEntryCreateRequestSchema } from "../schemas/glucoseApi";
 import type { GlucoseMeasurement, NewGlucoseMeasurement } from "../types";
 import { glucoseTagKey, cleanGlucoseTagName } from "./glucoseTags";
@@ -70,13 +70,3 @@ export function createGlucoseSubmissionService(api: GlucoseEntriesApi) {
 }
 
 export type GlucoseSubmissionService = ReturnType<typeof createGlucoseSubmissionService>;
-
-/** Creates the remote submission callback, using the active account's rotating token session. */
-export function createApiGlucoseSubmission(
-  baseUrl: string,
-  getAccessToken: () => Promise<string | null>,
-  refreshAccessToken: () => Promise<string | null>
-) {
-  const api = createGlucoseEntriesApi({ baseUrl, getAccessToken, refreshAccessToken });
-  return createGlucoseSubmissionService(api).submit;
-}

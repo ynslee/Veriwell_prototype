@@ -17,7 +17,7 @@ health record.
 | Glucose API client | Zod-validated API calls support a bearer-token provider, timeouts, tag lookup/creation, and entry creation. |
 | Glucose submission | The Add form calls the service, disables duplicate taps while saving, and only updates its local state after a successful server response. |
 | Mobile authentication | Registration, sign-in, secure native token storage, refresh, and logout are implemented. Web tokens remain in memory. Navigation and session lifecycle follow-ups remain below. |
-| Glucose history | Loading history and server-backed edit/delete are not connected. The current slice only submits new entries. |
+| Glucose history | Account-scoped TanStack infinite queries load cursor-paginated history and resolve archived tag names. Saved records are read-only; server edit/delete are not connected. |
 
 ## How the parts need to line up
 
@@ -133,9 +133,9 @@ tested. Credentials and health data never enter logs.
   selected server tags, post the glucose entry, then update app state from the
   successful response. Keep the form draft on validation, authentication,
   network, or server errors.
-- Keep editing, deleting, and history reads explicitly local-only until their
-  authenticated API methods are implemented; do not make local edits appear to
-  have been synchronized.
+- API mode loads authenticated history with TanStack Query and presents saved
+  records read-only. Demo mode keeps local editing/deleting; do not make local
+  edits appear to have been synchronized.
 
 **Acceptance:** an authenticated submission creates one user-owned entry with
 the selected context, timestamp, note, source, and tag associations. An

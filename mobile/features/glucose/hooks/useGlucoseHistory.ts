@@ -1,0 +1,59 @@
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import type { GlucoseHistoryPage, GlucoseRemoteBackend } from "../services/glucoseHistory";
+import type { GlucoseMeasurement } from "../types";
+import { sortMeasurements } from "../services/glucose";
+
+export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
+  const client = useQueryClient();
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  const queryKey = ["glucose", remote?.accountId ?? "demo", "history"] as const;
+  const query = useInfiniteQuery({
+    queryKey,
+    enabled: Boolean(remote),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) => {
+      if (!remote) throw new Error("Sign in to load glucose history.");
+      return remote.service.listPage(pageParam, signal);
+    },
+    getNextPageParam: page => page.nextCursor ?? undefined,
+    retry: false
+  });
+
+  const submit = useCallback(async (measurement: Parameters<GlucoseRemoteBackend["service"]["submit"]>[0]) => {
+    if (!remote) throw new Error("Sign in to save glucose readings.");
+    const created = await remote.service.submit(measurement);
+    if (!active.current) return created;
+    const key = ["glucose", remote.accountId, "history"] as const;
+    client.setQueryData<InfiniteData<GlucoseHistoryPage>>(key, old => {
+      if (!old?.pages.length) return {
+        pages: [{ measurements: [created], nextCursor: null }], pageParams: [undefined]
+      };
+      return {
+        ...old,
+        pages: old.pages.map((page, index) => ({
+          ...page,
+          measurements: index === 0
+            ? sortMeasurements([created, ...page.measurements.filter(item => item.id !== created.id)])
+            : page.measurements.filter(item => item.id !== created.id)
+        }))
+      };
+    });
+    // A history refresh failure must not turn a completed write into a failed save.
+    void client.invalidateQueries({ queryKey: key });
+    return created;
+  }, [remote, client]);
+
+  const measurements = useMemo(() => {
+    const unique = new Map<string, GlucoseMeasurement>();
+    for (const page of query.data?.pages ?? []) {
+      for (const measurement of page.measurements) unique.set(measurement.id, measurement);
+    }
+    return sortMeasurements([...unique.values()]);
+  }, [query.data]);
+  return { query, measurements, submit };
+}

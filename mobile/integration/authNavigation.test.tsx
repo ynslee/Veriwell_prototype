@@ -15,7 +15,7 @@ jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
 jest.mock("react-native-safe-area-context", () => ({ SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock("../features/glucose", () => ({
   GlucoseProvider: ({ children }: { children: React.ReactNode }) => children,
-  useGlucoseSubmission: () => undefined
+  useGlucoseBackend: () => undefined
 }));
 jest.mock("../features/medications/hooks/MedicationProvider", () => ({
   MedicationProvider: ({ children }: { children: React.ReactNode }) => children

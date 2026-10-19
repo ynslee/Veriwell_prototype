@@ -1,6 +1,7 @@
 # VeriWell Mobile
 
-VeriWell mobile prototype with authenticated glucose submission and local demo features. History loading and server-backed editing are not yet connected.
+VeriWell mobile prototype with authenticated glucose submission, paginated history,
+and local demo features. Editing and deleting server records are not yet connected.
 
 ## Commands
 
@@ -84,6 +85,7 @@ components/                  Shared, generic presentational components
 constants/                   Shared theme and constants
 utils/                       Shared framework-agnostic utilities
 types/                       Shared types, when a type is not feature-specific
+providers/                   Application-wide infrastructure such as the account query cache
 features/<feature>/
   components/                Feature UI components and screen compositions
   hooks/                     Feature state, providers, and UI-facing hooks
@@ -321,8 +323,8 @@ native development build, rebuild after adding the AsyncStorage dependency.
   API URL is configured. The service resolves reusable tag names to server tag
   IDs, creates the measurement, and only adds it to the app state after the API
   returns its authoritative ID and timestamps. Without an API URL, Add remains
-  in local demo mode. History loading and editing/deleting server records are
-  still local-only.
+  in local demo mode. API mode loads real paginated history and shows saved
+  records read-only until server edit/delete operations are connected.
 
 ### Registration, sign-in, and glucose API submission
 
@@ -375,9 +377,44 @@ include that exact origin via `CORS_ALLOWED_ORIGINS`. For a physical device,
 configure a reachable development-machine address and expose the Compose port
 deliberately; loopback-only publication is not reachable over Wi-Fi.
 
-### Glucose detail layout
+### Server state with TanStack Query
 
-- Tapping a reading in Today or History opens its detail editor. Only the detail
+- `providers/AppQueryProvider.tsx` creates an in-memory query client per account.
+  Changing accounts or signing out disposes the old client and cancels reads.
+  No query cache is persisted to disk; credentials stay in the auth session.
+- TanStack belongs in `hooks/`. Services and API clients remain independent of
+  React Query. Form schemas still validate before submission.
+- Add uses `useMutation` for pending/error state, with retries disabled and no
+  offline queue. A rejected JWT may still trigger the existing single refresh
+  and replay after `401`. Network failures and timeouts never replay a POST.
+  There is no idempotency key yet: if a save times out, check history before
+  submitting it again.
+- `useGlucoseHistory` uses an account-scoped infinite query. It loads 50 entries
+  initially and fetches another page only when **Load older readings** is pressed.
+  Pages use the server cursor; repeated IDs are deduplicated for display.
+  Dashboard percentages cover the loaded readings, not an exhaustive daily
+  dataset or continuously measured time in range.
+  Initial loading, refresh failures, empty results, and loading more have distinct
+  UI states. Queries are fresh for 30 seconds, stale reads refresh on app focus,
+  and failed reads require an explicit refresh rather than automatic retries.
+- The history service resolves referenced tag names through paginated catalog
+  reads, including archived tags. It stops once the needed names are found and
+  reports missing references rather than dropping associations silently.
+- Successful submissions update cached history and invalidate it for a fresh
+  server read. A failed refetch retains the successful record and exposes a
+  history error; it does not retry the write. Returned canonical glucose values
+  retain their three-place precision until display formatting.
+- API records have a read-only detail view. Direct links to older records require
+  loading their history page first; individual record fetching, server edits,
+  deletion, and server tag management remain follow-ups. Demo mode retains the
+  local editor.
+
+These choices follow [TanStack's React Native guidance](https://tanstack.com/query/latest/docs/framework/react/react-native)
+and [query invalidation guidance](https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation).
+
+### Glucose detail layout (demo editor)
+
+- In demo mode, tapping a reading in Today or History opens its detail editor. Only the detail
   editor and Add share the same context, When, tags, and collapsible notes
   layout. Shared theme tokens remain unchanged.
 - The main value uses the saved display unit. The smaller equivalent value uses

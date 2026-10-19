@@ -13,7 +13,7 @@ import { TodayLogSection } from "./TodayLogSection";
 import { TodayNextUpCard } from "./TodayNextUpCard";
 
 export function TodayScreen() {
-  const { latestMeasurement, measurements, preferredUnit, target } = useGlucose();
+  const { latestMeasurement, measurements, preferredUnit, target, isRemote, historyLoading, historyError, refreshHistory } = useGlucose();
   const router = useGlucoseNavigation();
   const {
     formatDayLabel,
@@ -29,7 +29,7 @@ export function TodayScreen() {
       measurements.filter(
         (measurement) => formatDayLabel(measurement.measuredAt) === "Today"
       ),
-    [measurements]
+    [measurements, formatDayLabel]
   );
 
   const readingsInRange = getReadingsInRange(todayMeasurements, target);
@@ -54,6 +54,9 @@ export function TodayScreen() {
       />
 
       <GlucoseSummaryCard
+        loading={historyLoading}
+        error={historyError}
+        onRetry={() => { void refreshHistory(); }}
         glucoseStatus={glucoseStatus}
         latestMeasurement={latestMeasurement}
         measurements={measurements}
@@ -67,8 +70,8 @@ export function TodayScreen() {
       <View className="mb-md flex-row gap-md">
         <DashboardMetricTile
           accentColor={colors.accent}
-          caption="Goal: >70%"
-          label="Time in Range"
+          caption={isRemote ? "Loaded readings today" : "Goal: >70%"}
+          label={isRemote ? "Readings in range" : "Time in Range"}
           progress={readingsInRange ?? 0}
           value={timeInRange === null ? "—" : `${timeInRange}%`}
         />
