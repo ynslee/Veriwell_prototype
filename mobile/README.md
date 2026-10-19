@@ -10,6 +10,49 @@ npm install
 npx expo start
 ```
 
+## Local Android development on Linux
+
+`npx expo prebuild` generates the native `android/` and `ios/` projects; it does
+not install Android Studio, the Android SDK, or `adb`. Prebuild may clear and
+regenerate those native directories, so avoid rerunning it if you have manual
+native edits you need to keep. To build and launch on an Android emulator with
+`npx expo run:android`:
+
+1. Install Android Studio and open **More Actions → SDK Manager**.
+2. Under **SDK Platforms**, install **Android 16 (API 36)**. Under **SDK Tools**,
+   install **Android SDK Platform-Tools**, **Android SDK Build-Tools**,
+   **Android Emulator**, and **Android SDK Command-line Tools (latest)**.
+3. Copy the **Android SDK Location** shown in SDK Manager. The common Linux
+   location is `$HOME/Android/Sdk`.
+4. Add these lines to `~/.bashrc`, replacing the SDK path if yours differs:
+
+   ```bash
+   export ANDROID_HOME="$HOME/Android/Sdk"
+   export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin"
+   ```
+
+5. Reload the shell and verify that `adb` is found:
+
+   ```bash
+   source ~/.bashrc
+   adb version
+   adb devices
+   ```
+
+6. In Android Studio's **Device Manager**, create and start an emulator, then
+   run `npx expo run:android` from this directory.
+
+The local Android build also requires Java 17; check it with `java -version`.
+Expo's setup guide covers the Android Studio and SDK configuration in more
+detail: [Set up your environment](https://docs.expo.dev/get-started/set-up-your-environment/).
+
+If you only need to run JavaScript changes, you can use `npx expo start` and
+open the project in Expo Go on a physical Android device, where supported. A
+physical device must use a backend address reachable over your LAN; its
+`localhost` refers to the device itself. The current Compose setup binds the
+backend to host loopback, so it needs a deliberate network configuration for
+physical-device access.
+
 Useful checks:
 
 ```bash
