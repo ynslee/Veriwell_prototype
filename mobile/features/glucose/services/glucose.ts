@@ -1,5 +1,9 @@
 import type { GlucoseContext, GlucoseTrend, GlucoseMeasurement, GlucoseTarget, GlucoseUnit, NewGlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
 import { mockGlucoseMeasurements } from "../api/mockGlucose.ts";
+import { createGlucoseMeasurementSchema } from "../schema/glucoseMeasurement";
+import { convertGlucose } from "./glucoseConversion";
+
+export { convertGlucose } from "./glucoseConversion";
 
 export function getInitialGlucoseMeasurements(): GlucoseMeasurement[] {
   return sortMeasurements(mockGlucoseMeasurements);
@@ -8,19 +12,8 @@ export function getInitialGlucoseMeasurements(): GlucoseMeasurement[] {
 export const glucoseUnits: GlucoseUnit[] = ["mmol/L", "mg/dL"];
 export const defaultGlucoseUnit: GlucoseUnit = "mmol/L";
 
-const mgDlPerMmolL = 18;
-
 export function isGlucoseUnit(value: unknown): value is GlucoseUnit {
   return value === "mmol/L" || value === "mg/dL";
-}
-
-export function convertGlucose(
-  value: number,
-  from: GlucoseUnit,
-  to: GlucoseUnit
-): number {
-  if (from === to) return value;
-  return to === "mg/dL" ? value * mgDlPerMmolL : value / mgDlPerMmolL;
 }
 
 export function formatGlucose(value: number, unit: GlucoseUnit): string {
@@ -118,25 +111,8 @@ export function parseGlucoseValue(input: string): number | null {
 
 
 export function validateGlucoseMeasurement(input: NewGlucoseMeasurement, now = new Date()): void {
-  if (!isGlucoseUnit(input.unit)) throw new Error("Choose a supported glucose unit.");
-  const convertedValues = glucoseUnits.map((unit) => convertGlucose(input.value, input.unit, unit));
-  if (convertedValues.some((value) => !Number.isFinite(value) || value <= 0)) {
-    throw new Error("Enter a finite glucose value greater than zero.");
-  }
-  if (!Object.prototype.hasOwnProperty.call(glucoseContextLabels, input.context)) throw new Error("Choose a glucose context.");
-  if (input.trend !== undefined && !glucoseTrendOptions.includes(input.trend)) throw new Error("Choose a valid trend.");
-  if (input.trendSource !== undefined && input.trendSource !== "server" && input.trendSource !== "user") throw new Error("Choose a valid trend source.");
-  if (input.tags !== undefined && (!Array.isArray(input.tags) || input.tags.some((tag) => typeof tag !== "string"))) {
-    throw new Error("Tags must contain text labels.");
-  }
-  if (input.source !== "manual" && input.source !== "device") throw new Error("Choose a valid measurement source.");
-  const measuredAt = new Date(input.measuredAt).getTime();
-  if (!Number.isFinite(measuredAt) ||
-      new Date(measuredAt).toISOString().replace(".000Z", "Z") !== input.measuredAt.replace(".000Z", "Z")) {
-    throw new Error("Enter a valid UTC measurement timestamp.");
-  }
-  if (measuredAt > now.getTime()) throw new Error("Measurement time cannot be in the future.");
-  if (input.note !== undefined && typeof input.note !== "string") throw new Error("Enter a text note.");
+  const result = createGlucoseMeasurementSchema(now).safeParse(input);
+  if (!result.success) throw new Error(result.error.issues[0].message);
 }
 
 export function createGlucoseMeasurement(input: NewGlucoseMeasurement, id: string, now = new Date()): GlucoseMeasurement {

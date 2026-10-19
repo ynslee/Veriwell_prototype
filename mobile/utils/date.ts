@@ -56,15 +56,15 @@ export function buildMeasuredAt(dateInput: string, timeInput: string): string | 
   let date = new Date();
 
   if (cleanDate.toLowerCase() !== "today") {
-    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(cleanDate);
+    const dateMatch = /^(\d{2})-(\d{2})-(\d{4})$/.exec(cleanDate);
 
     if (!dateMatch) {
       return null;
     }
 
-    const year = Number(dateMatch[1]);
+    const year = Number(dateMatch[3]);
     const monthIndex = Number(dateMatch[2]) - 1;
-    const day = Number(dateMatch[3]);
+    const day = Number(dateMatch[1]);
     date = new Date(year, monthIndex, day);
 
     if (
@@ -88,7 +88,7 @@ export function getMeasurementDateTimeInputs(isoDate: string) {
   const date = new Date(isoDate);
   const pad = (value: number) => String(value).padStart(2, "0");
   return {
-    date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    date: `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`,
     time: `${pad(date.getHours())}:${pad(date.getMinutes())}`
   };
 }

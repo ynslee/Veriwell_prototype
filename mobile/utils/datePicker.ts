@@ -9,14 +9,15 @@ export function getCalendarMonth(year: number, month: number, now = new Date()) 
   const first = new Date(year, month, 1);
   const offset = (first.getDay() + 6) % 7;
   const count = new Date(year, month + 1, 0).getDate();
-  const today = getMeasurementDateTimeInputs(now.toISOString()).date;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
   return {
     label: first.toLocaleDateString(undefined, { month: "long", year: "numeric" }),
     days: Array.from({ length: Math.ceil((offset + count) / 7) * 7 }, (_, index) => {
       const day = index - offset + 1;
       if (day < 1 || day > count) return null;
-      const date = getMeasurementDateTimeInputs(new Date(year, month, day, 12).toISOString()).date;
-      return { day, date, future: date > today };
+      const calendarDate = new Date(year, month, day, 12);
+      const date = getMeasurementDateTimeInputs(calendarDate.toISOString()).date;
+      return { day, date, future: calendarDate.getTime() > today.getTime() };
     })
   };
 }

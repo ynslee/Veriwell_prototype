@@ -4,13 +4,28 @@ import type { GlucoseFormDraft } from "../types";
 const now = new Date(2026, 9, 19, 12, 0);
 const draft: GlucoseFormDraft = {
   valueInput: "6.4", unit: "mmol/L", context: "fasting",
-  dateInput: "2026-10-19", timeInput: "11:00", noteInput: "", tags: []
+  dateInput: "19-10-2026", timeInput: "11:00", noteInput: "", tags: []
 };
 
 describe("add glucose validation", () => {
-  it.each(["115.0", "115.5", "115,5", ".5"])("rejects decimal mg/dL input %s", (valueInput) => {
+  it.each(["115.0", "115.5", "115,5", ".5", "115.", "115,", ".", ",", "@", "115!", "abc", "-2", "1e2"])("rejects non-whole mg/dL input %s", (valueInput) => {
     const result = validateNewGlucoseForm({ ...draft, unit: "mg/dL", valueInput }, now);
-    expect(getGlucoseFormErrors(result).valueInput).toContain("whole number");
+    expect(getGlucoseFormErrors(result).valueInput).toBe("Use only number for mg/dL");
+  });
+
+  it.each(["@", "6!", "6/4", "6 4", "abc", "-2", "1e2"])("reports invalid mmol/L characters in %s", (valueInput) => {
+    expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, valueInput }, now)).valueInput)
+      .toBe("Use only number or . for mmol/L");
+  });
+
+  it.each(["6.", "6,", ".", ",", "6..4", "6.,4"])("reports incomplete or malformed mmol/L input %s", (valueInput) => {
+    expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, valueInput }, now)).valueInput)
+      .toBe("Not a valid format");
+  });
+
+  it.each(["mg/dL", "mmol/L"] as const)("reports zero in %s", (unit) => {
+    expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, unit, valueInput: "0" }, now)).valueInput)
+      .toBe(`${unit} value needs to be greater than 0`);
   });
 
   it.each(["6.44", "6,44", "6.40", "6."])("rejects excessive or incomplete mmol/L precision %s", (valueInput) => {
@@ -29,23 +44,23 @@ describe("add glucose validation", () => {
     expect(validateNewGlucoseForm({ ...draft, unit: "mg/dL", valueInput: "115" }, now).success).toBe(true);
   });
 
-  it.each(["19-10-2026", "2026-1-09", "Today", "", "2026/10/19"])("requires YYYY-MM-DD for %s", (dateInput) => {
-    expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, dateInput }, now)).dateInput).toContain("YYYY-MM-DD");
+  it.each(["2026-10-19", "09-1-2026", "Today", "", "2026/10/19"])("requires DD-MM-YYYY for %s", (dateInput) => {
+    expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, dateInput }, now)).dateInput).toContain("DD-MM-YYYY");
   });
 
-  it.each(["2026-02-29", "2026-02-30", "2026-04-31", "2026-00-10", "2026-13-01", "2026-10-00"])("rejects nonexistent date %s", (dateInput) => {
+  it.each(["29-02-2026", "30-02-2026", "31-04-2026", "10-00-2026", "01-13-2026", "00-10-2026"])("rejects nonexistent date %s", (dateInput) => {
     expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, dateInput }, now)).dateInput).toContain("real calendar date");
   });
 
   it("accepts leap days and the current year but rejects future years and dates", () => {
-    expect(validateNewGlucoseForm({ ...draft, dateInput: "2024-02-29" }, now).success).toBe(true);
-    expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, dateInput: "2027-01-01" }, now)).dateInput).toContain("current year");
-    expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, dateInput: "2026-10-20" }, now)).dateInput).toContain("future");
+    expect(validateNewGlucoseForm({ ...draft, dateInput: "29-02-2024" }, now).success).toBe(true);
+    expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, dateInput: "01-01-2027" }, now)).dateInput).toContain("current year");
+    expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, dateInput: "20-10-2026" }, now)).dateInput).toContain("future");
   });
 
   it("reports value, date, time, and context errors together", () => {
     const errors = getGlucoseFormErrors(validateNewGlucoseForm({
-      ...draft, valueInput: "6.44", dateInput: "2026-02-30", timeInput: "25:00", context: null
+      ...draft, valueInput: "6.44", dateInput: "30-02-2026", timeInput: "25:00", context: null
     }, now));
     expect(Object.keys(errors).sort()).toEqual(["context", "dateInput", "timeInput", "valueInput"]);
   });

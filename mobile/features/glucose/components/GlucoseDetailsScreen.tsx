@@ -53,9 +53,11 @@ export function GlucoseDetailsScreen({ measurementId }: GlucoseDetailsScreenProp
             keyboardType="decimal-pad"
             inputMode="decimal"
             onChangeText={fields.changeValue}
+            onBlur={() => form.blurField("valueInput")}
             className="min-h-[112px] text-center text-[72px] font-extrabold text-text"
             value={fields.draft.valueInput}
           />
+          {fields.fieldErrors.valueInput ? <Text accessibilityLiveRegion="polite" className="mb-md text-center text-sm font-bold text-danger">{fields.fieldErrors.valueInput}</Text> : null}
           <View className="self-center rounded-pill bg-surface-muted px-lg py-sm">
             <Text className="text-[18px] font-bold text-primary">{fields.draft.unit}</Text>
           </View>
@@ -85,7 +87,7 @@ export function GlucoseDetailsScreen({ measurementId }: GlucoseDetailsScreenProp
           {form.showServerTrendAction ? <Pressable accessibilityRole="button" accessibilityLabel="Use server trend suggestion" onPress={form.useServerTrend} className="mt-sm min-h-[44px] items-center justify-center"><Text className="text-sm font-bold text-primary">Use server suggestion</Text></Pressable> : null}
         </View>
 
-        <GlucoseFormFields form={fields} />
+        <GlucoseFormFields form={fields} fieldErrors={fields.fieldErrors} onDateBlur={() => form.blurField("dateInput")} onTimeBlur={() => form.blurField("timeInput")} />
 
         <View className="mb-lg flex-row gap-md">
           <Pressable accessibilityRole="button" accessibilityLabel="Discard glucose changes" onPress={form.close} className="min-h-[52px] flex-row items-center justify-center gap-sm rounded-md bg-surface-muted px-lg">

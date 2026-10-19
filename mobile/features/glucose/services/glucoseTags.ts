@@ -1,4 +1,5 @@
 import type { GlucoseMeasurement, GlucoseTag, GlucoseTagOption } from "../types";
+import { glucoseTagNameSchema } from "../schema/glucoseTag";
 import { glucoseTagSuggestions, normalizeGlucoseTags } from "./glucose";
 
 export function getGlucoseTagCatalog(measurements: GlucoseMeasurement[], selectedTags: string[]): string[] {
@@ -24,8 +25,8 @@ export function cleanGlucoseTagName(name: string): string {
 
 export function validateGlucoseTagName(name: string, tags: GlucoseTag[], exceptId?: string): string {
   const cleaned = cleanGlucoseTagName(name);
-  if (!cleaned) throw new Error("Enter a tag name.");
-  if (cleaned.length > 40) throw new Error("Use 40 characters or fewer.");
+  const result = glucoseTagNameSchema.safeParse(cleaned);
+  if (!result.success) throw new Error(result.error.issues[0].message);
   if (tags.some((tag) => tag.id !== exceptId && glucoseTagKey(tag.name) === glucoseTagKey(cleaned))) {
     throw new Error("You already have a tag with that name.");
   }

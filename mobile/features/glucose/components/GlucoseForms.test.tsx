@@ -37,7 +37,7 @@ describe("glucose forms", () => {
     const message = (text: string) => renderer.root.findAllByType(Text).some((node) => node.props.children === text);
     act(() => {
       input("Blood glucose value").props.onChangeText("6.44");
-      input("Measurement date").props.onChangeText("2025-02-30");
+      input("Measurement date").props.onChangeText("30-02-2025");
       input("Measurement time").props.onChangeText("10:00");
     });
     act(() => button("Save glucose measurement").props.onPress());
@@ -56,7 +56,7 @@ describe("glucose forms", () => {
     expect(message("Enter a real calendar date with a valid month and day.")).toBe(true);
     expect(state.measurements).toHaveLength(count);
     expect(mockReplace).not.toHaveBeenCalled();
-    act(() => input("Measurement date").props.onChangeText("2025-02-28"));
+    act(() => input("Measurement date").props.onChangeText("28-02-2025"));
     act(() => button("Save glucose measurement").props.onPress());
     expect(state.measurements).toHaveLength(count + 1);
     expect(mockReplace).toHaveBeenCalledWith("/today");
@@ -68,9 +68,9 @@ describe("glucose forms", () => {
     act(() => button("Use mg/dL for glucose").props.onPress());
     act(() => input("Blood glucose value").props.onChangeText("115.5"));
     act(() => input("Blood glucose value").props.onBlur());
-    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Use a whole number for mg/dL, without a decimal point or comma.")).toBe(true);
+    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Use only number for mg/dL")).toBe(true);
     act(() => {
-      input("Measurement date").props.onChangeText("2025-01-01");
+      input("Measurement date").props.onChangeText("01-01-2025");
       button("Fasting").props.onPress();
     });
     act(() => button("Save glucose measurement").props.onPress());
@@ -116,6 +116,50 @@ describe("glucose forms", () => {
     expect(saved).toMatchObject({ value: 6.4, unit: "mmol/L", context: "after_meal", source: "manual", tags: ["Stressed"] });
     expect(saved.createdAt).toBe(saved.updatedAt);
     expect(mockReplace).toHaveBeenCalledWith("/today");
+  });
+
+  it.each(["mg/dL", "mmol/L"] as const)("validates Edit fields on blur and Save in %s", async (unit) => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    await act(async () => { state.setPreferredUnit(unit); });
+    let id = "";
+    act(() => {
+      id = state.addMeasurement({ value: 115, unit: "mg/dL", context: "fasting", measuredAt: new Date(2025, 0, 1, 10).toISOString(), source: "manual" }).id;
+    });
+    const original = state.measurements.find((record) => record.id === id);
+    await act(async () => { renderer.update(<GlucoseProvider><Probe /><GlucoseDetailsScreen measurementId={id} /></GlucoseProvider>); });
+    const message = (text: string) => renderer.root.findAllByType(Text).some((node) => node.props.children === text);
+    expect(message(`${unit} value needs to be greater than 0`)).toBe(false);
+    act(() => input("Blood glucose value").props.onChangeText("0"));
+    act(() => input("Blood glucose value").props.onBlur());
+    expect(message(`${unit} value needs to be greater than 0`)).toBe(true);
+    act(() => input("Blood glucose value").props.onChangeText("6@"));
+    expect(message(unit === "mg/dL" ? "Use only number for mg/dL" : "Use only number or . for mmol/L")).toBe(true);
+    act(() => input("Blood glucose value").props.onChangeText("6."));
+    expect(message(unit === "mg/dL" ? "Use only number for mg/dL" : "Not a valid format")).toBe(true);
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6.44");
+      input("Measurement date").props.onChangeText("2025-01-01");
+      input("Measurement time").props.onChangeText("25:00");
+    });
+    act(() => button("Save glucose changes").props.onPress());
+    expect(message(unit === "mg/dL" ? "Use only number for mg/dL" : "Use no more than one decimal place for mmol/L.")).toBe(true);
+    expect(message("Enter the date as DD-MM-YYYY (day-month-year).")).toBe(true);
+    expect(message("Enter the time as HH:MM using the 24-hour clock.")).toBe(true);
+    expect(input("Blood glucose value").props.value).toBe("6.44");
+    expect(state.measurements.find((record) => record.id === id)).toBe(original);
+    expect(mockBack).not.toHaveBeenCalled();
+    act(() => {
+      input("Blood glucose value").props.onChangeText(unit === "mg/dL" ? "120" : "6,4");
+      input("Measurement date").props.onChangeText("30-02-2025");
+      input("Measurement time").props.onChangeText("10:00");
+    });
+    expect(message("Enter a real calendar date with a valid month and day.")).toBe(true);
+    act(() => button("Save glucose changes").props.onPress());
+    expect(mockBack).not.toHaveBeenCalled();
+    act(() => input("Measurement date").props.onChangeText("02-01-2025"));
+    act(() => button("Save glucose changes").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)).toMatchObject({ value: unit === "mg/dL" ? 120 : 6.4, unit, measuredAt: new Date(2025, 0, 2, 10).toISOString() });
+    expect(mockBack).toHaveBeenCalled();
   });
 
   it("preserves precision and timestamps when editing notes, context, trend, and tags", async () => {
@@ -184,8 +228,8 @@ describe("glucose forms", () => {
     await act(async () => { renderer.update(<GlucoseProvider><Probe /><GlucoseDetailsScreen measurementId={id} /></GlucoseProvider>); });
     act(() => button("Open measurement calendar").props.onPress());
     act(() => button("Previous month").props.onPress());
-    act(() => button("Choose date 2025-05-14").props.onPress());
-    expect(input("Measurement date").props.value).toBe("2025-05-14");
+    act(() => button("Choose date 14-05-2025").props.onPress());
+    expect(input("Measurement date").props.value).toBe("14-05-2025");
     act(() => button("Open measurement clock").props.onPress());
     expect(renderer.root.findAll((node) => ["AM", "PM"].includes(node.props.accessibilityLabel))).toHaveLength(0);
     act(() => button("Hour 9").props.onPress());
@@ -238,13 +282,13 @@ describe("glucose forms", () => {
     expect(renderer.root.findAllByType(TextInput).some((node) => node.props.accessibilityLabel === "Glucose notes")).toBe(false);
     act(() => {
       input("Blood glucose value").props.onChangeText("6.5");
-      input("Measurement date").props.onChangeText("2025-06-12");
+      input("Measurement date").props.onChangeText("12-06-2025");
       input("Measurement time").props.onChangeText("12:30");
       button("Exercise").props.onPress();
     });
     act(() => button("Open measurement calendar").props.onPress());
-    act(() => button("Choose date 2025-06-10").props.onPress());
-    expect(input("Measurement date").props.value).toBe("2025-06-10");
+    act(() => button("Choose date 10-06-2025").props.onPress());
+    expect(input("Measurement date").props.value).toBe("10-06-2025");
     act(() => button("Open measurement clock").props.onPress());
     expect(renderer.root.findAll((node) => ["AM", "PM"].includes(node.props.accessibilityLabel))).toHaveLength(0);
     act(() => button("Hour 20").props.onPress());
@@ -323,6 +367,28 @@ describe("glucose forms", () => {
     expect(state.tags.some((tag) => tag.name === "Before walk")).toBe(false);
     act(() => button("Apply glucose tags").props.onPress());
     expect(state.measurements.some((record) => record.tags?.includes("Before walk"))).toBe(false);
+  });
+
+  it.each(["Add", "Edit"])("rejects special characters when creating a tag from %s", async (screen) => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    const id = state.measurements[0].id;
+    await act(async () => {
+      renderer.update(<GlucoseProvider><Probe />{screen === "Add" ? <AddGlucoseScreen /> : <GlucoseDetailsScreen measurementId={id} />}</GlucoseProvider>);
+    });
+    act(() => button("See more tags").props.onPress());
+    act(() => input("Search glucose tags").props.onChangeText("After walk!"));
+    const count = state.tags.length;
+    act(() => button("Create glucose tag").props.onPress());
+    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Special characters are not allowed")).toBe(true);
+    expect(renderer.root.findAll((node) => node.props.accessibilityLabel === "Save new tag")).toHaveLength(0);
+    expect(input("Search glucose tags").props.value).toBe("After walk!");
+    expect(state.tags).toHaveLength(count);
+    act(() => input("Search glucose tags").props.onChangeText("After walk 2"));
+    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Special characters are not allowed")).toBe(false);
+    act(() => button("Create glucose tag").props.onPress());
+    act(() => button("Save new tag").props.onPress());
+    expect(state.tags.some((tag) => tag.name === "After walk 2")).toBe(true);
+    expect(button("Select tag After walk 2").props.accessibilityState.checked).toBe(true);
   });
 
   it("warns after Save changes, renames only on Continue, and blocks deleting a used tag", async () => {

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Alert } from "react-native";
 
 import { useGlucose } from "./GlucoseProvider";
@@ -6,13 +7,21 @@ import { useGlucoseFormFields } from "./useGlucoseFormFields";
 import { useGlucoseTrendSuggestion } from "./useGlucoseTrendSuggestion";
 import { createGlucoseFormDraft, getGlucoseDraftEquivalent, getGlucoseDraftReading, prepareGlucoseMeasurementChanges } from "../services/glucoseForm";
 import { glucoseTrendLabels, glucoseTrendOptions } from "../services/glucose";
-import type { GlucoseUnit } from "../types";
+import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schema/glucoseForm";
+import type { GlucoseFormDraft, GlucoseFormErrors, GlucoseUnit } from "../types";
 
 export function useEditGlucoseForm(measurementId?: string) {
   const router = useGlucoseNavigation();
   const { measurements, preferredUnit, updateMeasurement, deleteMeasurement } = useGlucose();
   const measurement = measurements.find((item) => item.id === measurementId);
   const fields = useGlucoseFormFields(() => createGlucoseFormDraft(preferredUnit, measurement));
+  const [submitted, setSubmitted] = useState(false);
+  const [touched, setTouched] = useState<Partial<Record<keyof GlucoseFormDraft, boolean>>>({});
+  const errors = getGlucoseFormErrors(validateNewGlucoseForm(fields.draft));
+  const fieldErrors: GlucoseFormErrors = {};
+  for (const field of Object.keys(errors) as (keyof GlucoseFormDraft)[]) {
+    if (submitted || touched[field]) fieldErrors[field] = errors[field];
+  }
   const reading = getGlucoseDraftReading(fields.draft, fields.initial, measurement);
   const trendSuggestion = useGlucoseTrendSuggestion(measurement, reading.value, reading.unit, reading.measuredAt);
   const otherUnit: GlucoseUnit = fields.draft.unit === "mmol/L" ? "mg/dL" : "mmol/L";
@@ -27,7 +36,8 @@ export function useEditGlucoseForm(measurementId?: string) {
     : "Server suggestions are not connected yet. You can select a trend.";
   const close = () => router.back();
   return {
-    fields,
+    fields: { ...fields, fieldErrors },
+    blurField: (field: keyof GlucoseFormDraft) => setTouched((current) => ({ ...current, [field]: true })),
     available: Boolean(measurement),
     equivalentText: equivalent === null ? "Enter a value to see the conversion" : `≈ ${equivalent} ${otherUnit}`,
     trendOptions: glucoseTrendOptions.map((value) => ({ value, label: glucoseTrendLabels[value], selected: trendSuggestion.trend === value })),
@@ -42,6 +52,9 @@ export function useEditGlucoseForm(measurementId?: string) {
     close,
     save: () => {
       if (!measurement) return;
+      setSubmitted(true);
+      fields.setError(null);
+      if (!validateNewGlucoseForm(fields.draft).success) return;
       try {
         updateMeasurement(measurement.id, prepareGlucoseMeasurementChanges(measurement, fields.draft, fields.initial, fields.tagsForSave, trendSuggestion.trend, trendSuggestion.trendSource));
         close();

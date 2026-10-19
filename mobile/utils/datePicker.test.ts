@@ -18,7 +18,7 @@ describe("calendar and clock helpers", () => {
     const february = getCalendarMonth(2024, 1, new Date(2024, 1, 15));
     expect(february.days.filter(Boolean)).toHaveLength(29);
     expect(february.days[0]).toBeNull();
-    expect(february.days[3]).toMatchObject({ day: 1, date: "2024-02-01", future: false });
+    expect(february.days[3]).toMatchObject({ day: 1, date: "01-02-2024", future: false });
     expect(february.days.find((day) => day?.day === 16)?.future).toBe(true);
   });
   it("adjusts minutes across hour and midnight boundaries", () => {
@@ -26,10 +26,16 @@ describe("calendar and clock helpers", () => {
     expect(shiftClockMinute(0, 0, -1)).toEqual({ hour: 23, minute: 59 });
     expect(shiftClockMinute(23, 59, 1)).toEqual({ hour: 0, minute: 0 });
   });
+  it("compares calendar dates across month and year boundaries", () => {
+    const now = new Date(2025, 0, 15);
+    expect(getCalendarMonth(2024, 11, now).days.find((day) => day?.day === 31)?.future).toBe(false);
+    expect(getCalendarMonth(2025, 1, now).days.find((day) => day?.day === 1)?.future).toBe(true);
+    expect(getCalendarMonth(2025, 0, now).days.find((day) => day?.day === 15)?.future).toBe(false);
+  });
   it("formats clock selections as 24-hour text and seeds dates from manual input", () => {
     expect(formatClockInput(0, 5)).toBe("00:05");
     expect(formatClockInput(23, 59)).toBe("23:59");
-    const date = getPickerDate("2025-06-12");
+    const date = getPickerDate("12-06-2025");
     expect(date.getFullYear()).toBe(2025);
     expect(date.getMonth()).toBe(5);
     expect(date.getDate()).toBe(12);

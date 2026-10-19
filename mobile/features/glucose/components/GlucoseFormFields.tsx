@@ -59,10 +59,10 @@ export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = fa
             <View className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>
               <Text className="mb-sm text-base text-text-muted">Date</Text>
               <View className="min-h-[52px] flex-row items-center rounded-md border border-border bg-surface">
-                <TextInput accessibilityLabel="Measurement date" accessibilityHint="Date format: YYYY-MM-DD" placeholder="YYYY-MM-DD" onChangeText={form.changeDate} onBlur={onDateBlur} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.dateInput} />
+                <TextInput accessibilityLabel="Measurement date" accessibilityHint="Date format: DD-MM-YYYY" placeholder="DD-MM-YYYY" onChangeText={form.changeDate} onBlur={onDateBlur} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.dateInput} />
                 <Pressable accessibilityRole="button" accessibilityLabel="Open measurement calendar" onPress={form.openCalendar} className="h-[44px] w-[44px] items-center justify-center"><CalendarBlankIcon size={20} color={colors.primary} /></Pressable>
               </View>
-              <Text className="mt-xs pl-md text-xs text-text-muted">YYYY-MM-DD</Text>
+              <Text className="mt-xs pl-md text-xs text-text-muted">DD-MM-YYYY</Text>
               {fieldErrors.dateInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-sm font-bold text-danger">{fieldErrors.dateInput}</Text> : null}
             </View>
             <View className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>

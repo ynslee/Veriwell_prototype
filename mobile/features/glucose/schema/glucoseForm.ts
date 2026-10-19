@@ -19,10 +19,18 @@ export function createNewGlucoseFormSchema(now = new Date()) {
       ctx.addIssue({ code: "custom", path: [field], message });
     const value = parseGlucoseValue(data.valueInput);
     const input = data.valueInput.trim();
-    if (value === null || !Number.isFinite(convertGlucose(value, data.unit, data.unit === "mg/dL" ? "mmol/L" : "mg/dL"))) {
+    if (!input) {
       issue("valueInput", "Enter a finite glucose value greater than zero.");
     } else if (data.unit === "mg/dL" && !/^\d+$/.test(input)) {
-      issue("valueInput", "Use a whole number for mg/dL, without a decimal point or comma.");
+      issue("valueInput", "Use only number for mg/dL");
+    } else if (data.unit === "mmol/L" && /[^\d.,]/.test(input)) {
+      issue("valueInput", "Use only number or . for mmol/L");
+    } else if (data.unit === "mmol/L" && !/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(input)) {
+      issue("valueInput", "Not a valid format");
+    } else if (Number(input.replace(",", ".")) === 0) {
+      issue("valueInput", `${data.unit} value needs to be greater than 0`);
+    } else if (value === null || !Number.isFinite(convertGlucose(value, data.unit, data.unit === "mg/dL" ? "mmol/L" : "mg/dL"))) {
+      issue("valueInput", "Enter a finite glucose value greater than zero.");
     } else if (data.unit === "mmol/L" && !/^(?:\d+(?:[.,]\d)?|[.,]\d)$/.test(input)) {
       issue("valueInput", "Use no more than one decimal place for mmol/L.");
     }
@@ -30,9 +38,9 @@ export function createNewGlucoseFormSchema(now = new Date()) {
 
     const date = data.dateInput.trim();
     let validDate = false;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      issue("dateInput", "Enter the date as YYYY-MM-DD (year-month-day).");
-    } else if (Number(date.slice(0, 4)) > now.getFullYear()) {
+    if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) {
+      issue("dateInput", "Enter the date as DD-MM-YYYY (day-month-year).");
+    } else if (Number(date.slice(6)) > now.getFullYear()) {
       issue("dateInput", "The year cannot be later than the current year.");
     } else if (!buildMeasuredAt(date, "12:00")) {
       issue("dateInput", "Enter a real calendar date with a valid month and day.");

@@ -52,15 +52,17 @@ export function prepareNewGlucoseMeasurement(draft: GlucoseFormDraft, tags: stri
   if (value === null) throw new Error("Enter a positive glucose value using digits and a decimal separator.");
   if (!draft.context) throw new Error("Choose a glucose context.");
   const measuredAt = buildMeasuredAt(draft.dateInput, draft.timeInput);
-  if (!measuredAt) throw new Error("Use Today or YYYY-MM-DD for date, and HH:MM for time.");
+  if (!measuredAt) throw new Error("Use Today or DD-MM-YYYY for date, and HH:MM for time.");
   return { value, unit: draft.unit, context: draft.context, measuredAt, note: draft.noteInput, tags, source: "manual" };
 }
 
 export function prepareGlucoseMeasurementChanges(measurement: GlucoseMeasurement, draft: GlucoseFormDraft, initial: GlucoseFormDraft, tags: string[], trend?: GlucoseTrend, trendSource?: GlucoseMeasurement["trendSource"]): GlucoseMeasurementChanges {
+  const result = validateNewGlucoseForm(draft);
+  if (!result.success) throw new Error(result.error.issues[0].message);
   const value = parseGlucoseValue(draft.valueInput);
   if (value === null) throw new Error("Enter a glucose value greater than zero.");
   const reading = getGlucoseDraftReading(draft, initial, measurement);
-  if (!reading.measuredAt) throw new Error("Use YYYY-MM-DD for date and HH:MM for time.");
+  if (!reading.measuredAt) throw new Error("Use DD-MM-YYYY for date and HH:MM for time.");
   if (!draft.context) throw new Error("Choose a glucose context.");
   return {
     value: reading.value ?? value, unit: reading.unit, measuredAt: reading.measuredAt,

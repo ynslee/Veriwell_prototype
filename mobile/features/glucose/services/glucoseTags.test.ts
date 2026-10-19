@@ -38,6 +38,14 @@ describe("local tag management rules", () => {
     expect(getGlucoseTagOptions(renamed.tags, renamed.measurements)[0].usageCount).toBe(1);
   });
 
+  it.each(["After-walk", "After_walk", "Walk!", "#tag", "Walk/run", "Walk🙂", "Walk."])("rejects special characters in %s", (name) => {
+    expect(() => validateGlucoseTagName(name, tags)).toThrow("Special characters are not allowed");
+  });
+
+  it.each(["After walk 2", "Kävely", "운동 후", "Cafe\u0301"])("allows letters, numbers, and spaces in %s", (name) => {
+    expect(validateGlucoseTagName(name, tags)).toBe(name.normalize("NFKC"));
+  });
+
   it("rechecks actual usage at deletion and permits only unused tags", () => {
     expect(() => deleteLocalGlucoseTag(tags, [record], "walk")).toThrow("used in 1 saved reading");
     expect(deleteLocalGlucoseTag(tags, [record], "sick")).toEqual([tags[0]]);

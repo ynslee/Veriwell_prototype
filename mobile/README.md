@@ -5,7 +5,7 @@ Phase 1 mobile prototype for VeriWell. This app is frontend-only and uses in-mem
 ## Commands
 
 ```bash
-cd mobile-2
+cd mobile
 npm install
 npx expo start
 ```
@@ -90,8 +90,10 @@ their owning feature.
 
 These boundaries are enforced by ESLint in `eslint.config.cjs`. The lint rules
 reject imports from forbidden layers, cross-feature imports, and React or
-navigation imports from services and APIs. Run `npm run lint` when adding or
-moving code; do not bypass the rule by reaching through another layer.
+navigation imports from services and APIs. Currently, `npm run lint` checks only
+`app/` and shared `components/`. Also run `npx eslint features utils constants`
+to check feature and shared utility code when adding or moving code; do not
+bypass the rule by reaching through another layer.
 
 ### Styling
 
@@ -166,7 +168,7 @@ Not included yet:
 
 ## Glucose targets and settings
 
-`npm test` uses the built-in Node test runner and TypeScript stripping. Use the
+`npm test` runs Jest through `npm run test:jest`. Use the
 Node version pinned in `.node-version` (`26.11.1`).
 
 - The app opens directly to Home. There is no registration or first-use setup flow.
@@ -259,10 +261,15 @@ native development build, rebuild after adding the AsyncStorage dependency.
   record when the app created/changed the record. These are UTC ISO timestamps;
   forms and details display local time. Editing other fields preserves the exact
   measurement timestamp. Demo timestamps are fixture data.
-- Add/edit accept finite positive decimal values with a dot or comma separator.
+- Add and Edit require whole numbers for mg/dL and accept at most one decimal
+  place for mmol/L, with a dot or comma separator. Saving an unchanged value in
+  Edit preserves the original stored precision and unit.
   Blank, zero, negative, exponent, hexadecimal, malformed, and overflowing values
-  are rejected. Dates must be real local calendar dates and valid times, no later
-  than now. The same validation runs in the shared service at the state boundary.
+  are rejected. Dates use DD-MM-YYYY and must be real local calendar dates with
+  valid times, no later than now. Shared service validation at the state boundary
+  uses `schema/glucoseMeasurement.ts` to check prepared values, metadata, and
+  timestamps; Add and Edit share form schema
+  validation and show field errors on blur or Save.
 - Target-range status is informational and never prevents saving. The PDF's
   example 1–35 mmol/L range is not an approved hard limit; no clinical upper/lower
   bounds beyond positive finite values are enforced. Clinical limits and any
@@ -321,7 +328,8 @@ Backend calculation, thresholds, authentication and transport still need connect
 Date and time remain manually editable. Phosphor icons inside each input open
 local popup controls, without adding a package. The calendar supports month
 navigation, leap years and disables future dates. The clock supports hour/minute
-selection, AM/PM, and exact one-minute adjustments; the stored time is 24-hour.
+selection in 24-hour format and exact one-minute adjustments; there are no AM/PM
+controls. The stored time is 24-hour.
 Clock changes apply only after “Use time”; closing the popup discards its draft.
 Normal validation still rejects future measurement times on save.
 
@@ -335,7 +343,7 @@ pickers inside the When card, searchable multi-select tags, and initially folded
 notes match the detail editor. Context selection is required and is not
 preselected. Notes and tags are optional and are saved with the new reading.
 
-Date fields on Add and the detail editor show a persistent `YYYY-MM-DD` hint below
+Date fields on Add and the detail editor show a persistent `DD-MM-YYYY` hint below
 the input, so the format remains visible when a date is already filled in.
 
 ### Glucose form architecture
@@ -355,8 +363,10 @@ the input, so the format remains visible when a date is already filled in.
 - `services/glucoseForm.ts` owns draft initialization, unit conversion, payload
   preparation, tag toggling, and preservation of original measurement precision,
   timestamps, and legacy context values. Final record validation stays in the
-  existing glucose service; data-source contracts stay in `api/`.
-- `schema/glucoseForm.ts` owns the Add Glucose Zod schema, draft validation,
+  existing glucose service, which calls `schema/glucoseMeasurement.ts`;
+  data-source contracts stay in `api/`. `services/glucoseConversion.ts` contains
+  the shared conversion helper used by services and schemas.
+- `schema/glucoseForm.ts` owns the shared Add/Edit Glucose Zod schema, draft validation,
   and field error mapping. Its validation tests live beside it. Form draft and
   error types live in `features/glucose/types.ts`.
 - `GlucoseForms.test.tsx` clears mocked AsyncStorage before each test so unit
@@ -373,8 +383,10 @@ See more opens `components/GlucoseTagPicker.tsx` on both Add and Edit. All tags
 appear initially; typing filters names without clearing selections. Icons use
 Phosphor. `components/GlucoseTagDialog.tsx` renders the management steps inside
 the popup. `hooks/useGlucoseTagPicker.ts` owns search, pending selections, dialogs,
-and confirmation handlers. `services/glucoseTags.ts` owns normalization, unique
-name validation, filtering, usage counting, rename, and guarded deletion rules.
+and confirmation handlers. `schema/glucoseTag.ts` owns Zod validation for required
+tag names, allowed characters, and the 40-character limit. `services/glucoseTags.ts`
+normalizes names before calling the schema and owns duplicate-name checks,
+filtering, usage counting, rename, and guarded deletion rules.
 The provider keeps tag identities and reading associations consistent in memory.
 
 - Create opens a name-check confirmation with Save and Cancel. Save creates the
