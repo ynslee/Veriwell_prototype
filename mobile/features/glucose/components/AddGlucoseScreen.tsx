@@ -59,8 +59,9 @@ export function AddGlucoseScreen() {
 
         <PrimaryButton
           accessibilityLabel="Save glucose measurement"
-          label="Save measurement"
+          label={form.isSaving ? "Saving…" : "Save measurement"}
           onPress={form.save}
+          disabled={form.isSaving}
           className="mt-sm"
         />
       </ScreenContainer>

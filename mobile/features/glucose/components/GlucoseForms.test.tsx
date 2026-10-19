@@ -22,7 +22,7 @@ describe("glucose forms", () => {
     state = useGlucose();
     return null;
   }
-  beforeEach(async () => { await AsyncStorage.clear(); });
+  beforeEach(async () => { await AsyncStorage.clear(); mockReplace.mockClear(); mockBack.mockClear(); });
   afterEach(() => { act(() => renderer?.unmount()); });
 
   const input = (label: string) => renderer.root.findAllByType(TextInput)
@@ -40,7 +40,7 @@ describe("glucose forms", () => {
       input("Measurement date").props.onChangeText("30-02-2025");
       input("Measurement time").props.onChangeText("10:00");
     });
-    act(() => button("Save glucose measurement").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
     expect(message("Use no more than one decimal place for mmol/L.")).toBe(true);
     expect(message("Enter a real calendar date with a valid month and day.")).toBe(true);
     expect(message("Choose a glucose context.")).toBe(true);
@@ -51,15 +51,56 @@ describe("glucose forms", () => {
       input("Blood glucose value").props.onChangeText("6,4");
       button("Fasting").props.onPress();
     });
-    act(() => button("Save glucose measurement").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
     expect(message("Use no more than one decimal place for mmol/L.")).toBe(false);
     expect(message("Enter a real calendar date with a valid month and day.")).toBe(true);
     expect(state.measurements).toHaveLength(count);
     expect(mockReplace).not.toHaveBeenCalled();
-    act(() => input("Measurement date").props.onChangeText("28-02-2025"));
-    act(() => button("Save glucose measurement").props.onPress());
+    act(() => input("Measurement date").props.onChangeText("2025-02-28"));
+    await act(async () => button("Save glucose measurement").props.onPress());
     expect(state.measurements).toHaveLength(count + 1);
     expect(mockReplace).toHaveBeenCalledWith("/today");
+  });
+
+  it("submits through the configured service and stores the server identity", async () => {
+    const submitGlucoseEntry = jest.fn(async (entry) => ({
+      ...entry,
+      id: "c124bca0-59fd-4685-8a78-99fd8dd3f100",
+      createdAt: "2026-10-16T05:35:00Z",
+      updatedAt: "2026-10-16T05:35:00Z"
+    }));
+    await act(async () => {
+      renderer = create(<GlucoseProvider submitGlucoseEntry={submitGlucoseEntry}><Probe /><AddGlucoseScreen /></GlucoseProvider>);
+    });
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6.4");
+      button("Fasting").props.onPress();
+    });
+
+    await act(async () => button("Save glucose measurement").props.onPress());
+
+    expect(submitGlucoseEntry).toHaveBeenCalledTimes(1);
+    expect(submitGlucoseEntry.mock.calls[0]?.[0]).toMatchObject({ value: 6.4, unit: "mmol/L", context: "fasting", source: "manual" });
+    expect(state.measurements[0]).toMatchObject({ id: "c124bca0-59fd-4685-8a78-99fd8dd3f100", createdAt: "2026-10-16T05:35:00Z" });
+    expect(mockReplace).toHaveBeenCalledWith("/today");
+  });
+
+  it("keeps the form open and does not add a local record when the API fails", async () => {
+    const submitGlucoseEntry = jest.fn().mockRejectedValue(new Error("Could not reach the VeriWell API."));
+    await act(async () => {
+      renderer = create(<GlucoseProvider submitGlucoseEntry={submitGlucoseEntry}><Probe /><AddGlucoseScreen /></GlucoseProvider>);
+    });
+    const initialCount = state.measurements.length;
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6.4");
+      button("Fasting").props.onPress();
+    });
+
+    await act(async () => button("Save glucose measurement").props.onPress());
+
+    expect(state.measurements).toHaveLength(initialCount);
+    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Could not reach the VeriWell API.")).toBe(true);
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it("shows errors on blur and blocks decimal mg/dL until corrected", async () => {
@@ -73,10 +114,10 @@ describe("glucose forms", () => {
       input("Measurement date").props.onChangeText("01-01-2025");
       button("Fasting").props.onPress();
     });
-    act(() => button("Save glucose measurement").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
     expect(mockReplace).not.toHaveBeenCalled();
     act(() => input("Blood glucose value").props.onChangeText("115"));
-    act(() => button("Save glucose measurement").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
     expect(mockReplace).toHaveBeenCalledWith("/today");
     expect(state.measurements.some((record) => record.value === 115 && record.unit === "mg/dL" && record.context === "fasting")).toBe(true);
   });
@@ -97,7 +138,7 @@ describe("glucose forms", () => {
       renderer = create(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>);
     });
     act(() => input("Blood glucose value").props.onChangeText("6,4"));
-    act(() => button("Save glucose measurement").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
     expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Choose a glucose context.")).toBe(true);
     expect(mockReplace).not.toHaveBeenCalled();
     const tag = renderer.root.find((node) => typeof node.props.onPress === "function" &&
@@ -111,7 +152,7 @@ describe("glucose forms", () => {
       input("Glucose notes").props.onChangeText("  Walked after lunch  ");
       button("Tag Stressed").props.onPress();
     });
-    act(() => button("Save glucose measurement").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
     const saved = state.measurements.find((record) => record.note === "Walked after lunch")!;
     expect(saved).toMatchObject({ value: 6.4, unit: "mmol/L", context: "after_meal", source: "manual", tags: ["Stressed"] });
     expect(saved.createdAt).toBe(saved.updatedAt);
@@ -270,7 +311,7 @@ describe("glucose forms", () => {
     expect(button("Glucose unit").props.accessibilityState.expanded).toBe(false);
     expect(state.preferredUnit).toBe("mg/dL");
     act(() => button("Before meal").props.onPress());
-    act(() => button("Save glucose measurement").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
     expect(state.measurements.some((record) => record.value === 7 && record.unit === "mmol/L" && record.context === "before_meal")).toBe(true);
     expect(state.preferredUnit).toBe("mg/dL");
   });
@@ -311,7 +352,7 @@ describe("glucose forms", () => {
     act(() => button("Toggle glucose notes").props.onPress());
     act(() => input("Glucose notes").props.onChangeText("  After running  "));
     act(() => button("Toggle glucose notes").props.onPress());
-    act(() => button("Save glucose measurement").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
     const saved = state.measurements.find((record) => record.note === "After running");
     expect(saved).toMatchObject({ value: 6.5, context: "exercise", tags: ["Morning run"], source: "manual", measuredAt: new Date(2025, 5, 10, 8, 15).toISOString() });
   });
@@ -339,7 +380,7 @@ describe("glucose forms", () => {
       input("Blood glucose value").props.onChangeText("6.7");
       button("Other").props.onPress();
     });
-    act(() => button("Save glucose measurement").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
     expect(state.measurements.find((record) => record.value === 6.7)).toMatchObject({ tags: ["Medication"], context: "other" });
   });
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useGlucose } from "./GlucoseProvider";
 import { useGlucoseNavigation } from "./useGlucoseView";
@@ -9,10 +9,12 @@ import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schema/glucoseF
 import type { GlucoseFormDraft, GlucoseFormErrors, GlucoseUnit } from "../types";
 
 export function useAddGlucoseForm() {
-  const { addMeasurement, preferredUnit, target } = useGlucose();
+  const { submitMeasurement, preferredUnit, target } = useGlucose();
   const router = useGlucoseNavigation();
   const fields = useGlucoseFormFields(() => createGlucoseFormDraft(preferredUnit));
   const [submitted, setSubmitted] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
   const [touched, setTouched] = useState<Partial<Record<keyof GlucoseFormDraft, boolean>>>({});
   const errors = getGlucoseFormErrors(validateNewGlucoseForm(fields.draft));
   const fieldErrors: GlucoseFormErrors = {};
@@ -23,6 +25,7 @@ export function useAddGlucoseForm() {
   const status = value === null ? null : getGlucoseStatus({ value, unit: fields.draft.unit }, target);
   return {
     fields: { ...fields, fieldErrors },
+    isSaving,
     blurField: (field: keyof GlucoseFormDraft) => setTouched((current) => ({ ...current, [field]: true })),
     statusText: errors.valueInput || !status ? null : status === "In range" ? "Within your target range." : `${status} for your target. You can still save this reading.`,
     changeUnit: (unit: GlucoseUnit) => {
@@ -35,16 +38,22 @@ export function useAddGlucoseForm() {
       });
       fields.setError(null);
     },
-    save: () => {
+    save: async () => {
+      if (savingRef.current) return;
       setSubmitted(true);
       fields.setError(null);
       // Recheck the current draft on every press; never navigate with errors.
       if (!validateNewGlucoseForm(fields.draft).success) return;
+      savingRef.current = true;
+      setIsSaving(true);
       try {
-        addMeasurement(prepareNewGlucoseMeasurement(fields.draft, fields.tagsForSave));
+        await submitMeasurement(prepareNewGlucoseMeasurement(fields.draft, fields.tagsForSave));
         router.replace("/today");
       } catch (error) {
         fields.setError(error instanceof Error ? error.message : "Could not save this reading.");
+      } finally {
+        savingRef.current = false;
+        setIsSaving(false);
       }
     }
   };

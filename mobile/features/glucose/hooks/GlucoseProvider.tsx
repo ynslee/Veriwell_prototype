@@ -34,6 +34,7 @@ interface GlucoseState {
   suggestTrend: (request: GlucoseTrendRequest) => Promise<GlucoseTrendSuggestion | null>;
   latestMeasurement: GlucoseMeasurement | null;
   addMeasurement: (measurement: NewGlucoseMeasurement) => GlucoseMeasurement;
+  submitMeasurement: (measurement: NewGlucoseMeasurement) => Promise<GlucoseMeasurement>;
   updateMeasurement: (id: string, changes: GlucoseMeasurementChanges) => void;
   deleteMeasurement: (id: string) => void;
   preferredUnit: GlucoseUnit;
@@ -51,6 +52,7 @@ interface GlucoseProviderProps extends PropsWithChildren {
   recommendation?: GlucoseRecommendation;
   saveSettingsToBackend?: GlucoseSettingsBackend;
   suggestTrendFromBackend?: GlucoseTrendBackend;
+  submitGlucoseEntry?: (measurement: NewGlucoseMeasurement) => Promise<GlucoseMeasurement>;
 }
 
 const GlucoseContext = createContext<GlucoseState | null>(null);
@@ -59,7 +61,8 @@ export function GlucoseProvider({
   children,
   recommendation = demoGlucoseRecommendation,
   saveSettingsToBackend,
-  suggestTrendFromBackend
+  suggestTrendFromBackend,
+  submitGlucoseEntry
 }: GlucoseProviderProps) {
   const repository = useMemo(
     () => createGlucoseSettingsRepository(saveSettingsToBackend),
@@ -172,6 +175,15 @@ export function GlucoseProvider({
     commitRecords({ tags: nextTags, measurements: sortMeasurements([nextMeasurement, ...current.measurements]) });
     return nextMeasurement;
   }, [commitRecords]);
+  const submitMeasurement = useCallback(async (measurement: NewGlucoseMeasurement) => {
+    if (!submitGlucoseEntry) return addMeasurement(measurement);
+    const created = await submitGlucoseEntry(measurement);
+    const current = currentRecords.current;
+    const nextTags = mergeLocalGlucoseTags(current.tags, created.tags ?? [], createLocalTagId);
+    const nextMeasurement = { ...created, tags: created.tags ? resolveGlucoseTagNames(nextTags, created.tags) : undefined };
+    commitRecords({ tags: nextTags, measurements: sortMeasurements([nextMeasurement, ...current.measurements]) });
+    return nextMeasurement;
+  }, [addMeasurement, commitRecords, submitGlucoseEntry]);
   const updateMeasurement = useCallback((id: string, changes: GlucoseMeasurementChanges) => {
     const current = currentRecords.current;
     const original = current.measurements.find((measurement) => measurement.id === id);
@@ -211,6 +223,7 @@ export function GlucoseProvider({
     suggestTrend,
     latestMeasurement: measurements[0] ?? null,
     addMeasurement,
+    submitMeasurement,
     updateMeasurement,
     deleteMeasurement,
     preferredUnit: settings.preferredUnit,
@@ -223,6 +236,7 @@ export function GlucoseProvider({
     suggestTrendFromBackend,
     suggestTrend,
     addMeasurement,
+    submitMeasurement,
     updateMeasurement,
     deleteMeasurement,
     settings,
