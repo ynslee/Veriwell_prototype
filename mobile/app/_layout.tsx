@@ -8,6 +8,8 @@ import { ArrowLeftIcon } from "phosphor-react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { AppQueryProvider } from "../providers/AppQueryProvider";
+
 import { colors } from "../constants/theme";
 import { useGlucoseSubmission, GlucoseProvider } from "../features/glucose";
 import { AuthProvider, useAuth } from "../features/auth";
@@ -25,7 +27,8 @@ function ApplicationProviders() {
   const { status, profile, getAccessToken, refreshAccessToken } = useAuth();
   const submitGlucoseEntry = useGlucoseSubmission(getAccessToken, refreshAccessToken);
   return (
-    <GlucoseProvider key={profile?.id ?? "guest"} submitGlucoseEntry={submitGlucoseEntry}>
+    <AppQueryProvider key={profile?.id ?? "guest"}>
+    <GlucoseProvider submitGlucoseEntry={submitGlucoseEntry}>
       <MedicationProvider>
         <StatusBar style="dark" />
         <Stack
@@ -65,5 +68,6 @@ function ApplicationProviders() {
         </Stack>
       </MedicationProvider>
     </GlucoseProvider>
+    </AppQueryProvider>
   );
 }
