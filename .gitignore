@@ -1,12 +1,14 @@
 tempdocs
 .agents
 .codex
+.expo
 
 # Local environment configuration
 .env
 .env.*
 !.env.example
 !.env.api-test.example
+*.png
 
 # Python backend
 __pycache__/
