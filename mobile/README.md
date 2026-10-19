@@ -226,7 +226,9 @@ Node version pinned in `.node-version` (`26.11.1`).
   rounded display fields are saved.
 - `GlucoseProvider` saves unit, target, recommendation ID, target source,
   and update timestamp in AsyncStorage. Previous unit-only
-  preferences migrate automatically. Measurements still reset to demo data.
+  preferences migrate automatically. Local mode starts with no measurements;
+  API mode loads the signed-in user's saved records. Synthetic readings live only
+  in `test-utils/glucoseFixtures.ts` for tests.
 - The saved target controls Home's status, chart guides, and today's percentage
   of manual readings in range. Targets are stored in mg/dL and converted to the
   preferred unit for display. The chart shows the latest six readings.
@@ -296,7 +298,7 @@ native development build, rebuild after adding the AsyncStorage dependency.
 - `context` is required. Current choices are `fasting`, `before_meal`,
   `after_meal`, `bedtime`, `exercise`, and `other`; these supersede the PDF
   choices following the updated screen request. Meal-specific contexts have been
-  removed; demo readings use the general before/after meal values. Only the legacy
+  removed; readings use the general before/after meal values. Only the legacy
   aliases `random` and `before_sleep` remain readable and map to Other and Bedtime
   when editing. Add requires an explicit selection.
 - Notes are optional, trimmed, and cleared when saved blank. Manual entry sets
@@ -305,7 +307,7 @@ native development build, rebuild after adding the AsyncStorage dependency.
 - `measuredAt` is the time the reading was taken. `createdAt` and `updatedAt`
   record when the app created/changed the record. These are UTC ISO timestamps;
   forms and details display local time. Editing other fields preserves the exact
-  measurement timestamp. Demo timestamps are fixture data.
+  measurement timestamp. Synthetic timestamps are limited to test fixtures.
 - Add and Edit require whole numbers for mg/dL and accept at most one decimal
   place for mmol/L, with a dot or comma separator. Saving an unchanged value in
   Edit preserves the original stored precision and unit.
