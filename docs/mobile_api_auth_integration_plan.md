@@ -177,7 +177,10 @@ submission.
 
 ## Follow-ups before completing the mobile flow
 
-- [ ] Keep the root navigator mounted while authentication redirects occur.
+- [x] Keep the root navigator mounted while authentication redirects occur.
+  Root `Stack.Protected` groups expose routes based on session status; the index
+  route selects login or Today after restoration. Form and logout actions do not
+  issue competing redirects.
 - [ ] Propagate expired refresh credentials to the provider and login screen.
 - [ ] Prevent an in-flight refresh from restoring credentials after logout.
 - [ ] Add focused provider/navigation and session lifecycle tests.

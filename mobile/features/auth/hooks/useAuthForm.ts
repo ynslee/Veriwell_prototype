@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { router } from "expo-router";
 import { useAuth } from "./AuthProvider";
 import { AuthApiError } from "../types";
 
@@ -20,7 +19,6 @@ export function useAuthForm(mode: "login" | "register") {
     try {
       if (isRegister) await registerAndSignIn({ email: email.trim(), password, displayName });
       else await signIn({ email: email.trim(), password });
-      router.replace("/today");
     } catch (cause) {
       if (cause instanceof AuthApiError) {
         setFieldErrors(cause.fieldErrors);

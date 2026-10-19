@@ -304,8 +304,9 @@ Auth follows the same feature layers as glucose:
 - `api/refreshTokenStore.ts` accesses native secure storage; Expo selects
   `refreshTokenStore.web.ts` for the browser's memory-only adapter.
 
-Navigation during startup, expired-session propagation, and logout/refresh
-concurrency still need the follow-up work listed in the integration plan.
+The root stack uses protected routes to select login or Today from session state.
+Form and logout actions do not issue competing redirects. Expired-session
+propagation and logout/refresh concurrency remain follow-ups in the integration plan.
 
 The app keeps access tokens in memory and stores the rotating refresh token in
 iOS Keychain or Android Keystore through Expo SecureStore. Expo web uses memory

@@ -10,6 +10,19 @@ function response(payload: unknown, status = 200): Response {
 }
 
 describe("auth session", () => {
+  it("does not treat token HTTP 200 as a completed login if profile loading fails", async () => {
+    const store = { get: jest.fn(async () => null), set: jest.fn(async () => undefined), clear: jest.fn(async () => undefined) };
+    const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
+      .mockResolvedValueOnce(response({ access: "access-1", refresh: "refresh-1" }))
+      .mockResolvedValueOnce(response({ detail: "Profile unavailable" }, 503));
+    const session = createAuthSession({ baseUrl: "https://api.test", fetchImpl, tokenStore: store });
+
+    await expect(session.signIn({ email: "person@example.test", password: "Synthetic-passphrase-42!" }))
+      .rejects.toMatchObject({ name: "AuthApiError", status: 503 });
+    expect(fetchImpl.mock.calls[1]?.[0]).toBe("https://api.test/api/v1/me/");
+    expect(fetchImpl.mock.calls[1]?.[1]?.method).toBe("GET");
+  });
+
   it("registers and signs in with the same credentials without retaining the password", async () => {
     const store = { get: jest.fn(async () => null), set: jest.fn(async () => undefined), clear: jest.fn(async () => undefined) };
     const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()

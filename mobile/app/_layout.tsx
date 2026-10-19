@@ -10,7 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "../constants/theme";
 import { useGlucoseSubmission, GlucoseProvider } from "../features/glucose";
-import { AuthProvider, AuthRouteGuard, useAuth } from "../features/auth";
+import { AuthProvider, useAuth } from "../features/auth";
 import { MedicationProvider } from "../features/medications/hooks/MedicationProvider";
 
 export default function RootLayout() {
@@ -22,10 +22,10 @@ export default function RootLayout() {
 }
 
 function ApplicationProviders() {
-  const { getAccessToken, refreshAccessToken } = useAuth();
+  const { status, profile, getAccessToken, refreshAccessToken } = useAuth();
   const submitGlucoseEntry = useGlucoseSubmission(getAccessToken, refreshAccessToken);
-  return <AuthRouteGuard>
-    <GlucoseProvider submitGlucoseEntry={submitGlucoseEntry}>
+  return (
+    <GlucoseProvider key={profile?.id ?? "guest"} submitGlucoseEntry={submitGlucoseEntry}>
       <MedicationProvider>
         <StatusBar style="dark" />
         <Stack
@@ -44,22 +44,26 @@ function ApplicationProviders() {
           }}
         >
           <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="auth/login" options={{ title: "Sign in", headerShown: false }} />
-          <Stack.Screen name="auth/register" options={{ title: "Create account", headerShown: false }} />
-          <Stack.Screen name="glucose/add" options={{ title: "Add glucose", presentation: "card" }} />
-          <Stack.Screen name="glucose/[id]" options={{ title: "Glucose reading" }} />
-          <Stack.Screen name="glucose/target" options={{ title: "Glucose target" }} />
-          <Stack.Screen name="medications/add" options={{ headerShown: false }} />
-          <Stack.Screen name="medications/search" options={{ headerShown: false, presentation: "modal" }} />
-          <Stack.Screen name="medications/schedule" options={{ headerShown: false }} />
-          <Stack.Screen name="medications/summary" options={{ headerShown: false }} />
-          <Stack.Screen name="medications/reminders" options={{ headerShown: false }} />
-          <Stack.Screen name="medications/[id]" options={{ headerShown: false }} />
-          <Stack.Screen name="medications/[id]/edit" options={{ headerShown: false }} />
-          <Stack.Screen name="medications/log/[id]" options={{ headerShown: false }} />
+          <Stack.Protected guard={status === "unauthenticated"}>
+            <Stack.Screen name="auth/login" options={{ title: "Sign in", headerShown: false }} />
+            <Stack.Screen name="auth/register" options={{ title: "Create account", headerShown: false }} />
+          </Stack.Protected>
+          <Stack.Protected guard={status === "authenticated" || status === "demo"}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="glucose/add" options={{ title: "Add glucose", presentation: "card" }} />
+            <Stack.Screen name="glucose/[id]" options={{ title: "Glucose reading" }} />
+            <Stack.Screen name="glucose/target" options={{ title: "Glucose target" }} />
+            <Stack.Screen name="medications/add" options={{ headerShown: false }} />
+            <Stack.Screen name="medications/search" options={{ headerShown: false, presentation: "modal" }} />
+            <Stack.Screen name="medications/schedule" options={{ headerShown: false }} />
+            <Stack.Screen name="medications/summary" options={{ headerShown: false }} />
+            <Stack.Screen name="medications/reminders" options={{ headerShown: false }} />
+            <Stack.Screen name="medications/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="medications/[id]/edit" options={{ headerShown: false }} />
+            <Stack.Screen name="medications/log/[id]" options={{ headerShown: false }} />
+          </Stack.Protected>
         </Stack>
       </MedicationProvider>
     </GlucoseProvider>
-  </AuthRouteGuard>;
+  );
 }

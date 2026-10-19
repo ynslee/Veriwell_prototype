@@ -1,13 +1,11 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { useEffect } from "react";
-import { router } from "expo-router";
 import { AuthApiError } from "../types";
 import { useAuthForm } from "./useAuthForm";
 
 const mockSignIn = jest.fn();
 const mockRegister = jest.fn();
 jest.mock("./AuthProvider", () => ({ useAuth: () => ({ signIn: mockSignIn, registerAndSignIn: mockRegister }) }));
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 
 let form: ReturnType<typeof useAuthForm>;
 let renderer: ReactTestRenderer;
@@ -32,7 +30,6 @@ it("submits registration through the provider and clears the password", async ()
   });
   await act(async () => { await form.submit(); });
   expect(mockRegister).toHaveBeenCalledWith({ email: "person@example.test", displayName: "Person", password: "Synthetic-passphrase-42!" });
-  expect(router.replace).toHaveBeenCalledWith("/today");
   expect(form.password).toBe("");
 });
 
@@ -42,7 +39,6 @@ it("exposes server validation errors and keeps the user on the form", async () =
   await act(async () => { await form.submit(); });
   expect(form.fieldErrors.email).toEqual(["Enter a valid email."]);
   expect(form.submitting).toBe(false);
-  expect(router.replace).not.toHaveBeenCalled();
 });
 
 it("exposes pending state until sign-in completes", async () => {
