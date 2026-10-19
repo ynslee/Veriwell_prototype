@@ -141,6 +141,7 @@ export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
         />
       </CareSettingsSection>
 
+      {/* TODO: make sure there is no weird race-condition with the sign out button display */}
       {onSignOut ? <Pressable accessibilityRole="button" onPress={onSignOut} className="mb-xl min-h-[48px] items-center justify-center rounded-md border border-border bg-surface">
         <Text className="text-base font-bold text-text">Sign out</Text>
       </Pressable> : null}
