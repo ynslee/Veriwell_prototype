@@ -19,6 +19,10 @@ docker compose --env-file .env.example up --build
 Compose starts PostgreSQL and waits for its `pg_isready` health check before it
 starts Django. The application is available at `http://127.0.0.1:8000` (or the
 configured `API_HOST_PORT`).
+For Expo web, `CORS_ALLOWED_ORIGINS` in the root `.env.example` permits the two
+default local origins on port 8081. Add the exact origin if Expo chooses another
+port; credentials and wildcard origins are disabled. Native iOS/Android requests
+do not use browser CORS.
 PostgreSQL stays on the private Compose network; use
 `docker compose exec db psql -U veriwell -d veriwell` when direct database
 inspection is needed.

@@ -5,6 +5,7 @@ ast_serialize==0.13.0
 attrs==26.1.0
 click==8.5.0
 Django==5.2.18
+django-cors-headers==4.9.0
 django-stubs==5.2.9
 django-stubs-ext==5.2.9
 djangorestframework==3.18.0
