@@ -1,6 +1,7 @@
 import { act, create } from "react-test-renderer";
 
-import { GlucoseProvider, useGlucose } from "./GlucoseProvider";
+import { useGlucose } from "./GlucoseProvider";
+import { GlucoseTestProvider as GlucoseProvider } from "../../../test-utils/GlucoseTestProvider";
 
 describe("GlucoseProvider", () => {
   async function renderProvider() {

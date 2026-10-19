@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
-import { GlucoseProvider } from "./GlucoseProvider";
+import { GlucoseTestProvider as GlucoseProvider } from "../../../test-utils/GlucoseTestProvider";
 import { useGlucoseTrendSuggestion } from "./useGlucoseTrendSuggestion";
 import type { GlucoseMeasurement, GlucoseTrendSuggestion } from "../types";
 import type { GlucoseTrendBackend } from "../services/glucoseTrend";

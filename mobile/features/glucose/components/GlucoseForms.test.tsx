@@ -4,7 +4,9 @@ import { Text, TextInput } from "react-native";
 
 import { AddGlucoseScreen } from "./AddGlucoseScreen";
 import { GlucoseDetailsScreen } from "./GlucoseDetailsScreen";
-import { GlucoseProvider, useGlucose } from "../hooks/GlucoseProvider";
+import { useGlucose } from "../hooks/GlucoseProvider";
+import { GlucoseTestProvider as GlucoseProvider } from "../../../test-utils/GlucoseTestProvider";
+import type { GlucoseMeasurement } from "../types";
 
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
@@ -99,7 +101,54 @@ describe("glucose forms", () => {
     await act(async () => button("Save glucose measurement").props.onPress());
 
     expect(state.measurements).toHaveLength(initialCount);
+    expect(submitGlucoseEntry).toHaveBeenCalledTimes(1);
     expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Could not reach the VeriWell API.")).toBe(true);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("shows TanStack pending state and suppresses duplicate taps until the write completes", async () => {
+    let complete!: () => void;
+    const submitGlucoseEntry = jest.fn((entry) => new Promise<GlucoseMeasurement>((resolve) => {
+      complete = () => resolve({ ...entry, id: "saved-once", createdAt: "2026-10-16T05:35:00Z", updatedAt: "2026-10-16T05:35:00Z" });
+    }));
+    await act(async () => {
+      renderer = create(<GlucoseProvider submitGlucoseEntry={submitGlucoseEntry}><Probe /><AddGlucoseScreen /></GlucoseProvider>);
+    });
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6.4");
+      button("Fasting").props.onPress();
+    });
+    const count = state.measurements.length;
+    let firstSave!: Promise<void>;
+    await act(async () => {
+      firstSave = button("Save glucose measurement").props.onPress();
+      void button("Save glucose measurement").props.onPress();
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    expect(submitGlucoseEntry).toHaveBeenCalledTimes(1);
+    expect(button("Save glucose measurement").props.disabled).toBe(true);
+    expect(state.measurements).toHaveLength(count);
+    await act(async () => { complete(); await firstSave; });
+    expect(state.measurements).toHaveLength(count + 1);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not navigate from a form that unmounted while its write was pending", async () => {
+    let complete!: () => void;
+    const submitGlucoseEntry = jest.fn((entry) => new Promise<GlucoseMeasurement>(resolve => {
+      complete = () => resolve({ ...entry, id: "saved-late", createdAt: "2026-10-16T05:35:00Z", updatedAt: "2026-10-16T05:35:00Z" });
+    }));
+    await act(async () => {
+      renderer = create(<GlucoseProvider submitGlucoseEntry={submitGlucoseEntry}><Probe /><AddGlucoseScreen /></GlucoseProvider>);
+    });
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6.4");
+      button("Fasting").props.onPress();
+    });
+    let pending!: Promise<void>;
+    await act(async () => { pending = button("Save glucose measurement").props.onPress(); });
+    await act(async () => renderer.unmount());
+    await act(async () => { complete(); await pending; });
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

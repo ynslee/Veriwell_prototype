@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 
 import { useGlucose } from "./GlucoseProvider";
 import { useGlucoseNavigation } from "./useGlucoseView";
@@ -13,8 +14,12 @@ export function useAddGlucoseForm() {
   const router = useGlucoseNavigation();
   const fields = useGlucoseFormFields(() => createGlucoseFormDraft(preferredUnit));
   const [submitted, setSubmitted] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
+  const submission = useMutation({
+    mutationFn: () => submitMeasurement(prepareNewGlucoseMeasurement(fields.draft, fields.tagsForSave)),
+    retry: false,
+    networkMode: "always"
+  });
   const [touched, setTouched] = useState<Partial<Record<keyof GlucoseFormDraft, boolean>>>({});
   const errors = getGlucoseFormErrors(validateNewGlucoseForm(fields.draft));
   const fieldErrors: GlucoseFormErrors = {};
@@ -24,8 +29,8 @@ export function useAddGlucoseForm() {
   const value = parseGlucoseValue(fields.draft.valueInput);
   const status = value === null ? null : getGlucoseStatus({ value, unit: fields.draft.unit }, target);
   return {
-    fields: { ...fields, fieldErrors },
-    isSaving,
+    fields: { ...fields, fieldErrors, error: fields.error ?? submission.error?.message ?? null },
+    isSaving: submission.isPending,
     blurField: (field: keyof GlucoseFormDraft) => setTouched((current) => ({ ...current, [field]: true })),
     statusText: errors.valueInput || !status ? null : status === "In range" ? "Within your target range." : `${status} for your target. You can still save this reading.`,
     changeUnit: (unit: GlucoseUnit) => {
@@ -37,23 +42,22 @@ export function useAddGlucoseForm() {
           : changed;
       });
       fields.setError(null);
+      submission.reset();
     },
     save: async () => {
       if (savingRef.current) return;
       setSubmitted(true);
       fields.setError(null);
+      submission.reset();
       // Recheck the current draft on every press; never navigate with errors.
       if (!validateNewGlucoseForm(fields.draft).success) return;
       savingRef.current = true;
-      setIsSaving(true);
       try {
-        await submitMeasurement(prepareNewGlucoseMeasurement(fields.draft, fields.tagsForSave));
-        router.replace("/today");
-      } catch (error) {
-        fields.setError(error instanceof Error ? error.message : "Could not save this reading.");
+        await submission.mutateAsync(undefined, { onSuccess: () => router.replace("/today") });
+      } catch {
+        // TanStack retains the error for display; keep the user's draft intact.
       } finally {
         savingRef.current = false;
-        setIsSaving(false);
       }
     }
   };
