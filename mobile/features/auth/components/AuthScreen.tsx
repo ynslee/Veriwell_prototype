@@ -1,4 +1,4 @@
-import { Text, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
 import { Link } from "expo-router";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
@@ -25,8 +25,17 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
       ) : null}
       <Field label="Email" value={form.email} onChangeText={form.setEmail}
         error={errorFor("email")} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+      {isRegister ? <Field label="Repeat email" value={form.emailConfirmation} onChangeText={form.setEmailConfirmation}
+        error={errorFor("emailConfirmation")} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" /> : null}
       <Field label="Password" value={form.password} onChangeText={form.setPassword}
-        error={errorFor("password")} secureTextEntry autoComplete={isRegister ? "new-password" : "current-password"} />
+        error={errorFor("password")} secureTextEntry={!form.passwordVisible} autoCapitalize="none" autoCorrect={false} autoComplete={isRegister ? "new-password" : "current-password"} />
+      {isRegister ? <Field label="Repeat password" value={form.passwordConfirmation} onChangeText={form.setPasswordConfirmation}
+        error={errorFor("passwordConfirmation")} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" /> : (
+        <Pressable accessibilityRole="button" accessibilityLabel={form.passwordVisible ? "Hide password" : "Show password"}
+          onPress={form.togglePasswordVisibility} className="mb-lg min-h-[44px] justify-center">
+          <Text className="font-bold text-primary">{form.passwordVisible ? "Hide password" : "Show password"}</Text>
+        </Pressable>
+      )}
       {form.message ? (
         <Text accessibilityLiveRegion="polite" className="mb-lg text-[14px] font-bold text-danger">{form.message}</Text>
       ) : null}

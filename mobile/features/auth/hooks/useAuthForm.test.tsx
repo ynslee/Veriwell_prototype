@@ -27,6 +27,8 @@ it("submits registration through the provider and clears the password", async ()
     form.setEmail(" person@example.test ");
     form.setDisplayName("Person");
     form.setPassword("Synthetic-passphrase-42!");
+    form.setEmailConfirmation("person@example.test");
+    form.setPasswordConfirmation("Synthetic-passphrase-42!");
   });
   await act(async () => { await form.submit(); });
   expect(mockRegister).toHaveBeenCalledWith({ email: "person@example.test", displayName: "Person", password: "Synthetic-passphrase-42!" });
@@ -51,4 +53,28 @@ it("exposes pending state until sign-in completes", async () => {
   expect(form.canSubmit).toBe(false);
   await act(async () => { complete(); await submission; });
   expect(form.submitting).toBe(false);
+});
+
+it("rejects mismatched confirmation fields before registration", async () => {
+  await act(async () => { renderer = create(<Probe mode="register" />); });
+  await act(async () => {
+    form.setEmail("person@example.test"); form.setEmailConfirmation("other@example.test");
+    form.setPassword("Password1!"); form.setPasswordConfirmation("Password2!");
+    form.setDisplayName("Person");
+  });
+  await act(async () => { await form.submit(); });
+  expect(mockRegister).not.toHaveBeenCalled();
+  expect(form.fieldErrors.emailConfirmation).toEqual(["Email addresses must match."]);
+  expect(form.fieldErrors.passwordConfirmation).toEqual(["Passwords must match."]);
+  expect(form.password).toBe("Password1!");
+});
+
+it("toggles password visibility and hides it after submission", async () => {
+  mockSignIn.mockResolvedValue(undefined);
+  await act(async () => { renderer = create(<Probe mode="login" />); });
+  expect(form.passwordVisible).toBe(false);
+  await act(async () => { form.togglePasswordVisibility(); });
+  expect(form.passwordVisible).toBe(true);
+  await act(async () => { await form.submit(); });
+  expect(form.passwordVisible).toBe(false);
 });

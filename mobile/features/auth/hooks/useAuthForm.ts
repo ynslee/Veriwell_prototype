@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { AuthApiError } from "../types";
 
@@ -6,6 +6,10 @@ export function useAuthForm(mode: "login" | "register") {
   const { signIn, registerAndSignIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [emailConfirmation, setEmailConfirmation] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const pending = useRef(false);
   const [displayName, setDisplayName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -13,6 +17,14 @@ export function useAuthForm(mode: "login" | "register") {
   const isRegister = mode === "register";
 
   async function submit() {
+    if (pending.current) return;
+    if (isRegister) {
+      const errors: Record<string, string[]> = {};
+      if (email.trim() !== emailConfirmation.trim()) errors.emailConfirmation = ["Email addresses must match."];
+      if (password !== passwordConfirmation) errors.passwordConfirmation = ["Passwords must match."];
+      if (Object.keys(errors).length) { setFieldErrors(errors); setMessage(""); return; }
+    }
+    pending.current = true;
     setSubmitting(true);
     setMessage("");
     setFieldErrors({});
@@ -28,13 +40,18 @@ export function useAuthForm(mode: "login" | "register") {
       }
     } finally {
       setPassword("");
+      setPasswordConfirmation("");
+      setPasswordVisible(false);
+      pending.current = false;
       setSubmitting(false);
     }
   }
 
   return {
     email, setEmail, password, setPassword, displayName, setDisplayName,
+    emailConfirmation, setEmailConfirmation, passwordConfirmation, setPasswordConfirmation,
+    passwordVisible, togglePasswordVisibility: () => setPasswordVisible(value => !value),
     submitting, message, fieldErrors, submit,
-    canSubmit: !submitting && Boolean(email.trim() && password && (!isRegister || displayName.trim()))
+    canSubmit: !submitting && Boolean(email.trim() && password && (!isRegister || (displayName.trim() && emailConfirmation.trim() && passwordConfirmation)))
   };
 }
