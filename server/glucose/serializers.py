@@ -1,6 +1,6 @@
 import re
 from datetime import UTC
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID
 
@@ -15,6 +15,7 @@ MG_DL = "mg/dL"
 MMOL_L = "mmol/L"
 MG_DL_PER_MMOL_L = Decimal("18")
 MAX_GLUCOSE_VALUE = Decimal("9999.99")
+MG_DL_QUANTUM = Decimal("0.001")
 
 
 class TagIdsField(serializers.ListField):
@@ -68,6 +69,7 @@ class GlucoseEntrySerializer(serializers.ModelSerializer):
         decimal_places=2,
         min_value=Decimal("0.01"),
         max_value=MAX_GLUCOSE_VALUE,
+        source="glucose_mg_dl",
         coerce_to_string=False,
     )
     unit = GlucoseUnitField(
@@ -138,23 +140,26 @@ class GlucoseEntrySerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if "value" in attrs:
+        if "glucose_mg_dl" in attrs:
             if self.instance is None and "unit" not in attrs:
                 raise serializers.ValidationError({"unit": "This field is required."})
             if self.instance is not None and "unit" not in attrs:
                 raise serializers.ValidationError(
                     {"unit": "Provide a unit whenever value is changed."}
                 )
-            value = attrs["value"]
+            value = attrs["glucose_mg_dl"]
             if value <= 0:
                 raise serializers.ValidationError({"value": "Value must be greater than zero."})
+            attrs["original_value"] = value
+            attrs["original_unit"] = attrs["unit"]
             if attrs["unit"] == MMOL_L:
                 value *= MG_DL_PER_MMOL_L
+            value = value.quantize(MG_DL_QUANTUM, rounding=ROUND_HALF_UP)
             if value > MAX_GLUCOSE_VALUE:
                 raise serializers.ValidationError(
                     {"value": "Value exceeds the supported mg/dL storage range."}
                 )
-            attrs["value"] = value
+            attrs["glucose_mg_dl"] = value
         elif "unit" in attrs:
             raise serializers.ValidationError({"value": "A value is required with unit."})
 

@@ -178,11 +178,15 @@ Implemented resources are:
 - `GET`, `POST /api/v1/glucose-entries`
 - `GET`, `PATCH`, `DELETE /api/v1/glucose-entries/{entry_id}`
 
-Glucose values are stored as PostgreSQL `NUMERIC(6,2)` in canonical `mg/dL`.
-Requests accept `mg/dL` or `mmol/L`; `mmol/L` is converted with exact decimal
-factor 18. Inputs with more than two fractional digits are rejected. Context and
-source use PostgreSQL enum types and matching Django choices. Device-origin
-measurements cannot be created, edited, or deleted through the manual API.
+Canonical glucose values are stored as PostgreSQL `NUMERIC(8,3)` in `mg/dL`.
+Manual API requests accept `mg/dL` or `mmol/L`; the submitted value and unit are
+also retained in `NUMERIC(12,5)` and `VARCHAR(16)` original-value columns.
+`mmol/L` is converted with exact decimal factor 18, then quantized to three
+fractional places using `ROUND_HALF_UP`. Inputs with more than two fractional
+digits are rejected. Existing measurements keep their canonical values during
+the migration; original-value columns remain `NULL` for those older rows.
+Context and source use PostgreSQL enum types and matching Django choices.
+Device-origin measurements cannot be created, edited, or deleted through the manual API.
 Identical manual readings are retained as separate events; the API contract does
 not define an idempotency key or duplicate-reading suppression.
 Tags are user-owned reusable rows, limited to 30 active tags per account;

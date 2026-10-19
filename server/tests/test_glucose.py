@@ -8,6 +8,8 @@ from django.core.cache import cache
 from django.db import IntegrityError, close_old_connections, connection, transaction
 from rest_framework.test import APIClient
 
+from glucose.models import GlucoseEntry
+
 REGISTER_URL = "/api/v1/auth/register/"
 TOKEN_URL = "/api/v1/auth/token/"
 TAGS_URL = "/api/v1/tags"
@@ -90,6 +92,10 @@ def test_entry_converts_exact_decimal_to_canonical_mg_dl(client: APIClient) -> N
     assert response.data["measured_at"] == "2026-10-16T05:30:00Z"
     assert response.data["source"] == "manual"
     assert UUID(response.data["id"])
+    entry = GlucoseEntry.objects.get(pk=response.data["id"])
+    assert entry.glucose_mg_dl == Decimal("99.900")
+    assert entry.original_value == Decimal("5.55000")
+    assert entry.original_unit == "mmol/L"
 
 
 @pytest.mark.django_db

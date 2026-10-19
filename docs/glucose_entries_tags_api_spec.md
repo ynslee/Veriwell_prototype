@@ -1,7 +1,7 @@
 # Glucose Entries, Contexts, and Tags — Data Model & API Specification
 
 **Status:** Adopted design  
-**Version:** 1.0  
+**Version:** 1.1  
 **API base path:** `/api/v1`
 **Database:** PostgreSQL  
 **Authentication:** Bearer token
@@ -28,7 +28,9 @@ A glucose entry has one context and zero or more tags. A tag can be assigned to 
 |---|---|---|---|
 | `id` | `uuid` | No | Server-generated primary key |
 | `user_id` | `uuid` | No | Owner, derived from authenticated identity |
-| `value` | `numeric(6,2)` | No | Glucose value stored in canonical `mg/dL` |
+| `glucose_mg_dl` | `numeric(8,3)` | No | Canonical glucose value stored in `mg/dL` |
+| `original_value` | `numeric(12,5)` | Yes | Value submitted by the user or source, before unit conversion |
+| `original_unit` | `varchar(16)` | Yes | Unit associated with `original_value`; `NULL` when the source value is unavailable |
 | `measured_at` | `timestamptz` | No | Time measurement was taken |
 | `context` | `glucose_context` | No | Standardized measurement context |
 | `note` | `text` | Yes | Optional user note |
@@ -38,9 +40,10 @@ A glucose entry has one context and zero or more tags. A tag can be assigned to 
 
 Constraints:
 
-- `value > 0`; additional physiologically appropriate validation is enforced at the API boundary.
+- `glucose_mg_dl > 0`; additional physiologically appropriate validation is enforced at the API boundary.
 - `measured_at` must be a valid timestamp with timezone.
-- All persisted glucose values use `mg/dL`, independent of display preferences.
+- `glucose_mg_dl` is canonical and always uses `mg/dL`, independent of display preferences.
+- For manual API entries, `original_value` and `original_unit` preserve the submitted value and unit. Older entries created before these fields existed have `NULL` original fields.
 - `created_at` and `updated_at` are server-maintained.
 - `source=device` is permitted only through an authorized device ingestion flow; the standard manual-entry endpoint uses `source=manual`.
 
@@ -105,7 +108,8 @@ Rules:
 - All endpoints require authentication.
 - `user_id`, resource IDs, and timestamps are generated or resolved by the server as applicable.
 - Identifiers are UUID strings; timestamps are ISO 8601 and returned in UTC.
-- The API accepts glucose units `mg/dL` and `mmol/L`; values are converted to canonical `mg/dL` before storage. Conversion and rounding are performed consistently server-side.
+- The API accepts glucose units `mg/dL` and `mmol/L`; manual API values may have up to two fractional digits. The submitted value and unit are retained in `original_value` and `original_unit`, while the converted `mg/dL` value is stored in `glucose_mg_dl`.
+- Conversion uses the exact decimal factor `18 mg/dL per mmol/L`. The canonical database column has three fractional digits; conversion is quantized to three places using decimal `ROUND_HALF_UP` before persistence. No binary floating-point arithmetic is used.
 - Responses expose stored glucose values in `mg/dL`; the client handles display-unit preferences.
 - Requests cannot assign tags owned by another user.
 - User-owned resources not accessible to the caller return `404`.
@@ -235,7 +239,7 @@ Creates a manual measurement and its tag associations atomically.
 }
 ```
 
-- `value`, `unit`, `measured_at`, and `context` are required.
+- `value`, `unit`, `measured_at`, and `context` are required. `value` accepts at most two fractional digits and is preserved with the submitted `unit` in the original-value columns.
 - `note` is optional and may be `null`.
 - `source` is optional and defaults to `manual`; `device` is rejected on this endpoint.
 - `tag_ids` is optional and defaults to `[]`.

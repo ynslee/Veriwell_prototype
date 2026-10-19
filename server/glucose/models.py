@@ -36,7 +36,14 @@ class GlucoseEntry(models.Model):
         on_delete=models.CASCADE,
         related_name="glucose_entries",
     )
-    value = models.DecimalField(max_digits=6, decimal_places=2)
+    glucose_mg_dl = models.DecimalField(max_digits=8, decimal_places=3)
+    original_value = models.DecimalField(
+        max_digits=12,
+        decimal_places=5,
+        null=True,
+        blank=True,
+    )
+    original_unit = models.CharField(max_length=16, null=True, blank=True)
     measured_at = models.DateTimeField()
     context = PostgreSQLEnumField(
         max_length=16,
@@ -61,7 +68,10 @@ class GlucoseEntry(models.Model):
     class Meta:
         db_table = "glucose_entries"
         constraints = [
-            models.CheckConstraint(condition=Q(value__gt=0), name="glucose_value_positive"),
+            models.CheckConstraint(
+                condition=Q(glucose_mg_dl__gt=0),
+                name="glucose_value_positive",
+            ),
             models.CheckConstraint(
                 condition=Q(context__in=GlucoseContext.values),
                 name="glucose_context_valid",
