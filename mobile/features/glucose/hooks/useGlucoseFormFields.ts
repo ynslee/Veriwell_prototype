@@ -2,9 +2,9 @@ import { useState } from "react";
 
 import { useGlucose } from "./GlucoseProvider";
 import { glucoseTagKey } from "../services/glucoseTags";
-import type { GlucoseContext } from "../types";
+import type { GlucoseContext, GlucoseFormDraft } from "../types";
 import { glucoseContextLabels, glucoseContextOptions, glucoseTagSuggestions, normalizeGlucoseTags } from "../services/glucose";
-import { toggleGlucoseFormTag, type GlucoseFormDraft } from "../services/glucoseForm";
+import { toggleGlucoseFormTag } from "../services/glucoseForm";
 
 export function useGlucoseFormFields(initialize: () => GlucoseFormDraft) {
   const [initial] = useState(initialize);

@@ -115,6 +115,8 @@ export function parseGlucoseValue(input: string): number | null {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
+
+
 export function validateGlucoseMeasurement(input: NewGlucoseMeasurement, now = new Date()): void {
   if (!isGlucoseUnit(input.unit)) throw new Error("Choose a supported glucose unit.");
   const convertedValues = glucoseUnits.map((unit) => convertGlucose(input.value, input.unit, unit));

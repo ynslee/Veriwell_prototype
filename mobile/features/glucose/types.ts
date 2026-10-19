@@ -81,3 +81,15 @@ export interface GlucoseTag {
 export interface GlucoseTagOption extends GlucoseTag {
   usageCount: number;
 }
+
+export interface GlucoseFormDraft {
+  valueInput: string;
+  unit: GlucoseUnit;
+  context: GlucoseContext | null;
+  dateInput: string;
+  timeInput: string;
+  noteInput: string;
+  tags: string[];
+}
+
+export type GlucoseFormErrors = Partial<Record<keyof GlucoseFormDraft, string>>;

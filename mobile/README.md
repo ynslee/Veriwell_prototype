@@ -45,6 +45,7 @@ features/<feature>/
   components/                Feature UI components and screen compositions
   hooks/                     Feature state, providers, and UI-facing hooks
   services/                  Feature business rules and orchestration
+  schema/                    Feature Zod schemas and input validation
   api/                       Feature data sources and typed data access
   types.ts                   Feature-owned types
 ```
@@ -73,6 +74,10 @@ their owning feature.
   orchestration such as conversion, validation, scheduling, formatting, and
   mapping. Services do not import React. When data is needed, they call typed
   functions from the feature's `api/` layer.
+- `schema/` contains feature-owned Zod schemas, input validation, and validation
+  error mapping. Hooks and services call these validators; components receive
+  errors and callbacks from hooks. Schemas may reuse pure service helpers and
+  shared utilities, but do not import React, navigation, UI, or data sources.
 - `api/` is the only layer that touches data sources. It contains repositories,
   mock data, fixtures, and future HTTP clients. Keep its public functions
   typed so a mock backend can be replaced without changing hooks or components.
@@ -351,6 +356,9 @@ the input, so the format remains visible when a date is already filled in.
   preparation, tag toggling, and preservation of original measurement precision,
   timestamps, and legacy context values. Final record validation stays in the
   existing glucose service; data-source contracts stay in `api/`.
+- `schema/glucoseForm.ts` owns the Add Glucose Zod schema, draft validation,
+  and field error mapping. Its validation tests live beside it. Form draft and
+  error types live in `features/glucose/types.ts`.
 - `GlucoseForms.test.tsx` clears mocked AsyncStorage before each test so unit
   preferences cannot leak between tests. The suite also passes with shuffled
   test order (`npm run test:jest -- --randomize --seed=1 --showSeed`).

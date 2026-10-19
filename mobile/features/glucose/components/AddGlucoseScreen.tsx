@@ -27,14 +27,16 @@ export function AddGlucoseScreen() {
             <View className="min-w-0 flex-1">
               <TextInput
                 accessibilityLabel="Blood glucose value"
-                inputMode="decimal"
-                keyboardType="decimal-pad"
+                inputMode={fields.draft.unit === "mg/dL" ? "numeric" : "decimal"}
+                keyboardType={fields.draft.unit === "mg/dL" ? "number-pad" : "decimal-pad"}
                 onChangeText={fields.changeValue}
+                onBlur={() => form.blurField("valueInput")}
                 placeholder={fields.draft.unit === "mmol/L" ? "6.4" : "115"}
                 placeholderTextColor={colors.disabled}
                 className="min-h-[52px] rounded-md border border-border bg-surface px-lg text-[18px] text-text"
                 value={fields.draft.valueInput}
               />
+              {fields.fieldErrors.valueInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-sm font-bold text-danger">{fields.fieldErrors.valueInput}</Text> : null}
             </View>
             <View className="w-[116px]">
               <GlucoseUnitDropdown value={fields.draft.unit} onChange={form.changeUnit} />
@@ -42,7 +44,7 @@ export function AddGlucoseScreen() {
           </View>
         </View>
 
-        <GlucoseFormFields form={fields} requiredContext wrapWhen />
+        <GlucoseFormFields form={fields} requiredContext wrapWhen fieldErrors={fields.fieldErrors} onDateBlur={() => form.blurField("dateInput")} onTimeBlur={() => form.blurField("timeInput")} />
 
         <Text className="mb-lg text-base text-text-muted">Source: Manual entry</Text>
         {form.statusText ? <Text accessibilityLiveRegion="polite" className="mb-lg text-base text-text-muted">

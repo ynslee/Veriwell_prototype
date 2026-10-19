@@ -1,16 +1,7 @@
-import type { GlucoseContext, GlucoseMeasurement, GlucoseMeasurementChanges, GlucoseTrend, GlucoseUnit, NewGlucoseMeasurement } from "../types";
+import type { GlucoseFormDraft, GlucoseMeasurement, GlucoseMeasurementChanges, GlucoseTrend, GlucoseUnit, NewGlucoseMeasurement } from "../types";
 import { buildMeasuredAt, getMeasurementDateTimeInputs } from "../../../utils/date";
 import { convertGlucose, formatGlucose, formatMeasurementValue, getEditingGlucoseContext, normalizeGlucoseTags, parseGlucoseValue } from "./glucose";
-
-export interface GlucoseFormDraft {
-  valueInput: string;
-  unit: GlucoseUnit;
-  context: GlucoseContext | null;
-  dateInput: string;
-  timeInput: string;
-  noteInput: string;
-  tags: string[];
-}
+import { validateNewGlucoseForm } from "../schema/glucoseForm";
 
 export function createGlucoseFormDraft(unit: GlucoseUnit, measurement?: GlucoseMeasurement): GlucoseFormDraft {
   const when = getMeasurementDateTimeInputs(measurement?.measuredAt ?? new Date().toISOString());
@@ -55,6 +46,8 @@ export function getGlucoseDraftEquivalent(draft: GlucoseFormDraft, initial: Gluc
 }
 
 export function prepareNewGlucoseMeasurement(draft: GlucoseFormDraft, tags: string[]): NewGlucoseMeasurement {
+  const result = validateNewGlucoseForm(draft);
+  if (!result.success) throw new Error(result.error.issues[0].message);
   const value = parseGlucoseValue(draft.valueInput);
   if (value === null) throw new Error("Enter a positive glucose value using digits and a decimal separator.");
   if (!draft.context) throw new Error("Choose a glucose context.");

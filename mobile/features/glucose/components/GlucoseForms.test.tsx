@@ -29,6 +29,69 @@ describe("glucose forms", () => {
     .find((node) => node.props.accessibilityLabel === label)!;
   const button = (label: string) => renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
 
+  it("rechecks all errors on Save without losing input or navigating, then saves after correction", async () => {
+    await act(async () => {
+      renderer = create(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>);
+    });
+    const count = state.measurements.length;
+    const message = (text: string) => renderer.root.findAllByType(Text).some((node) => node.props.children === text);
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6.44");
+      input("Measurement date").props.onChangeText("2025-02-30");
+      input("Measurement time").props.onChangeText("10:00");
+    });
+    act(() => button("Save glucose measurement").props.onPress());
+    expect(message("Use no more than one decimal place for mmol/L.")).toBe(true);
+    expect(message("Enter a real calendar date with a valid month and day.")).toBe(true);
+    expect(message("Choose a glucose context.")).toBe(true);
+    expect(input("Blood glucose value").props.value).toBe("6.44");
+    expect(state.measurements).toHaveLength(count);
+    expect(mockReplace).not.toHaveBeenCalled();
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6,4");
+      button("Fasting").props.onPress();
+    });
+    act(() => button("Save glucose measurement").props.onPress());
+    expect(message("Use no more than one decimal place for mmol/L.")).toBe(false);
+    expect(message("Enter a real calendar date with a valid month and day.")).toBe(true);
+    expect(state.measurements).toHaveLength(count);
+    expect(mockReplace).not.toHaveBeenCalled();
+    act(() => input("Measurement date").props.onChangeText("2025-02-28"));
+    act(() => button("Save glucose measurement").props.onPress());
+    expect(state.measurements).toHaveLength(count + 1);
+    expect(mockReplace).toHaveBeenCalledWith("/today");
+  });
+
+  it("shows errors on blur and blocks decimal mg/dL until corrected", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>); });
+    act(() => button("Glucose unit").props.onPress());
+    act(() => button("Use mg/dL for glucose").props.onPress());
+    act(() => input("Blood glucose value").props.onChangeText("115.5"));
+    act(() => input("Blood glucose value").props.onBlur());
+    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Use a whole number for mg/dL, without a decimal point or comma.")).toBe(true);
+    act(() => {
+      input("Measurement date").props.onChangeText("2025-01-01");
+      button("Fasting").props.onPress();
+    });
+    act(() => button("Save glucose measurement").props.onPress());
+    expect(mockReplace).not.toHaveBeenCalled();
+    act(() => input("Blood glucose value").props.onChangeText("115"));
+    act(() => button("Save glucose measurement").props.onPress());
+    expect(mockReplace).toHaveBeenCalledWith("/today");
+    expect(state.measurements.some((record) => record.value === 115 && record.unit === "mg/dL" && record.context === "fasting")).toBe(true);
+  });
+
+  it("formats converted values to the selected unit's supported precision", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>); });
+    act(() => input("Blood glucose value").props.onChangeText("6.4"));
+    act(() => button("Glucose unit").props.onPress());
+    act(() => button("Use mg/dL for glucose").props.onPress());
+    expect(input("Blood glucose value").props.value).toBe("115");
+    act(() => button("Glucose unit").props.onPress());
+    act(() => button("Use mmol/L for glucose").props.onPress());
+    expect(input("Blood glucose value").props.value).toBe("6.4");
+  });
+
   it("requires an explicit context, then saves notes and manual provenance", async () => {
     await act(async () => {
       renderer = create(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>);

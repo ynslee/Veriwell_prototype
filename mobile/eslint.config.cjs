@@ -26,6 +26,9 @@ module.exports = [
         "../**/services/**",
         "../../**/services/**",
         "../../../**/services/**",
+        "../**/schema/**",
+        "../../**/schema/**",
+        "../../../**/schema/**",
         "../**/api/**",
         "../../**/api/**",
         "../../../**/api/**"
@@ -47,6 +50,8 @@ module.exports = [
       "no-restricted-imports": restrictedImports([
         "../services/**",
         "../../services/**",
+        "../schema/**",
+        "../../schema/**",
         "../api/**",
         "../../api/**",
         "../app/**",
@@ -62,6 +67,8 @@ module.exports = [
       "no-restricted-imports": restrictedImports([
         "../services/**",
         "../../**/services/**",
+        "../schema/**",
+        "../../**/schema/**",
         "../api/**",
         "../../**/api/**",
         "../app/**",
@@ -103,6 +110,24 @@ module.exports = [
     }
   },
   {
+    files: ["features/*/schema/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../components/**",
+        "../../components/**",
+        "../hooks/**",
+        "../../hooks/**",
+        "../api/**",
+        "../../api/**",
+        "../app/**",
+        "../../app/**",
+        "../../../app/**",
+        "../../../components/**",
+        ...featureCrossImports
+      ], ["react", "react-native", "expo-router"])
+    }
+  },
+  {
     files: ["features/*/api/**/*.{js,jsx,ts,tsx}"],
     rules: {
       "no-restricted-imports": restrictedImports([
@@ -112,6 +137,8 @@ module.exports = [
         "../../hooks/**",
         "../services/**",
         "../../services/**",
+        "../schema/**",
+        "../../schema/**",
         "../app/**",
         "../../app/**",
         "../../../app/**",

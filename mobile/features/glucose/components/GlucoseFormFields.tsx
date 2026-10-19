@@ -20,10 +20,13 @@ const contextIcons: Partial<Record<GlucoseContext, typeof MoonIcon>> = {
   other: DotsThreeIcon
 };
 
-export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = false }: {
+export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = false, fieldErrors = {}, onDateBlur, onTimeBlur }: {
   form: GlucoseFormFieldsState;
   requiredContext?: boolean;
   wrapWhen?: boolean;
+  fieldErrors?: Partial<Record<"context" | "dateInput" | "timeInput", string>>;
+  onDateBlur?: () => void;
+  onTimeBlur?: () => void;
 }) {
   return (
     <>
@@ -47,6 +50,7 @@ export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = fa
               );
             })}
           </View>
+          {fieldErrors.context ? <Text accessibilityLiveRegion="polite" className="mt-xs text-sm font-bold text-danger">{fieldErrors.context}</Text> : null}
         </View>
 
         <View className="mb-lg rounded-[24px] border border-border bg-surface p-lg">
@@ -55,17 +59,19 @@ export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = fa
             <View className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>
               <Text className="mb-sm text-base text-text-muted">Date</Text>
               <View className="min-h-[52px] flex-row items-center rounded-md border border-border bg-surface">
-                <TextInput accessibilityLabel="Measurement date" accessibilityHint="Date format: YYYY-MM-DD" placeholder="YYYY-MM-DD" onChangeText={form.changeDate} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.dateInput} />
+                <TextInput accessibilityLabel="Measurement date" accessibilityHint="Date format: YYYY-MM-DD" placeholder="YYYY-MM-DD" onChangeText={form.changeDate} onBlur={onDateBlur} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.dateInput} />
                 <Pressable accessibilityRole="button" accessibilityLabel="Open measurement calendar" onPress={form.openCalendar} className="h-[44px] w-[44px] items-center justify-center"><CalendarBlankIcon size={20} color={colors.primary} /></Pressable>
               </View>
               <Text className="mt-xs pl-md text-xs text-text-muted">YYYY-MM-DD</Text>
+              {fieldErrors.dateInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-sm font-bold text-danger">{fieldErrors.dateInput}</Text> : null}
             </View>
             <View className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>
               <Text className="mb-sm text-base text-text-muted">Time</Text>
               <View className="min-h-[52px] flex-row items-center rounded-md border border-border bg-surface">
-                <TextInput accessibilityLabel="Measurement time" placeholder="HH:MM" onChangeText={form.changeTime} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.timeInput} />
+                <TextInput accessibilityLabel="Measurement time" placeholder="HH:MM" onChangeText={form.changeTime} onBlur={onTimeBlur} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.timeInput} />
                 <Pressable accessibilityRole="button" accessibilityLabel="Open measurement clock" onPress={form.openClock} className="h-[44px] w-[44px] items-center justify-center"><ClockIcon size={20} color={colors.primary} /></Pressable>
               </View>
+              {fieldErrors.timeInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-sm font-bold text-danger">{fieldErrors.timeInput}</Text> : null}
             </View>
           </View>
         </View>
