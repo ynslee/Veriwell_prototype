@@ -10,6 +10,7 @@ from accounts.views import (
 
 app_name = "accounts"
 
+# TODO(auth): Add password reset with expiring single-use tokens and generic responses.
 urlpatterns = [
     path("auth/register/", RegistrationView.as_view(), name="register"),
     path("auth/token/", EmailTokenObtainPairView.as_view(), name="token_obtain_pair"),
