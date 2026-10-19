@@ -27,8 +27,11 @@ module.exports = [
         "../../**/services/**",
         "../../../**/services/**",
         "../**/schema/**",
+        "../**/schemas/**",
         "../../**/schema/**",
+        "../../**/schemas/**",
         "../../../**/schema/**",
+        "../../../**/schemas/**",
         "../**/api/**",
         "../../**/api/**",
         "../../../**/api/**"
@@ -51,7 +54,9 @@ module.exports = [
         "../services/**",
         "../../services/**",
         "../schema/**",
+        "../schemas/**",
         "../../schema/**",
+        "../../schemas/**",
         "../api/**",
         "../../api/**",
         "../app/**",
@@ -68,7 +73,9 @@ module.exports = [
         "../services/**",
         "../../**/services/**",
         "../schema/**",
+        "../schemas/**",
         "../../**/schema/**",
+        "../../**/schemas/**",
         "../api/**",
         "../../**/api/**",
         "../app/**",
@@ -145,6 +152,25 @@ module.exports = [
         "../../../components/**",
         ...featureCrossImports
       ], ["react", "react-native", "expo-router"])
+    }
+  },
+  {
+    files: ["features/*/schemas/**/*.{js,jsx,ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../components/**", "../hooks/**", "../services/**", "../api/**",
+        "../../app/**", "../../../app/**", ...featureCrossImports
+      ], ["react", "react-native", "expo-router"])
+    }
+  },
+  {
+    files: ["features/*/{components,hooks,services}/**/*.{js,jsx,ts,tsx}"],
+    ignores: ["**/*.test.*"],
+    rules: {
+      "no-restricted-globals": ["error", {
+        name: "fetch",
+        message: "HTTP requests belong in the feature's api/ layer."
+      }]
     }
   },
   {
