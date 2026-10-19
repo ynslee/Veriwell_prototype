@@ -192,6 +192,37 @@ npm run test:e2e:build
 npm run test:e2e
 ```
 
+### Integration tests
+
+From `mobile/`, run only the integration tests:
+
+```bash
+npm run test:jest -- integration
+```
+
+`npm test` also includes these tests in the full Jest suite. See
+[integration test scope](integration/README.md) for details. The authenticated
+glucose tests use real services, API clients and Zod schemas with mocked HTTP and
+token storage; they do not require Django or PostgreSQL.
+
+### End-to-end tests (Detox)
+
+From `mobile/`, build and run the configured Android tests:
+
+```bash
+npm run test:e2e:build
+npm run test:e2e
+```
+
+These commands use `android.attached.debug` from `detox.config.cjs` and require
+the Android development toolchain and a connected device or emulator matching
+that configuration. Detox is separate from `npm test`.
+
+The current `e2e/glucose.e2e.js` is an initial navigation smoke test with demo
+screen expectations. It does not yet cover authenticated login, submission,
+history or persistence against PostgreSQL. That full flow still needs to be
+implemented and verified with a reachable backend and a dedicated test account.
+
 ## Phase Scope
 
 Included:
