@@ -56,7 +56,7 @@ describe("glucose forms", () => {
     expect(message("Enter a real calendar date with a valid month and day.")).toBe(true);
     expect(state.measurements).toHaveLength(count);
     expect(mockReplace).not.toHaveBeenCalled();
-    act(() => input("Measurement date").props.onChangeText("2025-02-28"));
+    act(() => input("Measurement date").props.onChangeText("28-02-2025"));
     await act(async () => button("Save glucose measurement").props.onPress());
     expect(state.measurements).toHaveLength(count + 1);
     expect(mockReplace).toHaveBeenCalledWith("/today");
