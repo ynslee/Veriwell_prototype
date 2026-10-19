@@ -11,67 +11,101 @@ export function createAuthSession({ tokenStore = createRefreshTokenStore(), ...a
   const api = createAuthApi(apiOptions);
   let accessToken: string | null = null;
   let refreshInFlight: Promise<string | null> | null = null;
+  let revision = 0;
+  let storageQueue: Promise<void> = Promise.resolve();
+  const listeners = new Set<() => void>();
+  function store(operation: () => Promise<void>): Promise<void> {
+    const pending = storageQueue.then(operation);
+    storageQueue = pending.catch(() => undefined);
+    return pending;
+  }
+  function invalidate() {
+    revision++;
+    accessToken = null;
+    refreshInFlight = null;
+    listeners.forEach(listener => listener());
+  }
 
   async function signIn(input: SignInRequest): Promise<AccountProfile> {
+    const attempt = ++revision;
+    refreshInFlight = null;
     const pair = await api.signIn(input);
-    await tokenStore.set(pair.refresh);
+    const profile = await api.getProfile(pair.access);
+    if (attempt !== revision) throw new Error("Sign-in was cancelled.");
+    await store(async () => { if (attempt === revision) await tokenStore.set(pair.refresh); });
+    if (attempt !== revision) throw new Error("Sign-in was cancelled.");
     accessToken = pair.access;
-    return api.getProfile(pair.access);
+    return profile;
   }
 
   async function refreshAccessToken(): Promise<string | null> {
     if (refreshInFlight) return refreshInFlight;
+    const attempt = revision;
     refreshInFlight = (async () => {
+      await storageQueue;
       const refresh = await tokenStore.get();
+      if (attempt !== revision) return null;
       if (!refresh) {
-        accessToken = null;
+        invalidate();
         return null;
       }
       try {
         const pair = await api.refresh(refresh);
-        await tokenStore.set(pair.refresh);
+        if (attempt !== revision) return null;
+        await store(async () => { if (attempt === revision) await tokenStore.set(pair.refresh); });
+        if (attempt !== revision) return null;
         accessToken = pair.access;
         return accessToken;
       } catch (cause) {
+        if (attempt !== revision) return null;
         if (cause instanceof AuthApiError && (cause.status === 400 || cause.status === 401)) {
-          accessToken = null;
-          await tokenStore.clear();
+          invalidate();
+          await store(() => tokenStore.clear());
           return null;
         }
         throw cause;
       }
-    })().finally(() => { refreshInFlight = null; });
+    })().finally(() => { if (attempt === revision) refreshInFlight = null; });
     return refreshInFlight;
   }
 
   return {
+    subscribeInvalidation(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
     async restore(): Promise<AccountProfile | null> {
       const token = await refreshAccessToken();
       if (!token) return null;
+      const attempt = revision;
       try {
-        return await api.getProfile(token);
+        const profile = await api.getProfile(token);
+        return attempt === revision ? profile : null;
       } catch (cause) {
+        if (attempt !== revision) return null;
         if (cause instanceof AuthApiError && cause.status === 401) {
-          accessToken = null;
-          await tokenStore.clear();
+          invalidate();
+          await store(() => tokenStore.clear());
           return null;
         }
         throw cause;
       }
     },
     async registerAndSignIn(input: RegistrationRequest): Promise<AccountProfile> {
+      const attempt = ++revision;
+      refreshInFlight = null;
       await api.register(input);
+      if (attempt !== revision) throw new Error("Registration was cancelled.");
       return signIn({ email: input.email, password: input.password });
     },
     signIn,
     async signOut(): Promise<void> {
-      const refresh = await tokenStore.get();
-      try {
-        if (refresh && accessToken) await api.signOut(refresh, accessToken);
-      } finally {
-        accessToken = null;
-        await tokenStore.clear();
-      }
+      const token = accessToken;
+      invalidate();
+      // Capture and clear credentials before attempting remote revocation.
+      let refresh: string | null = null;
+      await store(async () => { refresh = await tokenStore.get(); await tokenStore.clear(); });
+      if (refresh && token) await api.signOut(refresh, token);
     },
     getAccessToken: async () => accessToken,
     refreshAccessToken

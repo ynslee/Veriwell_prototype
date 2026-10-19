@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import { createAuthSession } from "../services/authSession";
 import type { AccountProfile, RegistrationRequest, SignInRequest } from "../schemas/authApi";
 
@@ -16,23 +16,33 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
 
 export function AuthProvider({ children }: PropsWithChildren) {
-  const session = useMemo(() => baseUrl ? createAuthSession({ baseUrl }) : null, []);
+  const session = useMemo(() => {
+    const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+    return baseUrl ? createAuthSession({ baseUrl }) : null;
+  }, []);
   const [status, setStatus] = useState<AuthStatus>(session ? "loading" : "demo");
   const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [error, setError] = useState<Error | null>(null);
+  const revision = useRef(0);
+
+  useEffect(() => session?.subscribeInvalidation(() => {
+    revision.current++;
+    setProfile(null);
+    setStatus("unauthenticated");
+  }), [session]);
 
   useEffect(() => {
     if (!session) return;
     let active = true;
+    const attempt = revision.current;
     session.restore().then((restored) => {
-      if (!active) return;
+      if (!active || attempt !== revision.current) return;
       setProfile(restored);
       setStatus(restored ? "authenticated" : "unauthenticated");
     }).catch((cause: unknown) => {
-      if (active) { setError(cause instanceof Error ? cause : new Error("Could not restore session.")); setStatus("unauthenticated"); }
+      if (active && attempt === revision.current) { setError(cause instanceof Error ? cause : new Error("Could not restore session.")); setStatus("unauthenticated"); }
     });
     return () => { active = false; };
   }, [session]);
@@ -40,22 +50,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const signIn = useCallback(async (input: SignInRequest) => {
     if (!session) throw new Error("Set EXPO_PUBLIC_API_BASE_URL to enable API sign-in.");
     setError(null);
-    try { const result = await session.signIn(input); setProfile(result); setStatus("authenticated"); }
-    catch (cause) { const next = cause instanceof Error ? cause : new Error("Sign-in failed."); setError(next); throw next; }
+    const attempt = ++revision.current;
+    try { const result = await session.signIn(input); if (attempt === revision.current) { setProfile(result); setStatus("authenticated"); } }
+    catch (cause) { const next = cause instanceof Error ? cause : new Error("Sign-in failed."); if (attempt === revision.current) setError(next); throw next; }
   }, [session]);
 
   const registerAndSignIn = useCallback(async (input: RegistrationRequest) => {
     if (!session) throw new Error("Set EXPO_PUBLIC_API_BASE_URL to enable registration.");
     setError(null);
-    try { const result = await session.registerAndSignIn(input); setProfile(result); setStatus("authenticated"); }
-    catch (cause) { const next = cause instanceof Error ? cause : new Error("Registration failed."); setError(next); throw next; }
+    const attempt = ++revision.current;
+    try { const result = await session.registerAndSignIn(input); if (attempt === revision.current) { setProfile(result); setStatus("authenticated"); } }
+    catch (cause) { const next = cause instanceof Error ? cause : new Error("Registration failed."); if (attempt === revision.current) setError(next); throw next; }
   }, [session]);
 
   const signOut = useCallback(async () => {
     setError(null);
+    revision.current++;
+    setProfile(null);
+    setStatus(session ? "unauthenticated" : "demo");
     try { await session?.signOut(); }
     catch (cause) { setError(cause instanceof Error ? cause : new Error("Could not complete sign-out.")); }
-    finally { setProfile(null); setStatus(session ? "unauthenticated" : "demo"); }
   }, [session]);
 
   const value = useMemo<AuthContextValue>(() => ({
