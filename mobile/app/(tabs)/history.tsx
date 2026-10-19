@@ -1,4 +1,4 @@
-import { HistoryScreen } from "../../features/glucose/components/HistoryScreen";
+import { HistoryScreen } from "../../features/history/components/HistoryScreen";
 
 export default function HistoryRoute() {
   return <HistoryScreen />;

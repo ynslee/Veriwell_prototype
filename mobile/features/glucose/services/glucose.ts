@@ -4,6 +4,17 @@ import { convertGlucose } from "./glucoseConversion";
 
 export { convertGlucose } from "./glucoseConversion";
 
+export function getInitialGlucoseMeasurements(): GlucoseMeasurement[] {
+  return sortMeasurements(mockGlucoseMeasurements);
+}
+
+export function getGlucoseHistoryRecords(measurements: GlucoseMeasurement[]) {
+  return measurements.map((measurement) => ({
+    id: measurement.id, measuredAt: measurement.measuredAt,
+    category: "Glucose" as const, measurement
+  }));
+}
+
 export const glucoseUnits: GlucoseUnit[] = ["mmol/L", "mg/dL"];
 export const defaultGlucoseUnit: GlucoseUnit = "mmol/L";
 

@@ -95,7 +95,7 @@ features/<feature>/
   types.ts                   Feature-owned types
 ```
 
-Screen-composition features such as `features/today/` own the layout of a
+Screen-composition features such as `features/today/` and `features/history/` own the layout of a
 cross-domain screen. Their components may compose public components and hooks
 from domain features, but they must not import feature services or APIs and
 must not contain domain business rules. Domain-specific UI and logic remain in
@@ -241,6 +241,26 @@ Not included yet:
 - Authentication
 - Medication, habit, meal, activity, notification, HealthKit, Health Connect, or AI features
 
+
+## History
+
+`features/history/` owns History screen composition, date/category filter state,
+local filtering and grouping, and custom-range validation:
+
+- `components/HistoryScreen.tsx` and `components/HistoryDateFilter.tsx` render the
+  timeline and filter controls. The route in `app/(tabs)/history.tsx` stays thin.
+- `hooks/useHistoryFilters.ts` manages selected filters and custom-range drafts.
+- `services/history.ts` filters, sorts newest first, and groups supplied records
+  using local calendar boundaries. History types belong in `types.ts`.
+- `schema/historyDateRange.ts` uses Zod to validate DD-MM-YYYY dates, ordered
+  ranges, no future dates, and a maximum of 100 days including both dates.
+- Tests remain beside the components, service, and schema they cover.
+
+History composes the glucose feature's public hooks and components for local
+mock readings, glucose timeline rows, and the existing calendar. Glucose-specific
+mapping and display remain in the glucose feature; History hooks and services
+do not import glucose services or data sources. Apply commits custom dates;
+Cancel preserves the previous filters. No network requests are used.
 
 ## Glucose targets and settings
 
