@@ -180,11 +180,15 @@ Implemented resources are:
 
 Canonical glucose values are stored as PostgreSQL `NUMERIC(8,3)` in `mg/dL`.
 Manual API requests accept `mg/dL` or `mmol/L`; the submitted value and unit are
-also retained in `NUMERIC(12,5)` and `VARCHAR(16)` original-value columns.
+also retained in required `NUMERIC(12,5)` and `VARCHAR(16)` original-value
+columns.
 `mmol/L` is converted with exact decimal factor 18, then quantized to three
 fractional places using `ROUND_HALF_UP`. Inputs with more than two fractional
 digits are rejected. Existing measurements keep their canonical values during
-the migration; original-value columns remain `NULL` for those older rows.
+the migration. The follow-up migration requires both original-value fields and
+stops with an explicit error if old rows lack them; supply the correct source
+values or reset the development database before applying it. It does not invent
+original source units for old readings.
 Context and source use PostgreSQL enum types and matching Django choices.
 Device-origin measurements cannot be created, edited, or deleted through the manual API.
 Identical manual readings are retained as separate events; the API contract does

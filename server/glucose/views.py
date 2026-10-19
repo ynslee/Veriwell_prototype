@@ -25,6 +25,7 @@ from glucose.serializers import (
     ApiErrorEnvelopeSerializer,
     GlucoseEntryPageSerializer,
     GlucoseEntrySerializer,
+    GlucoseEntryWriteSerializer,
     TagNameSerializer,
     TagPageSerializer,
     TagSerializer,
@@ -231,7 +232,7 @@ class GlucoseEntryCollectionView(UserScopedAPIView):
 
     @extend_schema(
         operation_id="glucose_entries_create",
-        request=GlucoseEntrySerializer,
+        request=GlucoseEntryWriteSerializer,
         responses={
             201: GlucoseEntrySerializer,
             401: ApiErrorEnvelopeSerializer,
@@ -239,7 +240,7 @@ class GlucoseEntryCollectionView(UserScopedAPIView):
         },
     )
     def post(self, request: Request) -> Response:
-        serializer = GlucoseEntrySerializer(
+        serializer = GlucoseEntryWriteSerializer(
             data=request.data,
             context={"request": request, "profile": self.profile},
         )
@@ -284,7 +285,7 @@ class GlucoseEntryDetailView(UserScopedAPIView):
 
     @extend_schema(
         operation_id="glucose_entry_update",
-        request=GlucoseEntrySerializer(partial=True),
+        request=GlucoseEntryWriteSerializer(partial=True),
         responses={
             200: GlucoseEntrySerializer,
             404: ApiErrorEnvelopeSerializer,
@@ -295,7 +296,7 @@ class GlucoseEntryDetailView(UserScopedAPIView):
     def patch(self, request: Request, entry_id: UUID) -> Response:
         with transaction.atomic():
             entry = get_object_or_404(self.get_queryset().select_for_update(), id=entry_id)
-            serializer = GlucoseEntrySerializer(
+            serializer = GlucoseEntryWriteSerializer(
                 entry,
                 data=request.data,
                 partial=True,

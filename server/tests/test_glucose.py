@@ -99,6 +99,36 @@ def test_entry_converts_exact_decimal_to_canonical_mg_dl(client: APIClient) -> N
 
 
 @pytest.mark.django_db
+def test_entry_response_preserves_three_decimal_canonical_value(client: APIClient) -> None:
+    client, _ = create_account(client, "glucose-response-precision@example.test")
+    created = create_entry(client)
+    GlucoseEntry.objects.filter(pk=created["id"]).update(
+        glucose_mg_dl=Decimal("112.125")
+    )
+
+    response = client.get(f"{ENTRIES_URL}/{created['id']}")
+
+    assert response.status_code == 200, response.data
+    assert Decimal(str(response.data["value"])) == Decimal("112.125")
+
+
+@pytest.mark.django_db
+def test_glucose_storage_columns_have_required_precision_and_nullability() -> None:
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT column_name, data_type, numeric_precision, numeric_scale, is_nullable "
+            "FROM information_schema.columns "
+            "WHERE table_name = 'glucose_entries' AND column_name IN "
+            "('glucose_mg_dl', 'original_value', 'original_unit')"
+        )
+        columns = {row[0]: row[1:] for row in cursor.fetchall()}
+
+    assert columns["glucose_mg_dl"] == ("numeric", 8, 3, "NO")
+    assert columns["original_value"] == ("numeric", 12, 5, "NO")
+    assert columns["original_unit"] == ("character varying", None, None, "NO")
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize(
     ("value", "unit", "measured_at", "source"),
     [

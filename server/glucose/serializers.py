@@ -63,12 +63,13 @@ class GlucoseUnitField(serializers.ChoiceField):
         return MG_DL
 
 
-class GlucoseEntrySerializer(serializers.ModelSerializer):
+class GlucoseEntryWriteSerializer(serializers.ModelSerializer):
     value = serializers.DecimalField(
         max_digits=6,
         decimal_places=2,
         min_value=Decimal("0.01"),
         max_value=MAX_GLUCOSE_VALUE,
+        help_text="Submitted measurement; accepts at most two fractional digits.",
         source="glucose_mg_dl",
         coerce_to_string=False,
     )
@@ -205,6 +206,22 @@ class GlucoseEntrySerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance: GlucoseEntry) -> dict[str, Any]:
         return super().to_representation(instance)
+
+
+class GlucoseEntrySerializer(GlucoseEntryWriteSerializer):
+    """Read representation that preserves the canonical database precision."""
+
+    value = serializers.DecimalField(
+        max_digits=8,
+        decimal_places=3,
+        help_text="Canonical measurement in mg/dL, with up to three fractional digits.",
+        source="glucose_mg_dl",
+        coerce_to_string=False,
+        read_only=True,
+    )
+
+    class Meta(GlucoseEntryWriteSerializer.Meta):
+        read_only_fields = tuple(GlucoseEntryWriteSerializer.Meta.fields)
 
 
 class GlucoseEntryPageSerializer(serializers.Serializer):

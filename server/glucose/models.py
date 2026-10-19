@@ -40,10 +40,8 @@ class GlucoseEntry(models.Model):
     original_value = models.DecimalField(
         max_digits=12,
         decimal_places=5,
-        null=True,
-        blank=True,
     )
-    original_unit = models.CharField(max_length=16, null=True, blank=True)
+    original_unit = models.CharField(max_length=16)
     measured_at = models.DateTimeField()
     context = PostgreSQLEnumField(
         max_length=16,
