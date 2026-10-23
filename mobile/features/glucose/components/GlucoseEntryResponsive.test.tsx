@@ -45,7 +45,8 @@ describe("glucose entry and tag dialog responsiveness", () => {
     }
     expect(renderer.root.findByType(ScreenContainer).props.maxWidth).toBe("form");
     act(() => button("Use mg/dL for glucose").props.onPress());
-    expect(input("Blood glucose value").props.value).toBe("115");
+    expect(input("Blood glucose value").props.value).toBe("6.4");
+    expect(input("Blood glucose value").props.inputMode).toBe("numeric");
     expect(button("Glucose unit").props.accessibilityState.expanded).toBe(false);
   });
 
