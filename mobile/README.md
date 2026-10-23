@@ -54,6 +54,69 @@ physical device must use a backend address reachable over your LAN; its
 backend to host loopback, so it needs a deliberate network configuration for
 physical-device access.
 
+## Expo Go on a physical phone
+
+Connect your phone and computer to the same Wi-Fi. On a phone, `localhost` and
+`127.0.0.1` refer to the phone itself, so the API URL must use your computer's
+Wi-Fi IPv4 address instead. Docker's default configuration accepts API connections
+only from the computer; it also needs the local override below.
+
+1. Find your computer's Wi-Fi IPv4 address in its network settings. On macOS,
+   `ipconfig getifaddr en0` usually shows it; use the active Wi-Fi interface if
+   yours differs. The following examples use `192.168.1.173`; replace **every**
+   occurrence with your own address.
+
+2. Create or update `mobile/.env.local`:
+
+   ```dotenv
+   EXPO_PUBLIC_API_BASE_URL=http://192.168.1.173:8000
+   ```
+
+3. Create `.env.phone.compose.yaml` in the project root:
+
+   ```yaml
+   services:
+     web:
+       environment:
+         DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,web,192.168.1.173
+       ports:
+         - "192.168.1.173:8000:8000"
+   ```
+
+   This adds a Wi-Fi binding while retaining the base configuration's localhost
+   binding. Both local files are ignored by Git; each developer creates their
+   own. The database remains internal to Docker.
+
+4. With Docker running, start the backend from the project root using both files:
+
+   ```bash
+   docker compose -f compose.yaml -f .env.phone.compose.yaml up -d
+   ```
+
+   For first-time backend setup and migrations, follow [server setup](../server/README.md).
+   Use both `-f` options for subsequent phone-development backend restarts too.
+
+5. Open `http://192.168.1.173:8000/health/ready` in your phone's browser. It should
+   return `{"status":"ok"}`. This confirms that the phone can reach the API and
+   its database readiness check succeeds.
+
+6. Stop any running Expo process with Ctrl+C, then restart from `mobile/`:
+
+   ```bash
+   npx expo start --lan --clear
+   ```
+
+   Scan the QR code using Expo Go on Android, or the Camera app on iPhone to open
+   Expo Go. Restart Expo and fully reload the app after changing `.env.local`.
+
+If the health URL does not open on the phone, check the shared Wi-Fi connection,
+VPN, firewall, guest-network device isolation, and local-network permission for
+Expo Go where applicable. An Expo tunnel only tunnels Metro, not this separate
+API. If your computer's Wi-Fi address changes, update both local files, rerun
+the Docker command, and restart Expo. If `API_HOST_PORT` differs from `8000`, use
+that host port in the API URL, health URL, and override's published port (the
+container port remains `8000`).
+
 Useful checks:
 
 ```bash
@@ -463,7 +526,8 @@ The root Compose file publishes the API at
 `API_HOST_PORT=8000`. Use `http://127.0.0.1:8000` for web or iOS simulator
 when it reaches the host machine. Android emulator commonly needs
 `http://10.0.2.2:8000`. Compose currently binds the published port to loopback,
-so a physical device cannot reach it over the LAN with this configuration.
+so a physical device needs the override described in
+[Expo Go on a physical phone](#expo-go-on-a-physical-phone).
 For Expo web on a different localhost origin, the backend CORS allowlist must
 include that exact origin via `CORS_ALLOWED_ORIGINS`. For a physical device,
 configure a reachable development-machine address and expose the Compose port
