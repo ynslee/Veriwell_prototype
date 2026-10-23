@@ -86,4 +86,17 @@ describe("responsive foundation", () => {
     expect(native("metric").props.maxFontSizeMultiplier).toBe(2);
     expect(native("override").props.maxFontSizeMultiplier).toBe(3);
   });
+
+  it("delivers token typography to native Text without a compiled stylesheet", () => {
+    act(() => { renderer = create(<>
+      <Text testID="dashboard" variant="page-title" weight="black">6,842</Text>
+      <Text testID="glucose" variant="metric" constrained>120</Text>
+      <Text testID="caption" variant="caption" className="mb-sm" style={{ color: "red" }}>Target</Text>
+    </>); });
+    const native = (testID: string) => renderer.root.findAllByType(NativeText).find((node) => node.props.testID === testID)!;
+    expect(StyleSheet.flatten(native("dashboard").props.style)).toMatchObject({ fontSize: 28, lineHeight: 36, fontWeight: "900" });
+    expect(StyleSheet.flatten(native("glucose").props.style)).toMatchObject({ fontSize: 44, lineHeight: 48, fontWeight: "900" });
+    expect(StyleSheet.flatten(native("caption").props.style)).toMatchObject({ fontSize: 12, lineHeight: 17, fontWeight: "400", color: "red" });
+    expect(native("caption").props.className).toContain("mb-sm");
+  });
 });

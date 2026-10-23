@@ -40,7 +40,7 @@ export const fontScaling = { constrainedMax: 2 } as const;
 export const sizing = {
   "icon-xs": 16, "icon-sm": 20, "icon-md": 24, "icon-lg": 28, "icon-xl": 32, "icon-hero": 36,
   "avatar-sm": 32, "avatar-md": 40, "avatar-lg": 48, "avatar-xl": 64,
-  "touch-compact": 44, touch: 48, button: 52, input: 52
+  "touch-compact": 44, touch: 48, button: 52, input: 52, "progress-track": 6
 } as const;
 export const contentWidths = {
   form: 600, reading: 720, dashboard: 1120, "dialog-sm": 360, dialog: 420

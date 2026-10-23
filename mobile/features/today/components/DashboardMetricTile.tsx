@@ -2,9 +2,6 @@ import { View } from "react-native";
 import { Text } from "../../../components/ui/Text";
 import { shadows } from "../../../constants/tokens";
 
-// eslint-disable-next-line design-system/no-numeric-sizes -- Preserve the existing 6dp progress stroke pending approval of a progress-track sizing token.
-const progressTrackStyle = { height: 6 };
-
 interface DashboardMetricTileProps {
   accentColor: string;
   caption: string;
@@ -39,10 +36,10 @@ export function DashboardMetricTile({
         {unit ? <Text variant="caption" weight="black">{unit}</Text> : null}
       </View>
       <Text variant="caption" weight="bold" tone="muted" className="mb-lg">{caption}</Text>
-      <View className="mt-auto overflow-hidden rounded-xs bg-surface-muted" style={progressTrackStyle}>
+      <View className="mt-auto h-progress-track overflow-hidden rounded-xs bg-surface-muted">
         <View
-          className="rounded-xs"
-          style={[progressTrackStyle, { backgroundColor: accentColor, width: `${Math.round(progress * 100)}%` }]}
+          className="h-progress-track rounded-xs"
+          style={{ backgroundColor: accentColor, width: `${Math.round(progress * 100)}%` }}
         />
       </View>
     </View>

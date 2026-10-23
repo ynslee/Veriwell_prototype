@@ -1,5 +1,13 @@
 import { buildMeasuredAt, getMeasurementDateTimeInputs } from "./date";
 
+// The existing clock's logical drawing space. Rendering and hit-testing share
+// these coordinates; they are geometry, not new theme sizing tokens.
+export const clockDialGeometry = {
+  diameter: 248, innerRadius: 60, outerRadius: 96,
+  minuteTickRadius: 114, minuteLabelRadius: 88, deadZone: 16,
+  handThickness: 2, pivotDiameter: 6
+} as const;
+
 export function getPickerDate(dateInput: string, timeInput = "12:00"): Date {
   const isoDate = buildMeasuredAt(dateInput, timeInput);
   return isoDate ? new Date(isoDate) : new Date();
@@ -37,12 +45,24 @@ export function getClockInputParts(value: string, now = new Date()) {
     : { hour: now.getHours(), minute: now.getMinutes() };
 }
 
-// Coordinates are relative to the center of the 248px clock face.
+// Coordinates are relative to the center of the logical clock drawing.
 export function getClockDialValue(x: number, y: number, mode: "hour" | "minute"): number | null {
   const radius = Math.hypot(x, y);
-  if (radius < 16) return null;
+  if (radius < clockDialGeometry.deadZone) return null;
   const turn = (Math.atan2(x, -y) + Math.PI * 2) % (Math.PI * 2);
   if (mode === "minute") return Math.round(turn * 60 / (Math.PI * 2)) % 60;
   const hour = Math.round(turn * 12 / (Math.PI * 2)) % 12;
-  return radius < 78 ? (hour === 0 ? 0 : hour + 12) : (hour || 12);
+  return radius < (clockDialGeometry.innerRadius + clockDialGeometry.outerRadius) / 2 ? (hour === 0 ? 0 : hour + 12) : (hour || 12);
+}
+
+/** Normalize a page touch against the measured face, including ancestor scaling. */
+export function getClockDialValueAtPoint(pageX: number, pageY: number,
+  layout: { left: number; top: number; width: number; height: number }, mode: "hour" | "minute") {
+  if (layout.width <= 0 || layout.height <= 0) return null;
+  const center = clockDialGeometry.diameter / 2;
+  return getClockDialValue(
+    (pageX - layout.left) * clockDialGeometry.diameter / layout.width - center,
+    (pageY - layout.top) * clockDialGeometry.diameter / layout.height - center,
+    mode
+  );
 }

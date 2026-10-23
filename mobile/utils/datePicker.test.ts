@@ -1,6 +1,27 @@
-import { formatClockInput, getClockDialValue, getCalendarMonth, getPickerDate, shiftClockMinute } from "./datePicker";
+import { clockDialGeometry, formatClockInput, getClockDialValue, getClockDialValueAtPoint, getCalendarMonth, getPickerDate, shiftClockMinute } from "./datePicker";
 
 describe("calendar and clock helpers", () => {
+  it("normalizes both hour rings and every minute at resized faces and translated origins", () => {
+    for (const size of [248, 186, 124]) {
+      const layout = { left: 37, top: 91, width: size, height: size };
+      const page = (angle: number, radius: number) => ({
+        x: layout.left + (clockDialGeometry.diameter / 2 + Math.sin(angle) * radius) * size / clockDialGeometry.diameter,
+        y: layout.top + (clockDialGeometry.diameter / 2 - Math.cos(angle) * radius) * size / clockDialGeometry.diameter
+      });
+      for (let minute = 0; minute < 60; minute++) {
+        const point = page(minute * Math.PI / 30, clockDialGeometry.outerRadius);
+        expect(getClockDialValueAtPoint(point.x, point.y, layout, "minute")).toBe(minute);
+      }
+      for (let hour = 0; hour < 12; hour++) {
+        const outer = page(hour * Math.PI / 6, clockDialGeometry.outerRadius);
+        const inner = page(hour * Math.PI / 6, clockDialGeometry.innerRadius);
+        expect(getClockDialValueAtPoint(outer.x, outer.y, layout, "hour")).toBe(hour || 12);
+        expect(getClockDialValueAtPoint(inner.x, inner.y, layout, "hour")).toBe(hour ? hour + 12 : 0);
+      }
+      expect(getClockDialValueAtPoint(layout.left + size / 2, layout.top + size / 2, layout, "minute")).toBeNull();
+    }
+    expect(getClockDialValueAtPoint(0, 0, { left: 0, top: 0, width: 0, height: 0 }, "hour")).toBeNull();
+  });
   it("maps every minute and both hour rings from touch coordinates", () => {
     for (let minute = 0; minute < 60; minute += 1) {
       const angle = minute * Math.PI / 30;

@@ -132,6 +132,11 @@ are 24/32/40 at base/md/lg, preserving the existing phone gutter.
 
 Weights: regular 400, semibold 600, bold 700, extrabold 800, black 900. Text accepts
 typed `variant`, `weight`, and tones `default`, `muted`, `primary`, `danger`, `inverse`.
+Text applies size, line height and weight directly from the typed tokens; NativeWind
+handles color and layout. Choose `variant` and `weight` instead of adding font-size
+classes such as `text-lg`, which would conflict with the variant. Explicit native
+`style` overrides remain supported. Dashboard values use `page-title` (28dp), and
+the glucose summary value uses `metric` (44dp).
 Typography does not enlarge automatically at md/lg. `allowFontScaling` defaults to
 true. Prose is uncapped; `constrained` applies the approved 2× maximum for controls
 and readouts. `maxFontSizeMultiplier` can override this. Inputs use native scaling
@@ -148,6 +153,7 @@ per migration batch instead of silently changing nearby values.
 | icon-xs/sm/md/lg/xl/hero | 16 / 20 / 24 / 28 / 32 / 36 |
 | avatar-sm/md/lg/xl | 32 / 40 / 48 / 64 |
 | touch-compact / touch / button / input | 44 / 48 / 52 / 52 |
+| progress-track | 6 |
 | max-w-dialog-sm / dialog | 360 / 420 |
 | max-w-form / reading / dashboard | 600 / 720 / 1120 |
 | rounded-xs/sm/md/lg/xl/dialog | 4 / 6 / 8 / 12 / 20 / 24 |
@@ -213,8 +219,9 @@ with nearby explanatory comments rather than turning every number into a token.
 Check 320, 360, 412, 600, 840 and 1024dp, portrait/landscape, larger text, keyboards,
 and repeated resizing. Include values just below breakpoint edges. Expo still locks
 portrait; enabling rotation is a later reviewed change. Primitives do not detect a
-physical hinge. Phase 4 is in progress; batch 1 covers the shared screen width
-limit and Today metric layout. Remaining screens still need feature-level migration.
+physical hinge. Phase 4 is in progress. Batch 1 covers shared bounds and Today metrics; batch 2
+covers the glucose summary and chart. Batch 3 adapts date/time fields and pickers.
+Other screens still need feature-level migration.
 
 ### Migration batch 1: shared bounds and Today metrics
 
@@ -227,11 +234,12 @@ limit and Today metric layout. Remaining screens still need feature-level migrat
 - Metric labels/captions use the typed Text primitive. Values move from 27dp to
   the approved 28dp page-title; the unit moves from 13dp to 12dp caption. Named
   line heights may make cards taller. Text remains scalable and can wrap.
-- The six-dp progress stroke remains a documented exception. Colors, card padding,
+- The six-dp progress stroke was preserved; batch 2 replaces its temporary exception
+  with the approved progress-track token. Colors, card padding,
   four-dp progress radius, shadow and progress percentages are preserved. The
   redundant 112dp minimum is removed so content determines card height.
-- No new tokens are added. Proposed for approval: `progress-track=6dp`, to replace
-  the temporary progress-stroke exception while preserving its appearance.
+- No new tokens were added in batch 1. The proposed `progress-track=6dp` was
+  subsequently approved and is implemented in batch 2.
   Eleven arbitrary utility allowances are removed. The legacy 118dp clearance is
   explicitly explained and remains pending a coordinated navigation/safe-area batch.
 
@@ -246,6 +254,101 @@ child identity, displayed metric data, progress fractions and screen compatibili
 They do not perform native text measurement or screenshot verification. Review the
 two-column phone layout, new typography rhythm and bounded wide-screen content
 on-device before treating this batch as visually approved.
+
+### Migration batch 2: glucose summary and chart
+
+- Adds the approved `sizing["progress-track"]=6` token (`h-progress-track`) and removes
+  the dashboard's temporary six-dp exception. No additional tokens are proposed.
+- Summary columns use flexible fraction bases instead of fixed minimum widths.
+  The history arrow participates in the row rather than sitting outside it with a
+  negative offset. The history press target remains at least 48dp tall.
+- SVG draws the same latest six readings in time order, with the existing unit
+  conversion, target range and status colors. Its original drawing coordinates
+  and intrinsic 174dp cap are documented structural geometry. A proportional plot
+  shrinks to fit its parent, keeps strokes readable and insets endpoint markers
+  so their circles stay inside the SVG. SVG does not render any text.
+- Native target labels reserve their measured width and height, including half
+  a label of vertical padding. Their positions update from actual plot layout;
+  label reservations also shrink when system text returns to a smaller size.
+  Timestamp labels flow below the plot and wrap instead of overlapping it.
+- Above the default system font scale, readout and chart stack. This uses the
+  live fontScale from useBreakpoint because classes cannot express the condition.
+  Readouts and chart labels retain scaling with the approved 2x cap; ordinary
+  status text remains uncapped. The component stays mounted while resizing.
+
+Phone differences for review: the arrow moves to the right of the chart, its shell
+is 32dp rather than 36dp, and its glyph is 24dp rather than 22dp. The status dot is
+8dp rather than 10dp. The primary value remains 44/48dp; target text changes 13 to
+12dp and chart labels change 11 to 12dp. Named line heights and measured label
+space can change card/plot height. The plot can shrink on narrow parents, and
+large system text stacks the content vertically.
+
+Changed files: `mobile/constants/tokens.ts`,
+`mobile/features/today/components/DashboardMetricTile.tsx`,
+`mobile/features/glucose/components/GlucoseSummaryCard.tsx`,
+`mobile/features/glucose/components/GlucoseTrendChart.tsx`,
+`mobile/features/glucose/components/GlucoseSummaryResponsive.test.tsx`,
+`mobile/eslint/design-system-baseline.json`, and this guide.
+
+The summary and chart drop 45 arbitrary utility allowances. Tests cover chronology,
+status colors, endpoints, empty/single/equal-time records, unit changes, actual plot
+measurements, label growth/shrinkage, live font-scale stacking, and history/retry/add
+callbacks. Native visual verification is still required; renderer tests do not
+measure native text clipping or exercise the SVG renderer on-device.
+
+### Migration batch 3: date/time fields and pickers
+
+- Calendar/clock dialogs use the existing 360dp dialog limit and 24dp radius inside
+  a safe-area-aware ScrollView. Content stays centered when it fits and scrolls
+  vertically when the available height is short. Backdrop, close and native back
+  actions still cancel rather than commit the draft.
+- The clock retains its 248-unit drawing space, two hour rings, minute sectors,
+  and selection rules. Its outer box is a parent-bounded square capped at the
+  original footprint. One transform scales the entire drawing. Touch handling
+  normalizes measured page coordinates into that same logical space; measurements
+  captured before reflow/unmount are discarded.
+- The drawing geometry is shared with the picker utilities. No new theme tokens
+  are introduced for clock coordinates or calendar sevenths.
+- Date and time fields wrap from intrinsic input content using grow/shrink and
+  max-width, in both Add and Details. They no longer depend on a 128dp minimum or
+  the wrapWhen opt-in (retained as a deprecated compatibility prop).
+- Form radii, input heights, typography and icon sizes use approved tokens. Tag
+  and notes-toggle controls have a 44dp minimum height. Calendar cells and the
+  clock's +/- controls also become at least 44dp tall. Fine-grained dial sectors
+  remain part of the continuous gesture surface; they are not 44dp individual
+  targets. Calendar columns remain sevenths and can be narrower than 44dp on
+  compact windows. Verify these interactions on-device during accessibility review.
+
+Phone differences: calendar rows grow from 40 to at least 44dp and +/- buttons from
+32 to 44dp tall. Notes toggles grow from 32 to 44dp and quick tags from 40 to 44dp.
+Picker headers may wrap with enlarged text; named line heights can increase dialog
+height. 22dp glyphs become 24dp, 18dp glyphs become 20dp and 14dp glyphs become 16dp.
+Former text-base stays 14dp on native; text-sm changes 12.25 to 12dp, while text-xs
+changes 10.5 to 12dp. The clock retains its phone footprint where it fits and only
+shrinks when its parent is narrower. Date/time fields can change from equal widths
+to content-based widths, or stack when needed.
+
+Three values remain explicitly explained until token approval: context minimum
+height 80dp, context minimum width 76dp, and expanded notes minimum height 96dp.
+Proposed tokens: **context-tile=80dp** for both minimum dimensions (normalizing width
+76 to 80dp), and **notes-min=96dp**. Neither token is added in this batch.
+
+Changed files: `mobile/features/glucose/components/GlucoseDateTimePickers.tsx`,
+`mobile/features/glucose/components/GlucoseFormFields.tsx`,
+`mobile/features/glucose/hooks/useGlucoseDateTimePickers.ts`,
+`mobile/utils/datePicker.ts`, `mobile/utils/datePicker.test.ts`,
+`mobile/features/glucose/components/GlucoseDateTimeResponsive.test.tsx`,
+`mobile/eslint/design-system-baseline.json`, and this guide. The previously empty
+`mobile/components/ScreenContainer.tsx` was also restored to its accepted version
+so existing imports compile; no additional screen-container layout change is made.
+
+This batch removes 50 arbitrary utility and six numeric-size allowances. Tests
+exercise every minute and both hour rings at several face sizes, translated origins,
+delayed measurement invalidation, selection/confirmation/cancellation and calendar
+navigation. Existing form tests continue to check draft/save behavior. Automated
+renderer tests do not simulate native flex/text measurement, scrolling or physical
+SVG touch propagation. Native visual checks at the target widths, short heights,
+large text and keyboard states remain required.
 
 ## Guardrails
 
@@ -283,8 +386,8 @@ Test/spec files are excluded from these two sizing checks.
 
 ### Existing debt
 
-`mobile/eslint/design-system-baseline.json` now records 489 arbitrary utilities
-and 20 numeric-size occurrences in 49 files (after migration batch 1). This is a temporary migration
+`mobile/eslint/design-system-baseline.json` now records 394 arbitrary utilities
+and 14 numeric-size occurrences in 46 files (after migration batch 3). This is a temporary migration
 allowlist, not the approved token vocabulary. Each allowance is scoped to a file,
 rule, value and occurrence count. An extra copy, a new value or a new file fails
 lint. Removed occurrences produce stale-allowance errors in remaining files.

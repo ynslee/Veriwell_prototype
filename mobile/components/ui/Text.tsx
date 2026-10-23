@@ -1,17 +1,5 @@
 import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
-import { fontScaling, type FontWeight, type TextVariant } from "../../constants/tokens";
-
-// Full literal classes keep NativeWind's build-time discovery reliable.
-const variants = {
-  caption: "text-caption", small: "text-small", body: "text-body", "body-lg": "text-body-lg",
-  label: "text-label", "section-title": "text-section-title", title: "text-title",
-  "dialog-title": "text-dialog-title", "page-title": "text-page-title", headline: "text-headline",
-  metric: "text-metric", reading: "text-reading"
-} satisfies Record<TextVariant, string>;
-const weights = {
-  regular: "font-regular", semibold: "font-semibold", bold: "font-bold",
-  extrabold: "font-extrabold", black: "font-black"
-} satisfies Record<FontWeight, string>;
+import { fontScaling, fontWeights, typography, type FontWeight, type TextVariant } from "../../constants/tokens";
 const tones = {
   default: "text-text", muted: "text-muted", primary: "text-primary",
   danger: "text-danger", inverse: "text-surface"
@@ -25,11 +13,18 @@ export interface TextProps extends NativeTextProps {
 }
 export function Text({
   variant = "body", weight, tone = "default", constrained = false,
-  className, allowFontScaling = true, maxFontSizeMultiplier, ...props
+  className, style, allowFontScaling = true, maxFontSizeMultiplier, ...props
 }: TextProps) {
+  const type = typography[variant];
   return <NativeText {...props}
     allowFontScaling={allowFontScaling}
     maxFontSizeMultiplier={maxFontSizeMultiplier ?? (constrained ? fontScaling.constrainedMax : 0)}
-    className={`${variants[variant]} ${tones[tone]} ${weight ? weights[weight] : ""} ${className ?? ""}`}
+    className={`${tones[tone]} ${className ?? ""}`}
+    // Apply typography from tokens directly so readouts do not depend on generated CSS.
+    style={[{
+      fontSize: type.size,
+      lineHeight: type.lineHeight,
+      fontWeight: fontWeights[weight ?? type.weight]
+    }, style]}
   />;
 }
