@@ -70,7 +70,7 @@ export function GlucoseTargetScreen() {
 
   return (
     <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScreenContainer maxWidth="form">
+      <ScreenContainer maxWidth="form" edges={["right", "bottom", "left"]}>
         <Text variant="page-title" className="mb-md">Edit glucose target</Text>
         <Text variant="body" tone="muted">Choose a lower and upper value. Your range is used for glucose status and charts. You can change it later in Care.</Text>
         <View className="my-xl gap-md rounded-md border border-border bg-surface p-lg">

@@ -21,6 +21,7 @@ import Reminder from "../../assets/icons/reminder.svg";
 import Sleep from "../../assets/icons/sleep.svg";
 import TargetRange from "../../assets/icons/target-range.svg";
 import { SvgProps } from "react-native-svg";
+import { sizing } from "../../constants/tokens";
 
 // Our collection of icons
 const icons = {
@@ -59,7 +60,7 @@ type AppIconProps = SvgProps & {
 // Our reusable component
 export default function AppIcon({
   name,
-  size = 24,
+  size = sizing["icon-md"],
   ...props
 }: AppIconProps) {
   const SelectedIcon = icons[name];
@@ -73,4 +74,4 @@ export default function AppIcon({
   );
 }
 
-//example of usage: <AppIcon name="insulin-pen" size={24} color="#0B5DDF" />
+// Example: <AppIcon name="insulin-pen" size={sizing["icon-md"]} />

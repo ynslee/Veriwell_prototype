@@ -64,10 +64,10 @@ describe("Today responsive migration", () => {
     expect(progress).toEqual(expect.arrayContaining(["0%", "68%", "52%"]));
   });
 
-  it("bounds existing screens without changing phone bottom clearance", () => {
+  it("bounds existing screens and uses section spacing below their content", () => {
     act(() => { renderer = create(<ScreenContainer><Text>Content</Text></ScreenContainer>); });
     expect(renderer.root.findByType(Container).props.maxWidth).toBe("reading");
-    expect(renderer.root.findByType(ScrollView).props.contentContainerClassName).toContain("pb-[118px]");
+    expect(StyleSheet.flatten(renderer.root.findByType(ScrollView).props.contentContainerStyle).paddingBottom).toBe(24);
     act(() => { renderer.update(<ScreenContainer scroll={false} maxWidth="form"><Text>Content</Text></ScreenContainer>); });
     expect(renderer.root.findAllByType(ScrollView)).toHaveLength(0);
     expect(renderer.root.findByType(Container).props.maxWidth).toBe("form");

@@ -71,6 +71,14 @@ clearance as `bottomOffset`, excluding safe area already handled by Screen.
 Normal non-overlay navigation should not need that offset. Keyboard/scroll props
 use `scrollViewProps`; forms can use an appropriate keyboard-avoiding parent.
 
+Existing screens use `ScreenContainer`, which delegates to Screen. It inherits
+safe-area edges from `ScreenSafeAreaEdgesContext`. The tabs layout claims the
+bottom edge for AppTabBar, so tab screens retain only top/left/right edges.
+Screens below an opaque native header use
+`<ScreenContainer edges={["right", "bottom", "left"]}>`; the header owns the top
+inset. Full-screen forms keep all four edges. Scroll content ends with `section`
+spacing (24dp); in-flow navigation requires no extra bottom clearance.
+
 Grid uses native flex wrapping. Column counts are integers 1–6; omitted breakpoints
 inherit the previous count. Columns follow window width; cell widths follow the
 actual parent width and token gap. An inner `onLayout` measurement excludes padding
@@ -231,20 +239,24 @@ with nearby explanatory comments rather than turning every number into a token.
 ## Validation and remaining phases
 
 Check 320, 360, 412, 600, 840 and 1024dp, portrait/landscape, larger text, keyboards,
-and repeated resizing. Include values just below breakpoint edges. Expo still locks
-portrait; enabling rotation is a later reviewed change. Primitives do not detect a
-physical hinge. Phase 4 is in progress. Batch 1 covers shared bounds and Today metrics; batch 2
+and repeated resizing. Include values just below breakpoint edges. Batch 8 enables
+rotation in Expo configuration; rebuild native apps to apply it. Primitives do not
+detect a physical hinge. Phase 4 implementation is complete through batch 8;
+native visual verification is deferred at the user's request (2026-10-23).
+Batch 1 covers shared bounds and Today metrics; batch 2
 covers the glucose summary and chart. Batch 3 adapts date/time fields and pickers.
 Batch 4 covers glucose entry/details, targets, units, tags and shared form components.
 Batch 5 covers History, its date dialog and timeline, and Care settings.
 Batch 6 implements the approved token additions and migrates the medication flow.
 Batch 7 covers the remaining Today components, Auth and Coach, and unused glucose UI cleanup.
-Other screens still need feature-level migration.
+Batch 8 covers navigation, safe-area ownership and the last legacy size allowances.
+The native visual/interaction validation matrix below remains outstanding for a
+later pass; Jest does not measure native text or prove absence of clipping.
 
 ### Migration batch 1: shared bounds and Today metrics
 
-- ScreenContainer keeps the existing safe areas, 24dp phone gutter and 118dp bottom
-  clearance. Its content is centered and bounded at 720dp by default; callers can
+- At this stage ScreenContainer kept the existing safe areas, 24dp phone gutter
+  and 118dp bottom clearance (subsequently replaced in batch 8). Its content is centered and bounded at 720dp by default; callers can
   choose another approved limit. Gutters become 32dp at md and 40dp at lg.
 - Today selects the 1120dp dashboard limit. Metrics use two columns below 600dp
   and three from 600dp. The third phone tile occupies the next row. This addresses
@@ -663,9 +675,87 @@ Existing Today grid, auth-hook/navigation and glucose-service tests also pass.
 Renderer tests do not measure native text or keyboard layout. Native checks remain
 required for the dropdown, long copy, form keyboard states and enlarged text.
 
-The remaining migration is coordinated navigation/safe-area work: app header,
-tab bar, TabIcon and ScreenContainer bottom clearance. Rotation remains locked in
-app configuration pending that review and the portrait/landscape validation pass.
+The remaining navigation/safe-area migration is covered by batch 8 below.
+
+### Migration batch 8: navigation and safe areas
+
+- AppTabBar replaces the fixed 82dp bar with a flex row whose height follows its
+  children. Caption labels retain 12dp/800 typography, allow system scaling up to
+  2x and wrap without a line limit. Tabs have a 48dp minimum height, share the
+  available width and center within the dashboard content limit on wide windows.
+  Native safe-area padding handles the bottom and lateral insets on resize.
+- Navigation still emits tabPress/tabLongPress, honors preventDefault, preserves
+  route params and selected state, intercepts Add to open glucose entry, hides
+  Medications and retains Coach opacity. The bar reports its actual height to the
+  navigator through the public expo-router/js-tabs callback context.
+- ScreenContainer now delegates to Screen. Tabs own their bottom inset; glucose
+  entry, local/remote details and targets leave the top inset to their native
+  header. Full-screen Auth/medication screens retain all four safe-area edges.
+  All screen content ends with 24dp section spacing rather than 118dp clearance.
+- Header back controls retain their 44dp target and 24dp icon using named tokens.
+  Tab icons normalize from 22dp to 24dp, selected circles from 30dp to 32dp and
+  Add from 54dp to 52dp. Add is centered in its tab without the old 18dp offset.
+  AppIcon's default 24dp size also references icon-md. Navigation/floating-action
+  shadows reuse the approved tokens; the tab separator remains a native hairline.
+- Expo orientation changes from portrait to default so the OS can rotate the
+  window. The checked-in Android manifest also uses unspecified orientation.
+  This requires a native rebuild; existing generated iOS projects need their
+  configuration synchronized before rebuilding. It does not simulate folding or
+  detect a hardware hinge.
+- No new tokens. The legacy sizing allowlist is empty. Source lint finds no
+  unexplained arbitrary utility or numeric style-size occurrences.
+
+Phone differences to review: less blank space after scroll content; removal of
+the duplicate top inset below glucose headers; normalized tab icon sizes and Add
+position; bar height follows text and system insets instead of always being 82dp.
+Existing page gutters, content limits, routing and data behavior are preserved.
+
+Changed files:
+
+- `mobile/app/_layout.tsx`
+- `mobile/app/(tabs)/_layout.tsx`
+- `mobile/app.json`
+- `mobile/android/app/src/main/AndroidManifest.xml`
+- `mobile/components/AppTabBar.tsx` (new)
+- `mobile/components/TabIcon.tsx`
+- `mobile/components/icons/AppIcon.tsx`
+- `mobile/components/ScreenContainer.tsx`
+- `mobile/features/glucose/components/AddGlucoseScreen.tsx`
+- `mobile/features/glucose/components/GlucoseDetailsScreen.tsx`
+- `mobile/features/glucose/components/RemoteGlucoseDetails.tsx`
+- `mobile/features/glucose/components/GlucoseTargetScreen.tsx`
+- `mobile/features/today/components/TodayResponsive.test.tsx`
+- `mobile/integration/navigationSizing.test.tsx` (new)
+- `mobile/integration/authenticatedGlucose.test.ts` (tag-list fixture correction)
+- `mobile/eslint/design-system-baseline.json`
+- `docs/design-system.md`
+
+Validation: whole-project TypeScript, source lint, custom rule tests and native
+utility compilation pass. The last full Jest run had 328 passing tests and 3
+failures in `integration/authenticatedGlucose.test.ts`. Its mocked tag pages were
+then corrected to include the required `usage_count` and `recent_usage_count`
+fields, and all 3 tests passed on a targeted rerun. The full suite has not been
+rerun after that fixture correction. No production service or API behavior changed.
+Navigation regression tests cover selection/events, Add interception, hidden
+routes, scalable/untruncated label props, measured-height updates, and safe-area
+ownership. They do not measure native flex/text layout. A local Android SDK and
+emulator were found outside PATH and the emulator was started. The native build
+failed during Worklets/Screens configuration with the bundled Java 25 toolchain;
+no APK or native screen checks were completed. Further native build setup and
+visual verification are deferred at the user's request (2026-10-23).
+
+Deferred native verification (required to verify the original visual acceptance criteria):
+
+- At 320/360/412/600/840/1024dp, check Home metrics, glucose summary/chart,
+  History, Care, Auth and all medication forms in portrait and landscape.
+- Check 1x/2x system text, long field labels and input errors; paired controls
+  must align, labels must remain readable and tabs must grow without clipping.
+- Open tag/date/time dialogs and the keyboard on short landscape windows;
+  scroll to the last field and confirm save/cancel/back remain reachable.
+- Fold/unfold or resize repeatedly, including split-screen and breakpoint edges;
+  preserve drafts, selection and open dialog state.
+- Check devices with home-indicator/gesture/three-button navigation and cutouts;
+  inset padding must appear once, and the final screen control must remain visible.
 
 ## Guardrails
 
@@ -703,16 +793,10 @@ Test/spec files are excluded from these two sizing checks.
 
 ### Existing debt
 
-`mobile/eslint/design-system-baseline.json` now records 3 arbitrary utilities
-and 10 numeric-size occurrences in 4 files (after migration batch 7). This is a temporary migration
-allowlist, not the approved token vocabulary. Each allowance is scoped to a file,
-rule, value and occurrence count. An extra copy, a new value or a new file fails
-lint. Removed occurrences produce stale-allowance errors in remaining files.
-
-During a migration batch, remove/reduce the corresponding allowances; remove the
-whole entry when deleting a file. Do not expand or regenerate the allowlist to
-silence new code. A matching value moved within the same file can still consume
-an existing allowance; review remains necessary until that file is migrated.
+`mobile/eslint/design-system-baseline.json` is empty after batch 8. There are no
+remaining legacy arbitrary-utility or numeric-style-size allowances. Keep it
+empty; do not expand or regenerate it to silence new code. Use approved tokens,
+responsive layout or a narrowly explained geometry exception instead.
 
 ### Necessary geometry
 

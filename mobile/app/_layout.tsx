@@ -9,6 +9,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "../constants/theme";
+import { fontWeights, sizing, spacing } from "../constants/tokens";
 import { useGlucoseBackend, GlucoseProvider } from "../features/glucose";
 import { AppQueryProvider } from "../providers/AppQueryProvider";
 import { AuthProvider, useAuth } from "../features/auth";
@@ -34,15 +35,15 @@ function ApplicationProviders() {
             screenOptions={{
               headerBackVisible: false,
               headerLeft: ({ canGoBack }) => canGoBack ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} hitSlop={8} className="h-[44px] w-[44px] items-center justify-center">
-                  <ArrowLeftIcon size={24} color={colors.text} weight="regular" />
+                <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} hitSlop={spacing.sm} className="size-touch-compact items-center justify-center">
+                  <ArrowLeftIcon size={sizing["icon-md"]} color={colors.text} weight="regular" />
                 </Pressable>
               ) : null,
               contentStyle: { backgroundColor: colors.background },
               headerShadowVisible: false,
               headerStyle: { backgroundColor: colors.background },
               headerTintColor: colors.text,
-              headerTitleStyle: { fontWeight: "700" }
+              headerTitleStyle: { fontWeight: fontWeights.bold }
             }}
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />

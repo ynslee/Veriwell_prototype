@@ -16,7 +16,7 @@ export function AddGlucoseScreen() {
       behavior={Platform.select({ ios: "padding", android: undefined })}
       className="flex-1"
     >
-      <ScreenContainer maxWidth="form" scrollViewRef={form.validationScroll.scrollViewRef} contentRef={form.validationScroll.contentRef}>
+      <ScreenContainer maxWidth="form" edges={["right", "bottom", "left"]} scrollViewRef={form.validationScroll.scrollViewRef} contentRef={form.validationScroll.contentRef}>
         <View className="mb-xl">
           <Text variant="headline" weight="extrabold" className="mb-sm">Blood glucose</Text>
           <Text variant="small" tone="muted">Record a manual glucose measurement.</Text>

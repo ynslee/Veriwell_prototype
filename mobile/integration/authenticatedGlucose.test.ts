@@ -16,6 +16,8 @@ const tag = {
   id: "313e9745-d2e8-4e70-8ddd-d7704d03b3c2", name: "Morning walk",
   archived_at: null, created_at: "2026-10-16T05:30:00Z", updated_at: "2026-10-16T05:30:00Z"
 };
+// Tag-list responses include usage metadata; create responses return the tag itself.
+const tagSummary = { ...tag, usage_count: 1, recent_usage_count: 1 };
 const entry = {
   id: "c124bca0-59fd-4685-8a78-99fd8dd3f101", value: 115.2, unit: "mg/dL",
   measured_at: "2026-10-16T05:30:00Z", context: "fasting", source: "manual",
@@ -52,7 +54,7 @@ it("logs in, creates a tagged reading and reloads its canonical value through hi
   fetchImpl.mockResolvedValueOnce(response({ items: [], next_cursor: null }))
     .mockResolvedValueOnce(response(tag, 201)).mockResolvedValueOnce(response(entry, 201))
     .mockResolvedValueOnce(response({ items: [entry], next_cursor: null }))
-    .mockResolvedValueOnce(response({ items: [tag], next_cursor: null }));
+    .mockResolvedValueOnce(response({ items: [tagSummary], next_cursor: null }));
   const saved = await backend.submit(draft);
   const history = await backend.listPage();
   expect(saved).toMatchObject({ id: entry.id, value: 115.2, unit: "mg/dL", tags: [tag.name], measuredAt: entry.measured_at });
@@ -74,7 +76,7 @@ it("restores a new session with rotated credentials before loading saved history
   fetchImpl.mockResolvedValueOnce(response({ access: "access-restored", refresh: "refresh-rotated" }))
     .mockResolvedValueOnce(response(profile))
     .mockResolvedValueOnce(response({ items: [entry], next_cursor: null }))
-    .mockResolvedValueOnce(response({ items: [tag], next_cursor: null }));
+    .mockResolvedValueOnce(response({ items: [tagSummary], next_cursor: null }));
   await expect(restored.restore()).resolves.toEqual(profile);
   expect((await backendFor(restored).listPage()).measurements[0].id).toBe(entry.id);
   expect(fetchImpl.mock.calls[4]?.[1]?.headers).toMatchObject({ Authorization: "Bearer access-restored" });
@@ -86,7 +88,7 @@ it("rejects a failed submission without retrying the write or changing the draft
   const { fetchImpl, session, backendFor, login } = setup();
   await login();
   const original = { ...draft, tags: [...draft.tags!] };
-  fetchImpl.mockResolvedValueOnce(response({ items: [tag], next_cursor: null }))
+  fetchImpl.mockResolvedValueOnce(response({ items: [tagSummary], next_cursor: null }))
     .mockRejectedValueOnce(new TypeError("Network disconnected"));
   await expect(backendFor(session).submit(draft)).rejects.toMatchObject({ kind: "network" });
   expect(draft).toEqual(original);

@@ -1,4 +1,4 @@
-import { StyleSheet, View, type ColorValue } from "react-native";
+import { View, type ColorValue } from "react-native";
 import {
   HouseIcon,
   ChartBarIcon,
@@ -6,6 +6,7 @@ import {
   ChatCircleDotsIcon,
 } from "phosphor-react-native";
 import { colors } from "../constants/theme";
+import { shadows, sizing } from "../constants/tokens";
 import CareTeam from "../assets/icons/care-team.svg";
 
 type TabIconName = "home" | "review" | "add" | "coach" | "care";
@@ -20,7 +21,7 @@ const tabIcons = {
   home: HouseIcon,
   review: ChartBarIcon,
   coach: ChatCircleDotsIcon,
-  care: ({ size = 24, color }: { size?: number; color?: string }) => (
+  care: ({ size = sizing["icon-md"], color }: { size?: number; color?: string }) => (
     <CareTeam width={size} height={size} color={color} />
   ),
 };
@@ -28,9 +29,9 @@ const tabIcons = {
 export function TabIcon({ color, focused, name }: TabIconProps) {
   if (name === "add") {
     return (
-      <View style={styles.addCircle}>
+      <View className="size-button items-center justify-center rounded-pill bg-primary" style={{ boxShadow: shadows["floating-action"] }}>
         <PlusIcon
-          size={32}
+          size={sizing["icon-xl"]}
           color={colors.surface}
           weight="regular"
         />
@@ -42,34 +43,11 @@ export function TabIcon({ color, focused, name }: TabIconProps) {
   const iconColor = focused ? colors.surface : color;
 
   return (
-    <View style={[styles.iconShell, focused && styles.focusedShell]}>
+    <View className={`size-avatar-sm items-center justify-center rounded-pill ${focused ? "bg-primary" : ""}`}>
       <SelectedIcon
-        size={22}
+        size={sizing["icon-md"]}
         color={String(iconColor)}
       />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  iconShell: {
-    alignItems: "center",
-    height: 30,
-    justifyContent: "center",
-    width: 30
-  },
-  focusedShell: {
-    backgroundColor: colors.primary,
-    borderRadius: 15
-  },
-  addCircle: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: 27,
-    height: 54,
-    justifyContent: "center",
-    marginBottom: 18,
-    boxShadow: "0px 10px 16px rgba(11, 93, 223, 0.26)",
-    width: 54
-  },
-});

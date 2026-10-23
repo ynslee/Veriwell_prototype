@@ -10,7 +10,7 @@ export function RemoteGlucoseDetails({ measurementId }: { measurementId?: string
   const router = useGlucoseNavigation();
   const measurement = measurements.find(item => item.id === measurementId);
   return (
-    <ScreenContainer maxWidth="form">
+    <ScreenContainer maxWidth="form" edges={["right", "bottom", "left"]}>
       <Text variant="page-title" weight="black" className="mb-lg">Glucose reading</Text>
       {historyLoading ? <ActivityIndicator accessibilityLabel="Loading glucose reading" /> : null}
       {!measurement && !historyLoading ? (

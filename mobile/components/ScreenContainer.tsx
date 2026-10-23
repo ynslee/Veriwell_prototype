@@ -1,46 +1,20 @@
-import type { ReactNode, Ref } from "react";
-import { ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import type { ContentWidth } from "../constants/tokens";
-import { Container } from "./ui/Layout";
+import { createContext, useContext } from "react";
+import type { Edge } from "react-native-safe-area-context";
+import { Screen, type ScreenProps } from "./ui/Screen";
 
-interface ScreenContainerProps {
-  children: ReactNode;
-  scroll?: boolean;
-  scrollViewRef?: Ref<ScrollView>;
-  contentRef?: Ref<View>;
-  maxWidth?: ContentWidth | "none";
-}
+// In-flow navigation can claim its own safe-area edges for all of its screens.
+export const ScreenSafeAreaEdgesContext = createContext<Edge[]>(["top", "right", "bottom", "left"]);
+
+type ScreenContainerProps = Pick<ScreenProps, "children" | "scroll" | "maxWidth" | "edges" | "scrollViewRef" | "contentRef">;
 
 export function ScreenContainer({
   children,
   scroll = true,
+  maxWidth = "reading",
+  edges,
   scrollViewRef,
-  contentRef,
-  maxWidth = "reading"
+  contentRef
 }: ScreenContainerProps) {
-  if (!scroll) {
-    return (
-      <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 px-screen-x pt-lg md:px-xxl lg:px-3xl">
-          <Container maxWidth={maxWidth} className="flex-1">{children}</Container>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  return (
-    <SafeAreaView className="flex-1 bg-background">
-      <ScrollView
-        ref={scrollViewRef}
-        // Preserve existing phone bottom clearance until navigation/safe-area migration is reviewed together.
-        contentContainerClassName="grow px-screen-x pb-[118px] pt-lg md:px-xxl lg:px-3xl"
-        keyboardShouldPersistTaps="handled"
-      >
-        <Container maxWidth={maxWidth}>
-          {contentRef ? <View ref={contentRef} collapsable={false}>{children}</View> : children}
-        </Container>
-      </ScrollView>
-    </SafeAreaView>
-  );
+  const inheritedEdges = useContext(ScreenSafeAreaEdgesContext);
+  return <Screen scrollViewRef={scrollViewRef} contentRef={contentRef} scroll={scroll} maxWidth={maxWidth} edges={edges ?? inheritedEdges}>{children}</Screen>;
 }

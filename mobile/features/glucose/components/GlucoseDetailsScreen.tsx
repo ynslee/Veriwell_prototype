@@ -35,7 +35,7 @@ function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
   const { fields } = form;
   if (!form.available) {
     return (
-      <ScreenContainer maxWidth="form" scrollViewRef={form.validationScroll.scrollViewRef} contentRef={form.validationScroll.contentRef}>
+      <ScreenContainer maxWidth="form" edges={["right", "bottom", "left"]} scrollViewRef={form.validationScroll.scrollViewRef} contentRef={form.validationScroll.contentRef}>
         <Text variant="dialog-title" weight="black" className="mb-lg">Glucose reading</Text>
         <Text variant="small" tone="muted">This reading is no longer available.</Text>
       </ScreenContainer>
@@ -44,7 +44,7 @@ function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
 
   return (
     <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", android: undefined })} className="flex-1">
-      <ScreenContainer maxWidth="form">
+      <ScreenContainer maxWidth="form" edges={["right", "bottom", "left"]} scrollViewRef={form.validationScroll.scrollViewRef} contentRef={form.validationScroll.contentRef}>
         <View className="mb-xl flex-row items-center gap-md">
           <View className="size-avatar-lg shrink-0 items-center justify-center rounded-full bg-surface-muted">
             <DropIcon size={sizing["icon-lg"]} color={colors.primary} />
