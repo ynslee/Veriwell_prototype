@@ -1,7 +1,7 @@
 # Mobile design system
 
-Phase 2 adds the foundation. Screen migration and lint/editor guardrails follow in
-separate reviewed phases. Existing screen components remain unchanged.
+Phases 2 and 3 provide the foundation and guardrails. Screen migration follows in
+separately reviewed batches. Existing screen components remain unchanged.
 
 ## Start here
 
@@ -213,8 +213,91 @@ with nearby explanatory comments rather than turning every number into a token.
 Check 320, 360, 412, 600, 840 and 1024dp, portrait/landscape, larger text, keyboards,
 and repeated resizing. Include values just below breakpoint edges. Expo still locks
 portrait; enabling rotation is a later reviewed change. Primitives do not detect a
-physical hinge. Phase 3 adds lint/editor guardrails; Phase 4 migrates screens in
-reviewed batches. Legacy ScreenContainer and screen typography are unchanged here.
+physical hinge. Phase 4 migrates screens in reviewed batches. Legacy
+ScreenContainer and screen typography are unchanged here.
+
+## Guardrails
+
+Run these from `mobile/`:
+
+```sh
+npm run lint                    # All app/shared source and custom rules
+npm run typecheck               # Whole project, including primitive type contracts
+npm run typecheck:design-system # Isolated foundation/type-contract check
+npm run test:design-system     # Custom ESLint rules and real-config regression tests
+npm test                      # Rule tests, then the existing Jest suite
+```
+
+The local ESLint plugin requires no new package. In production source under app,
+components, features and hooks, the following are errors:
+
+- `design-system/no-arbitrary-values`: bracket utilities in strings or templates,
+  including `className`, `contentContainerClassName`, class maps, and helper returns.
+  Arbitrary properties such as `[width:48px]` also require an exception.
+- `design-system/no-numeric-sizes`: nonzero literal size properties, including
+  width/height/min/max, font size/line height, spacing, gap and borders/radii.
+  It checks object properties in inline styles, arrays, callbacks, StyleSheet
+  definitions and navigation options, including numeric conditional branches.
+- `design-system/explain-exceptions`: named design-system disable comments need a
+  reason after `--`. ESLint also rejects unused disable comments.
+
+Use tokens for fixed sizes. Percentages, zero resets, flex factors, aspect ratios,
+StyleSheet.hairlineWidth, token references and calculated layout values remain
+available. The rules are static checks, not a full data-flow analysis: they do not
+trace arbitrary variables/functions or prove that a calculation is responsive.
+Numeric SVG/icon props and domain data are outside the numeric object-property
+check. Avoid hiding hard-coded sizes in aliases, calculations or assembled strings.
+Token definitions are outside these rules; missing tokens still need approval.
+Test/spec files are excluded from these two sizing checks.
+
+### Existing debt
+
+`mobile/eslint/design-system-baseline.json` records the existing 500 arbitrary
+utilities and 20 numeric-size occurrences in 50 files. This is a temporary migration
+allowlist, not the approved token vocabulary. Each allowance is scoped to a file,
+rule, value and occurrence count. An extra copy, a new value or a new file fails
+lint. Removed occurrences produce stale-allowance errors in remaining files.
+
+During a migration batch, remove/reduce the corresponding allowances; remove the
+whole entry when deleting a file. Do not expand or regenerate the allowlist to
+silence new code. A matching value moved within the same file can still consume
+an existing allowance; review remains necessary until that file is migrated.
+
+### Necessary geometry
+
+Use a narrow exception with an explanation, rather than a blanket disable:
+
+```tsx
+// eslint-disable-next-line design-system/no-arbitrary-values -- Calendar cells occupy exactly one seventh of their parent.
+const calendarCellClass = "w-[14.2857%]";
+
+// eslint-disable-next-line design-system/no-numeric-sizes -- The supplied bitmap has an intrinsic 46dp display width.
+const artworkStyle = { width: 46 };
+```
+
+Place the comment immediately before the reported line. For larger calculations,
+keep a nearby explanation of the coordinate system. Remove disable comments once
+the exception is no longer needed. ESLint disable comments remain an explicit
+escape hatch; they are not a substitute for an approved new token.
+
+### Editor and types
+
+VS Code workspace settings explicitly associate `mobile/**` with the existing
+Tailwind config, enable completions in string values, and recognize both
+`className` and `contentContainerClassName`. The workspace recommends Tailwind CSS
+IntelliSense and ESLint. ESLint's working directory is `mobile/`, matching the CLI.
+These settings follow the [official IntelliSense configuration](https://github.com/tailwindlabs/tailwindcss-intellisense#experimental-extension-settings).
+
+After editing tokens/config, restart the Tailwind language server (or reload VS
+Code) and Expo if needed. In a TSX class attribute, `px-screen-`, `text-body`,
+`size-icon-` and `max-w-` should suggest the custom tokens. Variant, tone, weight,
+gap, content-width and grid-column props use TypeScript completion directly.
+
+`mobile/type-tests/primitives.tsx` is compile-only and must never be imported by
+the app. Its valid examples must compile; invalid examples use `@ts-expect-error`.
+If a primitive accidentally widens a prop to accept arbitrary strings/numbers,
+TypeScript reports an unused expectation and the check fails. No runtime screen
+or preview is added.
 
 References: [Android window size classes](https://developer.android.com/develop/ui/views/layout/use-window-size-classes),
 [NativeWind v4](https://www.nativewind.dev/blog/announcement-nativewind-v4),

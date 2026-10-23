@@ -199,10 +199,11 @@ their owning feature.
 
 These boundaries are enforced by ESLint in `eslint.config.cjs`. The lint rules
 reject imports from forbidden layers, cross-feature imports, and React or
-navigation imports from services and APIs. Currently, `npm run lint` checks only
-`app/` and shared `components/`. Also run `npx eslint features utils constants`
-to check feature and shared utility code when adding or moving code; do not
-bypass the rule by reaching through another layer.
+navigation imports from services and APIs. `npm run lint` checks app, components,
+features, hooks, shared source, primitive type contracts, and the custom lint
+rules. Do not bypass the rule by reaching through another layer. Design-system
+guardrails and their legacy allowlist are documented in
+[the design-system guide](../docs/design-system.md#guardrails).
 
 ### Styling
 

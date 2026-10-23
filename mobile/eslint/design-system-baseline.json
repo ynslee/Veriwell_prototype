@@ -1,0 +1,587 @@
+{
+  "app/_layout.tsx": {
+    "no-arbitrary-values": {
+      "h-[44px]": 1,
+      "w-[44px]": 1
+    }
+  },
+  "app/(tabs)/_layout.tsx": {
+    "no-numeric-sizes": {
+      "fontSize:12": 1,
+      "height:82": 1,
+      "paddingHorizontal:10": 1
+    }
+  },
+  "components/EmptyState.tsx": {
+    "no-arbitrary-values": {
+      "leading-[23px]": 1,
+      "text-[16px]": 1
+    }
+  },
+  "components/PrimaryButton.tsx": {
+    "no-arbitrary-values": {
+      "min-h-[52px]": 1,
+      "text-[17px]": 1
+    }
+  },
+  "components/ScreenContainer.tsx": {
+    "no-arbitrary-values": {
+      "pb-[118px]": 1
+    }
+  },
+  "components/SectionCard.tsx": {
+    "no-arbitrary-values": {
+      "text-[17px]": 1
+    }
+  },
+  "components/TabIcon.tsx": {
+    "no-numeric-sizes": {
+      "borderRadius:15": 1,
+      "borderRadius:27": 1,
+      "height:30": 1,
+      "height:54": 1,
+      "marginBottom:18": 1,
+      "width:30": 1,
+      "width:54": 1
+    }
+  },
+  "features/auth/components/AuthScreen.tsx": {
+    "no-arbitrary-values": {
+      "leading-[23px]": 1,
+      "min-h-[44px]": 1,
+      "min-h-[52px]": 1,
+      "text-[14px]": 1,
+      "text-[30px]": 1
+    }
+  },
+  "features/coach/components/CoachScreen.tsx": {
+    "no-arbitrary-values": {
+      "leading-[23px]": 2,
+      "text-[16px]": 2,
+      "text-[30px]": 1
+    }
+  },
+  "features/glucose/components/AddGlucoseScreen.tsx": {
+    "no-arbitrary-values": {
+      "leading-[22px]": 1,
+      "leading-[23px]": 1,
+      "min-h-[52px]": 1,
+      "rounded-[24px]": 1,
+      "text-[15px]": 1,
+      "text-[18px]": 1,
+      "text-[30px]": 1,
+      "w-[116px]": 1
+    }
+  },
+  "features/glucose/components/CareScreen.tsx": {
+    "no-arbitrary-values": {
+      "bg-[#ECFDF3]": 1,
+      "h-[60px]": 1,
+      "leading-[20px]": 4,
+      "leading-[22px]": 1,
+      "leading-[23px]": 1,
+      "min-h-[48px]": 1,
+      "opacity-[0.72]": 1,
+      "text-[13px]": 1,
+      "text-[14px]": 4,
+      "text-[15px]": 1,
+      "text-[18px]": 1,
+      "text-[30px]": 1,
+      "w-[60px]": 1
+    }
+  },
+  "features/glucose/components/CareSettingRows.tsx": {
+    "no-arbitrary-values": {
+      "h-[42px]": 2,
+      "leading-[20px]": 2,
+      "min-h-[86px]": 2,
+      "opacity-[0.68]": 1,
+      "opacity-[0.72]": 1,
+      "rounded-[21px]": 2,
+      "text-[13px]": 2,
+      "text-[14px]": 2,
+      "w-[42px]": 2
+    }
+  },
+  "features/glucose/components/CareSettingsSection.tsx": {
+    "no-arbitrary-values": {
+      "text-[18px]": 1
+    }
+  },
+  "features/glucose/components/GlucoseCard.tsx": {
+    "no-arbitrary-values": {
+      "leading-[23px]": 2,
+      "text-[16px]": 3,
+      "text-[34px]": 1
+    }
+  },
+  "features/glucose/components/GlucoseDateTimePickers.tsx": {
+    "no-arbitrary-values": {
+      "h-[248px]": 1,
+      "h-[32px]": 3,
+      "h-[40px]": 2,
+      "h-[44px]": 3,
+      "h-[6px]": 1,
+      "left-[121px]": 1,
+      "max-w-[360px]": 1,
+      "min-h-[44px]": 2,
+      "min-h-[48px]": 1,
+      "rounded-[24px]": 1,
+      "text-[20px]": 1,
+      "text-[30px]": 3,
+      "top-[121px]": 1,
+      "w-[14.2857%]": 1,
+      "w-[248px]": 1,
+      "w-[32px]": 1,
+      "w-[44px]": 5,
+      "w-[6px]": 1
+    },
+    "no-numeric-sizes": {
+      "borderRadius:4": 1,
+      "height:6": 1,
+      "height:8": 1,
+      "width:2": 2,
+      "width:8": 1
+    }
+  },
+  "features/glucose/components/GlucoseDetailsScreen.tsx": {
+    "no-arbitrary-values": {
+      "h-[44px]": 2,
+      "h-[46px]": 1,
+      "leading-[23px]": 1,
+      "min-h-[112px]": 1,
+      "min-h-[44px]": 1,
+      "min-h-[52px]": 2,
+      "rounded-[24px]": 1,
+      "text-[15px]": 1,
+      "text-[17px]": 1,
+      "text-[18px]": 1,
+      "text-[24px]": 1,
+      "text-[26px]": 1,
+      "text-[72px]": 1,
+      "w-[44px]": 2,
+      "w-[46px]": 1
+    }
+  },
+  "features/glucose/components/GlucoseFormFields.tsx": {
+    "no-arbitrary-values": {
+      "basis-[28%]": 1,
+      "h-[44px]": 2,
+      "min-h-[32px]": 1,
+      "min-h-[40px]": 2,
+      "min-h-[44px]": 1,
+      "min-h-[52px]": 4,
+      "min-h-[80px]": 1,
+      "min-h-[96px]": 1,
+      "min-w-[128px]": 2,
+      "min-w-[76px]": 1,
+      "rounded-[20px]": 1,
+      "rounded-[24px]": 4,
+      "w-[44px]": 2
+    }
+  },
+  "features/glucose/components/GlucoseHistoryRow.tsx": {
+    "no-arbitrary-values": {
+      "bg-[#FEEEEE]": 1,
+      "h-[36px]": 1,
+      "min-h-[62px]": 2,
+      "min-h-[74px]": 1,
+      "rounded-[18px]": 1,
+      "text-[14px]": 1,
+      "text-[15px]": 1,
+      "w-[1px]": 1,
+      "w-[36px]": 1,
+      "w-[40px]": 1,
+      "w-[68px]": 1
+    },
+    "no-numeric-sizes": {
+      "marginTop:4": 1
+    }
+  },
+  "features/glucose/components/GlucoseSummaryCard.tsx": {
+    "no-arbitrary-values": {
+      "h-[10px]": 1,
+      "h-[36px]": 1,
+      "leading-[48px]": 1,
+      "left-[-42px]": 1,
+      "min-h-[128px]": 1,
+      "min-h-[44px]": 1,
+      "min-w-[166px]": 1,
+      "min-w-[96px]": 1,
+      "rounded-[18px]": 1,
+      "rounded-[5px]": 1,
+      "text-[13px]": 1,
+      "text-[15px]": 2,
+      "text-[16px]": 1,
+      "text-[18px]": 1,
+      "text-[44px]": 1,
+      "top-[30px]": 1,
+      "w-[10px]": 1,
+      "w-[36px]": 1
+    }
+  },
+  "features/glucose/components/GlucoseTagDialog.tsx": {
+    "no-arbitrary-values": {
+      "h-[44px]": 1,
+      "leading-[24px]": 5,
+      "min-h-[48px]": 3,
+      "min-h-[52px]": 1,
+      "text-[22px]": 1,
+      "w-[44px]": 1
+    }
+  },
+  "features/glucose/components/GlucoseTagPicker.tsx": {
+    "no-arbitrary-values": {
+      "h-[44px]": 4,
+      "max-h-[320px]": 1,
+      "max-h-[85%]": 1,
+      "max-w-[420px]": 1,
+      "min-h-[48px]": 4,
+      "min-h-[64px]": 2,
+      "rounded-[24px]": 1,
+      "text-[22px]": 1,
+      "w-[32px]": 1,
+      "w-[44px]": 3
+    }
+  },
+  "features/glucose/components/GlucoseTargetScreen.tsx": {
+    "no-arbitrary-values": {
+      "leading-[22px]": 3,
+      "min-h-[52px]": 2,
+      "text-[15px]": 8,
+      "text-[18px]": 2,
+      "text-[24px]": 1,
+      "text-[28px]": 1
+    }
+  },
+  "features/glucose/components/GlucoseTrendChart.tsx": {
+    "no-arbitrary-values": {
+      "h-[104px]": 3,
+      "h-[128px]": 1,
+      "h-[12px]": 1,
+      "h-[3px]": 1,
+      "left-[117px]": 1,
+      "left-[39px]": 1,
+      "left-[78px]": 1,
+      "rounded-[2px]": 1,
+      "rounded-[6px]": 1,
+      "text-[11px]": 4,
+      "top-[12px]": 3,
+      "w-[12px]": 1,
+      "w-[156px]": 3,
+      "w-[174px]": 1,
+      "w-[1px]": 3
+    }
+  },
+  "features/glucose/components/GlucoseUnitDropdown.tsx": {
+    "no-arbitrary-values": {
+      "min-h-[48px]": 1,
+      "min-h-[52px]": 1,
+      "top-[56px]": 1
+    }
+  },
+  "features/glucose/components/GlucoseUnitSelector.tsx": {
+    "no-arbitrary-values": {
+      "min-h-[48px]": 1,
+      "text-[16px]": 1
+    }
+  },
+  "features/glucose/components/HistoryScreen.tsx": {
+    "no-arbitrary-values": {
+      "bg-[#FEEEEE]": 1,
+      "border-b-[3px]": 1,
+      "h-[36px]": 1,
+      "min-h-[36px]": 1,
+      "min-h-[38px]": 1,
+      "min-h-[44px]": 2,
+      "min-h-[62px]": 2,
+      "min-h-[74px]": 1,
+      "opacity-[0.52]": 4,
+      "rounded-[18px]": 1,
+      "text-[14px]": 2,
+      "text-[15px]": 6,
+      "text-[27px]": 1,
+      "w-[1px]": 1,
+      "w-[36px]": 1,
+      "w-[40px]": 1,
+      "w-[68px]": 1
+    },
+    "no-numeric-sizes": {
+      "marginTop:4": 1
+    }
+  },
+  "features/glucose/components/RemoteGlucoseDetails.tsx": {
+    "no-arbitrary-values": {
+      "min-h-[44px]": 1,
+      "text-[27px]": 1,
+      "text-[32px]": 1
+    }
+  },
+  "features/history/components/HistoryDateFilter.tsx": {
+    "no-arbitrary-values": {
+      "h-[48px]": 1,
+      "max-w-[360px]": 1,
+      "min-h-[44px]": 2,
+      "min-h-[48px]": 3,
+      "min-h-[52px]": 1,
+      "rounded-[24px]": 1,
+      "text-[15px]": 1,
+      "text-[20px]": 1,
+      "w-[48px]": 1
+    }
+  },
+  "features/history/components/HistoryScreen.tsx": {
+    "no-arbitrary-values": {
+      "border-b-[3px]": 1,
+      "min-h-[36px]": 1,
+      "opacity-[0.52]": 2,
+      "text-[14px]": 1,
+      "text-[15px]": 4,
+      "text-[27px]": 1
+    }
+  },
+  "features/medications/components/AddMedicationScreen.tsx": {
+    "no-arbitrary-values": {
+      "leading-[17px]": 1,
+      "text-[12px]": 1,
+      "text-[15px]": 3
+    }
+  },
+  "features/medications/components/EditMedicationScreen.tsx": {
+    "no-arbitrary-values": {
+      "leading-[17px]": 1,
+      "leading-[22px]": 1,
+      "text-[12px]": 1,
+      "text-[15px]": 2
+    }
+  },
+  "features/medications/components/LogMedicationScreen.tsx": {
+    "no-arbitrary-values": {
+      "h-[58px]": 1,
+      "leading-[22px]": 1,
+      "min-h-[52px]": 1,
+      "text-[15px]": 3,
+      "text-[17px]": 1,
+      "text-[19px]": 1,
+      "w-[58px]": 1
+    }
+  },
+  "features/medications/components/MedicationChoiceControls.tsx": {
+    "no-arbitrary-values": {
+      "leading-[17px]": 1,
+      "min-h-[42px]": 1,
+      "min-h-[48px]": 1,
+      "text-[12px]": 1,
+      "text-[14px]": 1,
+      "text-[15px]": 2
+    }
+  },
+  "features/medications/components/MedicationDetailsScreen.tsx": {
+    "no-arbitrary-values": {
+      "h-[58px]": 1,
+      "leading-[20px]": 1,
+      "leading-[22px]": 2,
+      "text-[14px]": 1,
+      "text-[15px]": 2,
+      "text-[20px]": 1,
+      "w-[58px]": 1
+    }
+  },
+  "features/medications/components/MedicationForm.tsx": {
+    "no-arbitrary-values": {
+      "h-[22px]": 1,
+      "h-[44px]": 1,
+      "leading-[17px]": 1,
+      "min-h-[42px]": 1,
+      "min-h-[46px]": 1,
+      "min-h-[48px]": 1,
+      "min-h-[58px]": 1,
+      "min-h-[84px]": 1,
+      "min-h-[96px]": 1,
+      "text-[12px]": 1,
+      "text-[14px]": 4,
+      "text-[15px]": 2,
+      "text-[26px]": 1,
+      "w-[22px]": 1,
+      "w-[44px]": 1
+    }
+  },
+  "features/medications/components/MedicationGlyphs.tsx": {
+    "no-numeric-sizes": {
+      "height:40": 1,
+      "width:40": 1
+    }
+  },
+  "features/medications/components/MedicationRows.tsx": {
+    "no-arbitrary-values": {
+      "h-[30px]": 1,
+      "h-[8px]": 1,
+      "leading-[19px]": 2,
+      "min-h-[34px]": 1,
+      "min-h-[38px]": 2,
+      "min-h-[48px]": 2,
+      "min-h-[52px]": 1,
+      "min-h-[70px]": 2,
+      "min-w-[62px]": 2,
+      "min-w-[72px]": 1,
+      "rounded-[15px]": 1,
+      "rounded-[4px]": 1,
+      "text-[13px]": 1,
+      "text-[14px]": 4,
+      "text-[15px]": 1,
+      "w-[18px]": 1,
+      "w-[30px]": 1,
+      "w-[8px]": 1
+    }
+  },
+  "features/medications/components/MedicationScheduleControls.tsx": {
+    "no-arbitrary-values": {
+      "h-[24px]": 1,
+      "h-[36px]": 1,
+      "rounded-[12px]": 1,
+      "rounded-[18px]": 1,
+      "text-[11px]": 1,
+      "text-[13px]": 1,
+      "text-[15px]": 2,
+      "w-[24px]": 1,
+      "w-[36px]": 1
+    }
+  },
+  "features/medications/components/MedicationScheduleScreen.tsx": {
+    "no-arbitrary-values": {
+      "leading-[20px]": 1,
+      "text-[14px]": 1
+    }
+  },
+  "features/medications/components/MedicationSearchControls.tsx": {
+    "no-arbitrary-values": {
+      "h-[36px]": 2,
+      "h-[40px]": 1,
+      "min-h-[48px]": 1,
+      "min-h-[52px]": 1,
+      "min-h-[54px]": 1,
+      "min-h-[58px]": 1,
+      "min-w-[248px]": 1,
+      "rounded-[20px]": 1,
+      "text-[11px]": 1,
+      "w-[36px]": 2,
+      "w-[40px]": 1
+    }
+  },
+  "features/medications/components/MedicationsScreen.tsx": {
+    "no-arbitrary-values": {
+      "h-[48px]": 1,
+      "leading-[20px]": 1,
+      "leading-[23px]": 1,
+      "min-h-[82px]": 1,
+      "rounded-[24px]": 1,
+      "text-[13px]": 1,
+      "text-[14px]": 1,
+      "text-[18px]": 1,
+      "text-[30px]": 1,
+      "w-[48px]": 1
+    }
+  },
+  "features/medications/components/MedicationSummaryControls.tsx": {
+    "no-arbitrary-values": {
+      "h-[28px]": 1,
+      "leading-[20px]": 1,
+      "min-h-[82px]": 1,
+      "text-[12px]": 1,
+      "text-[14px]": 2,
+      "text-[15px]": 1,
+      "w-[28px]": 1
+    }
+  },
+  "features/medications/components/MedicationSummaryScreen.tsx": {
+    "no-arbitrary-values": {
+      "h-[54px]": 1,
+      "min-h-[58px]": 1,
+      "text-[13px]": 1,
+      "text-[15px]": 1,
+      "text-[19px]": 1,
+      "w-[54px]": 1
+    }
+  },
+  "features/medications/components/ReminderSettingsScreen.tsx": {
+    "no-arbitrary-values": {
+      "leading-[17px]": 1,
+      "min-h-[42px]": 2,
+      "text-[12px]": 1,
+      "text-[13px]": 1,
+      "text-[15px]": 3
+    }
+  },
+  "features/medications/components/SearchMedicationScreen.tsx": {
+    "no-arbitrary-values": {
+      "leading-[20px]": 2,
+      "text-[14px]": 2,
+      "text-[17px]": 2
+    }
+  },
+  "features/today/components/DashboardMetricTile.tsx": {
+    "no-arbitrary-values": {
+      "h-[6px]": 2,
+      "min-h-[112px]": 1,
+      "min-h-[32px]": 1,
+      "opacity-[0.72]": 1,
+      "rounded-[4px]": 2,
+      "text-[12px]": 1,
+      "text-[13px]": 1,
+      "text-[14px]": 1,
+      "text-[27px]": 1
+    }
+  },
+  "features/today/components/TodayHeader.tsx": {
+    "no-arbitrary-values": {
+      "h-[13px]": 1,
+      "h-[44px]": 1,
+      "min-h-[36px]": 1,
+      "min-h-[44px]": 1,
+      "min-w-[196px]": 1,
+      "opacity-[0.52]": 2,
+      "right-[8px]": 1,
+      "rounded-[7px]": 1,
+      "text-[14px]": 1,
+      "text-[15px]": 1,
+      "text-[16px]": 1,
+      "text-[27px]": 1,
+      "top-[44px]": 1,
+      "top-[7px]": 1,
+      "w-[13px]": 1,
+      "w-[44px]": 1
+    }
+  },
+  "features/today/components/TodayInsightCard.tsx": {
+    "no-arbitrary-values": {
+      "h-[60px]": 1,
+      "leading-[24px]": 1,
+      "min-h-[38px]": 1,
+      "opacity-[0.72]": 1,
+      "rounded-[30px]": 1,
+      "text-[14px]": 1,
+      "text-[16px]": 1,
+      "text-[17px]": 1,
+      "w-[60px]": 1
+    }
+  },
+  "features/today/components/TodayLogSection.tsx": {
+    "no-arbitrary-values": {
+      "h-[52px]": 2,
+      "min-h-[82px]": 2,
+      "opacity-[0.72]": 1,
+      "text-[14px]": 2,
+      "text-[16px]": 3,
+      "text-[18px]": 1,
+      "w-[52px]": 2
+    }
+  },
+  "features/today/components/TodayNextUpCard.tsx": {
+    "no-arbitrary-values": {
+      "min-h-[70px]": 1,
+      "opacity-[0.72]": 1,
+      "text-[14px]": 2,
+      "text-[16px]": 1
+    }
+  }
+}

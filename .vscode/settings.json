@@ -13,5 +13,21 @@
     "Veri",
     "veriwell",
     "Pressable"
+  ],
+  "tailwindCSS.experimental.configFile": {
+    "mobile/tailwind.config.cjs": "mobile/**"
+  },
+  "tailwindCSS.classAttributes": [
+    "class",
+    "className",
+    "contentContainerClassName"
+  ],
+  "editor.quickSuggestions": {
+    "strings": "on"
+  },
+  "eslint.workingDirectories": [
+    {
+      "directory": "mobile"
+    }
   ]
 }

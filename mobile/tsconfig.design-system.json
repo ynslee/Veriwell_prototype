@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "components/ui/**/*.tsx",
+    "components/ui/index.ts",
+    "constants/tokens.ts",
+    "hooks/useBreakpoint.ts",
+    "type-tests/**/*.tsx",
+    "nativewind-env.d.ts"
+  ],
+  "exclude": ["**/*.test.tsx", "**/*.spec.tsx", "node_modules"]
+}

@@ -1,3 +1,6 @@
+/* global __dirname */
+const designSystem = require("./eslint/design-system.cjs");
+const designSystemBaseline = require("./eslint/design-system-baseline.json");
 const expoConfig = require("eslint-config-expo/flat");
 
 const architectureMessage = "Respect the app layer boundaries: dependencies may only point downward.";
@@ -23,6 +26,18 @@ const featureCrossImports = [
 
 module.exports = [
   ...expoConfig,
+  {
+    files: ["{app,components,features,hooks}/**/*.{js,jsx,ts,tsx}"],
+    ignores: ["**/*.{test,spec}.*", "**/__tests__/**"],
+    plugins: { "design-system": designSystem },
+    settings: { "design-system": { root: __dirname, legacy: designSystemBaseline } },
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    rules: {
+      "design-system/no-arbitrary-values": "error",
+      "design-system/no-numeric-sizes": "error",
+      "design-system/explain-exceptions": "error"
+    }
+  },
   {
     files: ["app/**/*.{js,jsx,ts,tsx}"],
     rules: {
