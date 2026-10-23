@@ -6,6 +6,7 @@ export function AverageGlucoseHeader({ model }: { model: TrendsView }) {
     <View className="flex-row flex-wrap items-center justify-between gap-sm">
       <Text accessibilityRole="header" className="text-[18px] font-medium text-text-muted">Average glucose</Text>
       <View accessibilityLabel="Glucose display unit" className="flex-row rounded-pill bg-surface-muted p-xs">
+        {/*TODO: Fix global change of glucose unit */}
         {(["mg/dL", "mmol/L"] as const).map((unit) => <Pressable
           key={unit}
           accessibilityRole="button"
