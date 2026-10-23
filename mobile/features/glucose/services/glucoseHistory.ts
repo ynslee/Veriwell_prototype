@@ -1,14 +1,23 @@
 import { createGlucoseEntriesApi, type GlucoseEntriesApiOptions, type GlucoseEntriesApi } from "../api/glucoseEntriesApi";
 import { createGlucoseSubmissionService } from "./glucoseSubmission";
-import type { GlucoseMeasurement } from "../types";
+import type { GlucoseMeasurement, GlucoseMeasurementChanges, NewGlucoseMeasurement } from "../types";
 
 export interface GlucoseHistoryPage {
   measurements: GlucoseMeasurement[];
   nextCursor: string | null;
 }
 
+export interface GlucoseHistoryService {
+  listPage: (cursor?: string, signal?: AbortSignal) => Promise<GlucoseHistoryPage>;
+  submit: (measurement: NewGlucoseMeasurement) => Promise<GlucoseMeasurement>;
+  update: (measurement: GlucoseMeasurement, changes: GlucoseMeasurementChanges) => Promise<GlucoseMeasurement>;
+  remove: (measurement: GlucoseMeasurement) => Promise<void>;
+}
+
 export function createGlucoseHistoryService(api: GlucoseEntriesApi) {
+  const submission = createGlucoseSubmissionService(api);
   return {
+    submit: submission.submit,
     async listPage(cursor?: string, signal?: AbortSignal): Promise<GlucoseHistoryPage> {
       const page = await api.listEntries({ cursor, signal });
       const neededTags = new Set(page.items.flatMap(entry => entry.tag_ids));
@@ -36,13 +45,15 @@ export function createGlucoseHistoryService(api: GlucoseEntriesApi) {
         })),
         nextCursor: page.next_cursor
       };
-    }
+    },
+    update: submission.update,
+    remove: submission.remove
   };
 }
 
 export function createGlucoseBackend(options: GlucoseEntriesApiOptions) {
   const api = createGlucoseEntriesApi(options);
-  return { ...createGlucoseHistoryService(api), ...createGlucoseSubmissionService(api) };
+  return createGlucoseHistoryService(api);
 }
 
 export interface GlucoseRemoteBackend {

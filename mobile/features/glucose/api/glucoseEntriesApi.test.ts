@@ -94,6 +94,28 @@ describe("glucose entry API client", () => {
     expect(JSON.parse(String(init?.body))).toEqual(request);
   });
 
+  it("patches one glucose entry with the validated request", async () => {
+    const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
+      .mockResolvedValue(jsonResponse(response, 200));
+    const api = makeApi(fetchImpl);
+
+    await expect(api.updateEntry(response.id, request)).resolves.toEqual(response);
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://api.veriwell.test/api/v1/glucose-entries/${response.id}`);
+    expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe("PATCH");
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))).toEqual(request);
+  });
+
+  it("deletes one glucose entry and accepts the API's empty success response", async () => {
+    const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
+      .mockResolvedValue(jsonResponse(undefined, 204));
+    const api = makeApi(fetchImpl);
+
+    await expect(api.deleteEntry(response.id)).resolves.toBeUndefined();
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`https://api.veriwell.test/api/v1/glucose-entries/${response.id}`);
+    expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe("DELETE");
+    expect(fetchImpl.mock.calls[0]?.[1]?.body).toBeUndefined();
+  });
+
   it("lists the user's active tags using the authenticated API", async () => {
     const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
       .mockResolvedValue(jsonResponse({ items: [tagResponse], next_cursor: null }, 200));

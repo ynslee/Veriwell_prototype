@@ -110,7 +110,7 @@ export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = fa
 export function GlucoseFormPickers({ form }: { form: GlucoseFormFieldsState }) {
   return (
     <>
-      {form.tagPickerOpen ? <GlucoseTagPicker availableTags={form.tagCatalog} selectedTags={form.draft.tags} onCreate={form.createTag} onRename={form.renameTag} onDelete={form.deleteTag} onApply={form.applyTags} onClose={form.closeTagPicker} /> : null}
+      {form.tagPickerOpen ? <GlucoseTagPicker availableTags={form.tagCatalog} selectedTags={form.draft.tags} onCreate={form.createTag} onRename={form.renameTag} onDelete={form.deleteTag} onApply={form.applyTags} onClose={form.closeTagPicker} allowManagement={form.canManageTags} /> : null}
       {form.picker === "date" ? <GlucoseCalendarPicker value={form.draft.dateInput} onSelect={form.changeDate} onClose={form.closePicker} /> : null}
       {form.picker === "time" ? <GlucoseClockPicker value={form.draft.timeInput} onSelect={form.changeTime} onClose={form.closePicker} /> : null}
     </>

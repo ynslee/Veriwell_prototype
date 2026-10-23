@@ -11,7 +11,7 @@ export function useGlucoseFormFields(initialize: () => GlucoseFormDraft) {
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
-  const { tags, createTag, renameTag, deleteTag } = useGlucose();
+  const { tags, createTag, renameTag, deleteTag, isRemote } = useGlucose();
   const [notesOpen, setNotesOpen] = useState(false);
   const [picker, setPicker] = useState<"date" | "time" | null>(null);
   const change = <K extends keyof GlucoseFormDraft>(field: K, value: GlucoseFormDraft[K]) => {
@@ -19,7 +19,7 @@ export function useGlucoseFormFields(initialize: () => GlucoseFormDraft) {
     setError(null);
   };
   return {
-    initial, draft, setDraft, error, setError,
+    initial, draft, setDraft, error, setError, canManageTags: !isRemote,
     contextOptions: glucoseContextOptions.map((value) => ({ value, label: glucoseContextLabels[value], selected: draft.context === value })),
     tagOptions: tags.filter((tag) => glucoseTagSuggestions.some((name) => glucoseTagKey(name) === glucoseTagKey(tag.name)) || draft.tags.some((name) => glucoseTagKey(name) === glucoseTagKey(tag.name))).map((tag) => ({
       label: tag.name, selected: draft.tags.some((name) => glucoseTagKey(name) === glucoseTagKey(tag.name))

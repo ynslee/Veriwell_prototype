@@ -45,8 +45,8 @@ interface GlucoseState {
   latestMeasurement: GlucoseMeasurement | null;
   addMeasurement: (measurement: NewGlucoseMeasurement) => GlucoseMeasurement;
   submitMeasurement: (measurement: NewGlucoseMeasurement) => Promise<GlucoseMeasurement>;
-  updateMeasurement: (id: string, changes: GlucoseMeasurementChanges) => void;
-  deleteMeasurement: (id: string) => void;
+  updateMeasurement: (id: string, changes: GlucoseMeasurementChanges) => void | Promise<void>;
+  deleteMeasurement: (id: string) => void | Promise<void>;
   preferredUnit: GlucoseUnit;
   setPreferredUnit: (unit: GlucoseUnit) => void;
   target: GlucoseTarget;
@@ -78,7 +78,7 @@ export function GlucoseProvider({
   suggestTrendFromBackend,
   submitGlucoseEntry
 }: GlucoseProviderProps) {
-  const { query: historyQuery, measurements: serverMeasurements, submit: submitRemote } = useGlucoseHistory(remote);
+  const { query: historyQuery, measurements: serverMeasurements, submit: submitRemote, update: updateRemote, remove: removeRemote } = useGlucoseHistory(remote);
   const {
     isLoading: historyLoading, isFetching: historyFetching, error: historyError,
     hasNextPage: hasMoreHistory, isFetchingNextPage: historyLoadingMore,
@@ -207,7 +207,11 @@ export function GlucoseProvider({
     return nextMeasurement;
   }, [addMeasurement, commitRecords, submitGlucoseEntry, remote, submitRemote]);
   const updateMeasurement = useCallback((id: string, changes: GlucoseMeasurementChanges) => {
-    if (remote) throw new Error("Editing server-owned readings is not connected yet.");
+    if (remote) {
+      const measurement = serverMeasurements.find(item => item.id === id);
+      if (!measurement) throw new Error("This reading is no longer available. Refresh history and try again.");
+      return updateRemote(measurement, changes).then(() => undefined);
+    }
     const current = currentRecords.current;
     const original = current.measurements.find((measurement) => measurement.id === id);
     if (!original) throw new Error("This reading is no longer available.");
@@ -215,12 +219,16 @@ export function GlucoseProvider({
     const nextTags = mergeLocalGlucoseTags(current.tags, updated.tags ?? [], createLocalTagId);
     const nextMeasurement = { ...updated, tags: updated.tags ? resolveGlucoseTagNames(nextTags, updated.tags) : undefined };
     commitRecords({ tags: nextTags, measurements: sortMeasurements(current.measurements.map((measurement) => measurement.id === id ? nextMeasurement : measurement)) });
-  }, [commitRecords, remote]);
+  }, [commitRecords, remote, serverMeasurements, updateRemote]);
   const deleteMeasurement = useCallback((id: string) => {
-    if (remote) throw new Error("Deleting server-owned readings is not connected yet.");
+    if (remote) {
+      const measurement = serverMeasurements.find(item => item.id === id);
+      if (!measurement) throw new Error("This reading is no longer available. Refresh history and try again.");
+      return removeRemote(measurement);
+    }
     const current = currentRecords.current;
     commitRecords({ ...current, measurements: current.measurements.filter((measurement) => measurement.id !== id) });
-  }, [commitRecords, remote]);
+  }, [commitRecords, remote, serverMeasurements, removeRemote]);
   const createTag = useCallback((name: string) => {
     const current = currentRecords.current;
     const tag = { id: createLocalTagId(), name: validateGlucoseTagName(name, current.tags) };

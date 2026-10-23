@@ -21,8 +21,11 @@ interface GlucoseDetailsScreenProps {
 }
 
 export function GlucoseDetailsScreen({ measurementId }: GlucoseDetailsScreenProps) {
-  const { isRemote } = useGlucose();
-  return isRemote ? <RemoteGlucoseDetails measurementId={measurementId} /> : <EditableGlucoseDetails measurementId={measurementId} />;
+  const { isRemote, measurements } = useGlucose();
+  const measurement = measurements.find((item) => item.id === measurementId);
+  return isRemote && measurement?.source !== "manual"
+    ? <RemoteGlucoseDetails measurementId={measurementId} />
+    : <EditableGlucoseDetails measurementId={measurementId} />;
 }
 
 function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
@@ -97,10 +100,10 @@ function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
         <GlucoseFormFields form={fields} fieldErrors={fields.fieldErrors} onDateBlur={() => form.blurField("dateInput")} onTimeBlur={() => form.blurField("timeInput")} />
 
         <View className="mb-lg flex-row gap-md">
-          <Pressable accessibilityRole="button" accessibilityLabel="Discard glucose changes" onPress={form.close} className="min-h-[52px] flex-row items-center justify-center gap-sm rounded-md bg-surface-muted px-lg">
+          <Pressable accessibilityRole="button" accessibilityLabel="Discard glucose changes" disabled={form.saving || form.deleting} onPress={form.close} className="min-h-[52px] flex-row items-center justify-center gap-sm rounded-md bg-surface-muted px-lg">
             <XIcon size={20} color={colors.textMuted} /><Text className="text-base font-bold text-text-muted">Discard</Text>
           </Pressable>
-          <View className="flex-1"><PrimaryButton accessibilityLabel="Save glucose changes" label="Save reading" className="flex-row gap-sm" leadingIcon={<CheckIcon size={20} color={colors.surface} />} onPress={form.save} /></View>
+          <View className="flex-1"><PrimaryButton accessibilityLabel="Save glucose changes" label={form.saving ? "Saving…" : "Save reading"} disabled={form.saving || form.deleting} className="flex-row gap-sm" leadingIcon={<CheckIcon size={20} color={colors.surface} />} onPress={form.save} /></View>
         </View>
         {fields.error ? <Text accessibilityLiveRegion="polite" className="mb-lg text-[15px] font-bold text-danger">{fields.error}</Text> : null}
         <View className="mb-lg gap-sm">
@@ -108,8 +111,8 @@ function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
           <Text className="text-base text-text-muted">Created: {form.createdAtLabel}</Text>
           <Text className="text-base text-text-muted">Updated: {form.updatedAtLabel}</Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={form.confirmDelete} className="mt-md min-h-[52px] items-center justify-center rounded-md border border-danger bg-surface">
-          <Text style={{ color: colors.danger }} className="text-[17px] font-extrabold">Delete reading</Text>
+        <Pressable accessibilityRole="button" disabled={form.saving || form.deleting} onPress={form.confirmDelete} className="mt-md min-h-[52px] items-center justify-center rounded-md border border-danger bg-surface">
+          <Text style={{ color: colors.danger }} className="text-[17px] font-extrabold">{form.deleting ? "Deleting…" : "Delete reading"}</Text>
         </Pressable>
       </ScreenContainer>
       <GlucoseFormPickers form={fields} />

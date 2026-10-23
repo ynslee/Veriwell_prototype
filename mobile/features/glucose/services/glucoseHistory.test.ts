@@ -11,7 +11,7 @@ const entry: GlucoseEntryResponse = {
 
 function makeApi(): GlucoseEntriesApi {
   return {
-    create: jest.fn(), listTags: jest.fn(), createTag: jest.fn(),
+    create: jest.fn(), updateEntry: jest.fn(), deleteEntry: jest.fn(), listTags: jest.fn(), createTag: jest.fn(),
     listEntries: jest.fn().mockResolvedValue({ items: [entry], next_cursor: "older-readings" }),
     listTagPage: jest.fn()
   };

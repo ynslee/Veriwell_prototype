@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { GlucoseHistoryPage, GlucoseRemoteBackend } from "../services/glucoseHistory";
-import type { GlucoseMeasurement } from "../types";
+import type { GlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
 import { sortMeasurements } from "../services/glucose";
 
 export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
@@ -48,6 +48,37 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     return created;
   }, [remote, client]);
 
+  const update = useCallback(async (measurement: GlucoseMeasurement, changes: GlucoseMeasurementChanges) => {
+    if (!remote) throw new Error("Sign in to update glucose readings.");
+    const updated = await remote.service.update(measurement, changes);
+    if (!active.current) return updated;
+    const key = ["glucose", remote.accountId, "history"] as const;
+    client.setQueryData<InfiniteData<GlucoseHistoryPage>>(key, old => old && ({
+      ...old,
+      pages: old.pages.map(page => ({
+        ...page,
+        measurements: page.measurements.map(item => item.id === updated.id ? updated : item)
+      }))
+    }));
+    void client.invalidateQueries({ queryKey: key });
+    return updated;
+  }, [remote, client]);
+
+  const remove = useCallback(async (measurement: GlucoseMeasurement) => {
+    if (!remote) throw new Error("Sign in to delete glucose readings.");
+    await remote.service.remove(measurement);
+    if (!active.current) return;
+    const key = ["glucose", remote.accountId, "history"] as const;
+    client.setQueryData<InfiniteData<GlucoseHistoryPage>>(key, old => old && ({
+      ...old,
+      pages: old.pages.map(page => ({
+        ...page,
+        measurements: page.measurements.filter(item => item.id !== measurement.id)
+      }))
+    }));
+    void client.invalidateQueries({ queryKey: key });
+  }, [remote, client]);
+
   const measurements = useMemo(() => {
     const unique = new Map<string, GlucoseMeasurement>();
     for (const page of query.data?.pages ?? []) {
@@ -55,5 +86,5 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     }
     return sortMeasurements([...unique.values()]);
   }, [query.data]);
-  return { query, measurements, submit };
+  return { query, measurements, submit, update, remove };
 }

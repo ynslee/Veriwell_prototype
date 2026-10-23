@@ -12,8 +12,10 @@ import type { GlucoseFormDraft, GlucoseFormErrors, GlucoseUnit } from "../types"
 
 export function useEditGlucoseForm(measurementId?: string) {
   const router = useGlucoseNavigation();
-  const { measurements, preferredUnit, updateMeasurement, deleteMeasurement } = useGlucose();
+  const { measurements, preferredUnit, updateMeasurement, deleteMeasurement, isRemote } = useGlucose();
   const measurement = measurements.find((item) => item.id === measurementId);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const fields = useGlucoseFormFields(() => createGlucoseFormDraft(preferredUnit, measurement));
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<keyof GlucoseFormDraft, boolean>>>({});
@@ -49,24 +51,71 @@ export function useEditGlucoseForm(measurementId?: string) {
     sourceLabel: measurement?.source === "manual" ? "Manual entry" : "Device",
     createdAtLabel: measurement ? new Date(measurement.createdAt).toLocaleString() : "",
     updatedAtLabel: measurement ? new Date(measurement.updatedAt).toLocaleString() : "",
+    saving,
+    deleting,
     close,
     save: () => {
-      if (!measurement) return;
+      if (!measurement || saving || deleting) return;
       setSubmitted(true);
       fields.setError(null);
       if (!validateNewGlucoseForm(fields.draft).success) return;
+      let changes: ReturnType<typeof prepareGlucoseMeasurementChanges>;
       try {
-        updateMeasurement(measurement.id, prepareGlucoseMeasurementChanges(measurement, fields.draft, fields.initial, fields.tagsForSave, trendSuggestion.trend, trendSuggestion.trendSource));
+        changes = prepareGlucoseMeasurementChanges(measurement, fields.draft, fields.initial, fields.tagsForSave, trendSuggestion.trend, trendSuggestion.trendSource);
+      } catch (error) {
+        fields.setError(error instanceof Error ? error.message : "Could not save this reading.");
+        return;
+      }
+      if (isRemote) {
+        setSaving(true);
+        void Promise.resolve(updateMeasurement(measurement.id, changes))
+          .then(() => {
+            setSaving(false);
+            close();
+          })
+          .catch((error: unknown) => {
+            setSaving(false);
+            fields.setError(error instanceof Error ? error.message : "Could not save this reading.");
+          });
+        return;
+      }
+      try {
+        updateMeasurement(measurement.id, changes);
         close();
       } catch (error) {
         fields.setError(error instanceof Error ? error.message : "Could not save this reading.");
       }
     },
     confirmDelete: () => {
-      if (!measurement) return;
-      Alert.alert("Delete glucose reading", "This reading will be removed from the local history.", [
+      if (!measurement || saving || deleting) return;
+      const performRemoteDelete = async () => {
+        setDeleting(true);
+        fields.setError(null);
+        try {
+          await deleteMeasurement(measurement.id);
+          setDeleting(false);
+          close();
+        } catch (error) {
+          setDeleting(false);
+          fields.setError(error instanceof Error ? error.message : "Could not delete this reading.");
+        }
+      };
+      Alert.alert("Delete glucose reading", isRemote ? "This reading will be permanently removed from your account." : "This reading will be removed from the local history.", [
         { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => { deleteMeasurement(measurement.id); close(); } }
+        {
+          text: "Delete", style: "destructive", onPress: () => {
+            if (isRemote) {
+              void performRemoteDelete();
+              return;
+            }
+            try {
+              deleteMeasurement(measurement.id);
+              close();
+            } catch (error) {
+              fields.setError(error instanceof Error ? error.message : "Could not delete this reading.");
+            }
+          }
+        }
       ]);
     }
   };

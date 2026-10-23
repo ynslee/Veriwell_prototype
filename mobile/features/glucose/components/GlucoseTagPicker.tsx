@@ -5,8 +5,9 @@ import { colors } from "../../../constants/theme";
 import { GlucoseTagDialog } from "./GlucoseTagDialog";
 import { useGlucoseTagPicker, type GlucoseTagPickerProps } from "../hooks/useGlucoseTagPicker";
 
-export function GlucoseTagPicker(props: GlucoseTagPickerProps) {
+export function GlucoseTagPicker(props: GlucoseTagPickerProps & { allowManagement?: boolean }) {
   const picker = useGlucoseTagPicker(props);
+  const allowManagement = props.allowManagement ?? true;
   return (
     <Modal transparent animationType="fade" onRequestClose={picker.dismiss}>
       <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", android: undefined })} className="flex-1 items-center justify-center bg-black/30 px-lg">
@@ -18,7 +19,7 @@ export function GlucoseTagPicker(props: GlucoseTagPickerProps) {
             <Text accessibilityRole="header" className="flex-1 text-[22px] font-bold text-text">Choose tags</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Close tag picker" onPress={picker.close} className="h-[44px] w-[44px] items-center justify-center"><XIcon size={22} color={colors.textMuted} /></Pressable>
           </View>
-          <Text className="mb-lg text-base text-text-muted">Select tags. Edit or delete them here.</Text>
+          <Text className="mb-lg text-base text-text-muted">{allowManagement ? "Select tags. Edit or delete them here." : "Select tags. New tags are added when you save."}</Text>
           <View className="mb-md min-h-[48px] flex-row items-center gap-sm rounded-md border border-border bg-surface px-md">
             <MagnifyingGlassIcon size={20} color={colors.textMuted} />
             <TextInput accessibilityLabel="Search glucose tags" autoCapitalize="none" autoCorrect={false} placeholder="Search tags" placeholderTextColor={colors.disabled} onChangeText={picker.changeQuery} className="min-h-[48px] min-w-0 flex-1 text-base text-text" value={picker.query} />
@@ -35,8 +36,8 @@ export function GlucoseTagPicker(props: GlucoseTagPickerProps) {
                     <Text className="mt-xs text-xs text-text-muted">{usageLabel}</Text>
                   </View>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Edit tag ${label}`} onPress={() => picker.beginEdit(id)} className="h-[44px] w-[44px] items-center justify-center"><PencilSimpleIcon size={21} color={colors.textMuted} /></Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Delete tag ${label}`} onPress={() => picker.beginDelete(id)} className="h-[44px] w-[44px] items-center justify-center"><TrashIcon size={21} color={colors.textMuted} /></Pressable>
+                {allowManagement ? <Pressable accessibilityRole="button" accessibilityLabel={`Edit tag ${label}`} onPress={() => picker.beginEdit(id)} className="h-[44px] w-[44px] items-center justify-center"><PencilSimpleIcon size={21} color={colors.textMuted} /></Pressable> : null}
+                {allowManagement ? <Pressable accessibilityRole="button" accessibilityLabel={`Delete tag ${label}`} onPress={() => picker.beginDelete(id)} className="h-[44px] w-[44px] items-center justify-center"><TrashIcon size={21} color={colors.textMuted} /></Pressable> : null}
               </View>
             ))}
             {picker.results.length === 0 ? <View className="items-center px-md py-xl">

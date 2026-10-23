@@ -49,6 +49,8 @@ export type FetchImplementation = (input: RequestInfo | URL, init?: RequestInit)
 
 export interface GlucoseEntriesApi {
   create: (request: GlucoseEntryCreateRequest, options?: { signal?: AbortSignal }) => Promise<GlucoseEntryResponse>;
+  updateEntry: (entryId: string, request: GlucoseEntryCreateRequest, options?: { signal?: AbortSignal }) => Promise<GlucoseEntryResponse>;
+  deleteEntry: (entryId: string, options?: { signal?: AbortSignal }) => Promise<void>;
   listTags: (options?: { signal?: AbortSignal }) => Promise<GlucoseTagResponse[]>;
   createTag: (name: string, options?: { signal?: AbortSignal }) => Promise<GlucoseTagResponse>;
   listEntries: (options?: { cursor?: string; signal?: AbortSignal }) => Promise<GlucoseEntryPage>;
@@ -68,7 +70,7 @@ export function createGlucoseEntriesApi({
 }: GlucoseEntriesApiOptions): GlucoseEntriesApi {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("timeoutMs must be a positive finite number.");
 
-  const requestJson = async (path: string, method: "GET" | "POST", body?: unknown, signal?: AbortSignal) => {
+  const requestJson = async (path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: unknown, signal?: AbortSignal) => {
     const accessToken = await getAccessToken();
     if (!accessToken) {
       throw new GlucoseApiError("authentication", "Sign in is required to save a glucose entry.", {
@@ -152,6 +154,20 @@ export function createGlucoseEntriesApi({
         });
       }
       return parsed.data;
+    },
+    async updateEntry(entryId, request, options = {}) {
+      const validatedRequest = glucoseEntryCreateRequestSchema.parse(request);
+      const { response, payload } = await requestJson(`${ENTRIES_PATH}/${encodeURIComponent(entryId)}`, "PATCH", validatedRequest, options.signal);
+      const parsed = glucoseEntryResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        throw new GlucoseApiError("invalid_response", "The API returned an unexpected glucose entry response.", {
+          status: response.status, cause: parsed.error
+        });
+      }
+      return parsed.data;
+    },
+    async deleteEntry(entryId, options = {}) {
+      await requestJson(`${ENTRIES_PATH}/${encodeURIComponent(entryId)}`, "DELETE", undefined, options.signal);
     },
     async listTags(options = {}) {
       const { payload } = await requestJson(`${TAGS_PATH}?limit=100`, "GET", undefined, options.signal);

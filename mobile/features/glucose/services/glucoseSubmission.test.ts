@@ -29,6 +29,8 @@ function makeApi(overrides: Partial<GlucoseEntriesApi> = {}): GlucoseEntriesApi 
     listTagPage: jest.fn(),
     createTag: jest.fn(),
     create: jest.fn().mockResolvedValue(saved),
+    updateEntry: jest.fn().mockResolvedValue(saved),
+    deleteEntry: jest.fn().mockResolvedValue(undefined),
     ...overrides
   };
 }
@@ -41,6 +43,12 @@ const measurement = {
   note: "Poor sleep",
   source: "manual" as const,
   tags: [" poor  sleep "]
+};
+const existingMeasurement = {
+  ...measurement,
+  id: saved.id,
+  createdAt: saved.created_at,
+  updatedAt: saved.updated_at
 };
 
 describe("glucose submission service", () => {
@@ -105,5 +113,33 @@ describe("glucose submission service", () => {
     await expect(createGlucoseSubmissionService(api).submit({ ...measurement, value: 5.555 })).rejects.toThrow();
     expect(api.listTags).not.toHaveBeenCalled();
     expect(api.createTag).not.toHaveBeenCalled();
+  });
+
+  it("updates an existing manual entry with resolved tag IDs and server timestamps", async () => {
+    const updated = { ...saved, value: 108, updated_at: "2026-10-17T05:35:00Z" };
+    const updateEntry = jest.fn().mockResolvedValue(updated);
+    const api = makeApi({ updateEntry });
+    const result = await createGlucoseSubmissionService(api).update(existingMeasurement, { value: 6, unit: "mmol/L" });
+
+    expect(updateEntry).toHaveBeenCalledWith(saved.id, {
+      value: 6,
+      unit: "mmol/L",
+      measured_at: existingMeasurement.measuredAt,
+      context: existingMeasurement.context,
+      note: existingMeasurement.note,
+      source: "manual",
+      tag_ids: [tag.id]
+    });
+    expect(result).toMatchObject({ id: saved.id, value: 108, unit: "mg/dL", tags: [tag.name], updatedAt: updated.updated_at });
+  });
+
+  it("deletes only manual entries", async () => {
+    const deleteEntry = jest.fn().mockResolvedValue(undefined);
+    const service = createGlucoseSubmissionService(makeApi({ deleteEntry }));
+    await expect(service.remove(existingMeasurement)).resolves.toBeUndefined();
+    expect(deleteEntry).toHaveBeenCalledWith(saved.id);
+
+    await expect(service.remove({ ...existingMeasurement, source: "device" })).rejects.toThrow("Device-sourced glucose readings cannot be deleted");
+    expect(deleteEntry).toHaveBeenCalledTimes(1);
   });
 });

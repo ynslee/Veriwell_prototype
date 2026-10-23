@@ -30,21 +30,19 @@ it("loads server history without demo records and follows the next cursor", asyn
   const listPage = jest.fn()
     .mockResolvedValueOnce({ measurements: [first], nextCursor: "cursor-2" })
     .mockResolvedValueOnce({ measurements: [first, older], nextCursor: null });
-  await render({ accountId: "user-a", service: { listPage, submit: jest.fn() } });
+  await render({ accountId: "user-a", service: { listPage, submit: jest.fn(), update: jest.fn(), remove: jest.fn() } });
   expect(state.measurements).toEqual([first]);
   expect(state.hasMoreHistory).toBe(true);
   await act(async () => { await state.loadMoreHistory(); await tick(); });
   expect(state.measurements).toEqual([first, older]);
   expect(listPage.mock.calls[1][0]).toBe("cursor-2");
   expect(state.hasMoreHistory).toBe(false);
-  expect(() => state.updateMeasurement(first.id, { value: 120 })).toThrow("not connected");
-  expect(() => state.deleteMeasurement(first.id)).toThrow("not connected");
 });
 
 it("exposes a read failure without pretending that history is empty or loading mock records", async () => {
   const listPage = jest.fn().mockRejectedValueOnce(new Error("Offline"))
     .mockResolvedValueOnce({ measurements: [first], nextCursor: null });
-  await render({ accountId: "user-a", service: { listPage, submit: jest.fn() } });
+  await render({ accountId: "user-a", service: { listPage, submit: jest.fn(), update: jest.fn(), remove: jest.fn() } });
   expect(state.historyLoading).toBe(false);
   expect(state.historyError).toBe("Offline");
   expect(state.measurements).toEqual([]);
@@ -58,12 +56,31 @@ it("refreshes history only after a completed write and retains its success if re
   const listPage = jest.fn().mockResolvedValueOnce({ measurements: [first], nextCursor: null })
     .mockRejectedValueOnce(new Error("Refresh unavailable"));
   const submit = jest.fn().mockResolvedValue(newer);
-  await render({ accountId: "user-a", service: { listPage, submit } });
+  await render({ accountId: "user-a", service: { listPage, submit, update: jest.fn(), remove: jest.fn() } });
   await act(async () => { await expect(state.submitMeasurement(newer)).resolves.toEqual(newer); await tick(); });
   expect(submit).toHaveBeenCalledTimes(1);
   expect(listPage).toHaveBeenCalledTimes(2);
   expect(state.measurements).toEqual([newer, first]);
   expect(state.historyError).toBe("Refresh unavailable");
+});
+
+it("updates and removes remote entries only after the API confirms each write", async () => {
+  const updated = { ...first, value: 125, updatedAt: "2026-10-16T09:00:00Z" };
+  const listPage = jest.fn()
+    .mockResolvedValueOnce({ measurements: [first], nextCursor: null })
+    .mockResolvedValueOnce({ measurements: [updated], nextCursor: null })
+    .mockResolvedValue({ measurements: [], nextCursor: null });
+  const update = jest.fn().mockResolvedValue(updated);
+  const remove = jest.fn().mockResolvedValue(undefined);
+  await render({ accountId: "user-a", service: { listPage, submit: jest.fn(), update, remove } });
+
+  await act(async () => { await state.updateMeasurement(first.id, { value: 125 }); await tick(); });
+  expect(update).toHaveBeenCalledWith(first, { value: 125 });
+  expect(state.measurements).toEqual([updated]);
+
+  await act(async () => { await state.deleteMeasurement(first.id); await tick(); });
+  expect(remove).toHaveBeenCalledWith(updated);
+  expect(state.measurements).toEqual([]);
 });
 
 it("does not repopulate a disposed account cache when a pending save finishes", async () => {
@@ -73,7 +90,9 @@ it("does not repopulate a disposed account cache when a pending save finishes", 
     accountId: "user-a",
     service: {
       listPage: jest.fn().mockResolvedValue({ measurements: [first], nextCursor: null }),
-      submit: jest.fn(() => new Promise<GlucoseMeasurement>(resolve => { complete = resolve; }))
+      submit: jest.fn(() => new Promise<GlucoseMeasurement>(resolve => { complete = resolve; })),
+      update: jest.fn(),
+      remove: jest.fn()
     }
   };
   await act(async () => { renderer = create(<GlucoseTestProvider client={client} remote={remote}><Probe /></GlucoseTestProvider>); });

@@ -25,7 +25,7 @@ export function RemoteGlucoseDetails({ measurementId }: { measurementId?: string
           {measurement.tags?.length ? <Text className="text-base text-text">Tags: {measurement.tags.join(", ")}</Text> : null}
           {measurement.note ? <Text className="text-base text-text">{measurement.note}</Text> : null}
           <Text className="text-sm text-text-muted">Source: {measurement.source === "manual" ? "Manual entry" : "Device"}</Text>
-          <Text className="text-sm text-text-muted">Editing and deleting saved readings are not available yet.</Text>
+          {measurement.source === "device" ? <Text className="text-sm text-text-muted">Device-sourced readings are read-only.</Text> : null}
         </View>
       ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel="Close glucose reading" onPress={() => router.back()} className="min-h-[44px] items-center justify-center">
