@@ -12,26 +12,9 @@
       "paddingHorizontal:10": 1
     }
   },
-  "components/EmptyState.tsx": {
-    "no-arbitrary-values": {
-      "leading-[23px]": 1,
-      "text-[16px]": 1
-    }
-  },
-  "components/PrimaryButton.tsx": {
-    "no-arbitrary-values": {
-      "min-h-[52px]": 1,
-      "text-[17px]": 1
-    }
-  },
   "components/ScreenContainer.tsx": {
     "no-arbitrary-values": {
       "pb-[118px]": 1
-    }
-  },
-  "components/SectionCard.tsx": {
-    "no-arbitrary-values": {
-      "text-[17px]": 1
     }
   },
   "components/TabIcon.tsx": {
@@ -59,18 +42,6 @@
       "leading-[23px]": 2,
       "text-[16px]": 2,
       "text-[30px]": 1
-    }
-  },
-  "features/glucose/components/AddGlucoseScreen.tsx": {
-    "no-arbitrary-values": {
-      "leading-[22px]": 1,
-      "leading-[23px]": 1,
-      "min-h-[52px]": 1,
-      "rounded-[24px]": 1,
-      "text-[15px]": 1,
-      "text-[18px]": 1,
-      "text-[30px]": 1,
-      "w-[116px]": 1
     }
   },
   "features/glucose/components/CareScreen.tsx": {
@@ -115,25 +86,6 @@
       "text-[34px]": 1
     }
   },
-  "features/glucose/components/GlucoseDetailsScreen.tsx": {
-    "no-arbitrary-values": {
-      "h-[44px]": 2,
-      "h-[46px]": 1,
-      "leading-[23px]": 1,
-      "min-h-[112px]": 1,
-      "min-h-[44px]": 1,
-      "min-h-[52px]": 2,
-      "rounded-[24px]": 1,
-      "text-[15px]": 1,
-      "text-[17px]": 1,
-      "text-[18px]": 1,
-      "text-[24px]": 1,
-      "text-[26px]": 1,
-      "text-[72px]": 1,
-      "w-[44px]": 2,
-      "w-[46px]": 1
-    }
-  },
   "features/glucose/components/GlucoseFormFields.tsx": {
     "no-arbitrary-values": {
       "min-h-[80px]": 1,
@@ -159,53 +111,6 @@
       "marginTop:4": 1
     }
   },
-  "features/glucose/components/GlucoseTagDialog.tsx": {
-    "no-arbitrary-values": {
-      "h-[44px]": 1,
-      "leading-[24px]": 5,
-      "min-h-[48px]": 3,
-      "min-h-[52px]": 1,
-      "text-[22px]": 1,
-      "w-[44px]": 1
-    }
-  },
-  "features/glucose/components/GlucoseTagPicker.tsx": {
-    "no-arbitrary-values": {
-      "h-[44px]": 4,
-      "max-h-[320px]": 1,
-      "max-h-[85%]": 1,
-      "max-w-[420px]": 1,
-      "min-h-[48px]": 4,
-      "min-h-[64px]": 2,
-      "rounded-[24px]": 1,
-      "text-[22px]": 1,
-      "w-[32px]": 1,
-      "w-[44px]": 3
-    }
-  },
-  "features/glucose/components/GlucoseTargetScreen.tsx": {
-    "no-arbitrary-values": {
-      "leading-[22px]": 3,
-      "min-h-[52px]": 2,
-      "text-[15px]": 8,
-      "text-[18px]": 2,
-      "text-[24px]": 1,
-      "text-[28px]": 1
-    }
-  },
-  "features/glucose/components/GlucoseUnitDropdown.tsx": {
-    "no-arbitrary-values": {
-      "min-h-[48px]": 1,
-      "min-h-[52px]": 1,
-      "top-[56px]": 1
-    }
-  },
-  "features/glucose/components/GlucoseUnitSelector.tsx": {
-    "no-arbitrary-values": {
-      "min-h-[48px]": 1,
-      "text-[16px]": 1
-    }
-  },
   "features/glucose/components/HistoryScreen.tsx": {
     "no-arbitrary-values": {
       "bg-[#FEEEEE]": 1,
@@ -228,13 +133,6 @@
     },
     "no-numeric-sizes": {
       "marginTop:4": 1
-    }
-  },
-  "features/glucose/components/RemoteGlucoseDetails.tsx": {
-    "no-arbitrary-values": {
-      "min-h-[44px]": 1,
-      "text-[27px]": 1,
-      "text-[32px]": 1
     }
   },
   "features/history/components/HistoryDateFilter.tsx": {

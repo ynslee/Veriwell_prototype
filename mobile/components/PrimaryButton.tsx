@@ -1,6 +1,5 @@
 import {
   Pressable,
-  Text,
   type PressableProps,
   type StyleProp,
   type ViewStyle
@@ -8,6 +7,7 @@ import {
 import type { ReactNode } from "react";
 
 import { colors } from "../constants/theme";
+import { Text } from "./ui/Text";
 
 interface PrimaryButtonProps extends PressableProps {
   className?: string;
@@ -30,7 +30,7 @@ export function PrimaryButton({
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
-      className={`min-h-[52px] items-center justify-center rounded-md px-xl py-md ${variant === "secondary" ? "bg-surface-muted" : "bg-primary"} ${disabled ? "bg-border" : ""} ${className ?? ""}`}
+      className={`min-h-button max-w-full items-center justify-center rounded-md px-xl py-md ${disabled ? "bg-border" : variant === "secondary" ? "bg-surface-muted" : "bg-primary"} ${className ?? ""}`}
       style={({ pressed }) => [
         pressed && !disabled && { backgroundColor: colors.primaryPressed },
         style
@@ -39,7 +39,12 @@ export function PrimaryButton({
     >
       {leadingIcon}
       <Text
-        className={`text-[17px] font-bold ${variant === "secondary" ? "text-primary" : "text-surface"} ${disabled ? "text-disabled" : ""}`}
+        variant="body-lg"
+        weight="bold"
+        constrained
+        tone={variant === "secondary" ? "primary" : "inverse"}
+        className="min-w-0 shrink text-center"
+        style={disabled ? { color: colors.disabled } : undefined}
       >
         {label}
       </Text>

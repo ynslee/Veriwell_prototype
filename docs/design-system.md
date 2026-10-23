@@ -221,6 +221,7 @@ and repeated resizing. Include values just below breakpoint edges. Expo still lo
 portrait; enabling rotation is a later reviewed change. Primitives do not detect a
 physical hinge. Phase 4 is in progress. Batch 1 covers shared bounds and Today metrics; batch 2
 covers the glucose summary and chart. Batch 3 adapts date/time fields and pickers.
+Batch 4 covers glucose entry/details, targets, units, tags and shared form components.
 Other screens still need feature-level migration.
 
 ### Migration batch 1: shared bounds and Today metrics
@@ -350,6 +351,75 @@ renderer tests do not simulate native flex/text measurement, scrolling or physic
 SVG touch propagation. Native visual checks at the target widths, short heights,
 large text and keyboard states remain required.
 
+### Migration batch 4: glucose entry, targets and tag management
+
+Components in this batch:
+
+| Group | Components |
+| --- | --- |
+| Entry and details | AddGlucoseScreen, GlucoseDetailsScreen, RemoteGlucoseDetails |
+| Target and units | GlucoseTargetScreen, GlucoseUnitDropdown, GlucoseUnitSelector |
+| Tags | GlucoseTagPicker, GlucoseTagDialog |
+| Shared | PrimaryButton, SectionCard, EmptyState |
+
+- Entry, editable/read-only details and target screens select the approved 600dp
+  form limit. The existing screen gutters and scroll/bottom clearance are retained.
+- The entry value/unit row wraps from its content. The unit selector no longer
+  reserves a fixed 116dp width. Its menu follows the actual trigger bottom plus
+  an xs gap (`top-full mt-xs`), replacing the 56dp top offset so enlarged controls
+  do not overlap their menus.
+- Editable reading typography stays 72/88dp and weight 800, supplied directly from
+  tokens to TextInput. The line box plus 12dp vertical padding replaces the 112dp
+  minimum height. Other numeric inputs stay 18dp. Inputs retain system font scaling
+  with the approved 2x control cap. Drafts and unit conversions are unchanged.
+- Headers permit shrinking/wrapping around icons. Trend controls and save/discard
+  actions can wrap, labels can grow vertically, and unit/target fields shrink inside
+  their parent. Native flex handles resizing without additional window-size hooks.
+- Tag selection and all confirmation states share a safe-area-aware, keyboard-aware
+  card with the original 85% parent-height ceiling and existing 420dp width limit.
+  The card fits its content below that ceiling; its outer ScrollView is inside the
+  bounded card so the white surface cannot grow with the entire contents. Native
+  parent-relative sizing follows keyboard/window changes. Long confirmations
+  and footer actions remain in the scrollable content when height is short.
+  The results list retains a separate scrolling viewport and enables nested scrolling
+  on Android. Search, selection, create, rename, delete and back/cancel semantics
+  remain unchanged.
+- PrimaryButton uses the 52dp minimum and scalable, wrapping, centered labels.
+  Disabled colors use the existing semantic tokens without competing color classes.
+  Empty-state actions respect parent width; section titles use the Text primitive.
+
+Phone differences for review: primary/delete button labels normalize 17 to 16dp;
+SectionCard headings normalize 17 to 18dp. The editable detail heading changes 26
+to 28dp, the missing-reading heading and suggested target range 24 to 22dp, and
+read-only detail values 32 to 30dp. Existing 14dp native text-base stays 14dp;
+text-sm becomes 12dp (previously 12.25) and text-xs becomes 12dp (previously 10.5).
+Some 23/24dp paragraph line heights become 20dp for small text. Explicit typography
+line heights and wrapping can otherwise make controls/cards taller. The detail icon
+shell changes 46 to 48dp; glyphs normalize 26 to 28, 22 to 24, 21 to 20 and 18 to
+20dp. Clear-search targets grow from 32 to 44dp wide. The reading input remains
+72dp; the dashboard and summary numeric typography are unchanged by this batch.
+Tag dialogs retain their original proportional height ceiling and scroll internally
+when necessary.
+
+No tokens are added. **Proposed: `tag-results-max=320dp`**, preserving the existing
+results-list cap. That single arbitrary utility has an explained lint exception
+pending approval; the outer dialog handles short-window overflow. The earlier
+`context-tile=80dp` and `notes-min=96dp` proposals remain pending and unchanged.
+
+Changed production files are the eleven components listed above under
+`mobile/components/` and `mobile/features/glucose/components/`. Additional files:
+`mobile/features/glucose/components/GlucoseEntryResponsive.test.tsx`,
+`mobile/eslint/design-system-baseline.json`, and this guide.
+
+The batch removes 87 legacy arbitrary-utility allowances. Existing form tests cover
+validation, saves, conversions, tags and deletion. New renderer regressions cover
+draft/menu preservation across the target widths, short windows and font scaling;
+the native 72dp reading style; target validation/saving after resizing; and tag
+rename/back/cancel actions inside the scrolling dialog. Renderer tests do not
+measure native text/flex layout, keyboard avoidance or nested touch scrolling.
+Native checks of these components at the target widths and short heights remain
+required before declaring visual acceptance.
+
 ## Guardrails
 
 Run these from `mobile/`:
@@ -386,8 +456,8 @@ Test/spec files are excluded from these two sizing checks.
 
 ### Existing debt
 
-`mobile/eslint/design-system-baseline.json` now records 394 arbitrary utilities
-and 14 numeric-size occurrences in 46 files (after migration batch 3). This is a temporary migration
+`mobile/eslint/design-system-baseline.json` now records 307 arbitrary utilities
+and 14 numeric-size occurrences in 35 files (after migration batch 4). This is a temporary migration
 allowlist, not the approved token vocabulary. Each allowance is scoped to a file,
 rule, value and occurrence count. An extra copy, a new value or a new file fails
 lint. Removed occurrences produce stale-allowance errors in remaining files.
