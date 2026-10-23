@@ -37,8 +37,7 @@ export function ToggleRow({
   tone
 }: ToggleRowProps) {
   return (
-    // eslint-disable-next-line design-system/no-arbitrary-values -- Preserve the legacy 86dp row minimum until the proposed setting-row-min token is approved.
-    <View className={`min-h-[86px] flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`} style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
+    <View className={`min-h-setting-row-min flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`} style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
       <View className="size-avatar-md shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${accentColor}18` }}>
         {icon}
       </View>
@@ -82,8 +81,7 @@ export function DetailRow({
       accessibilityLabel={`${label}, ${status}`}
       accessibilityRole="button"
       onPress={onPress}
-      // eslint-disable-next-line design-system/no-arbitrary-values -- Preserve the legacy 86dp row minimum until the proposed setting-row-min token is approved.
-      className={`min-h-[86px] flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`}
+      className={`min-h-setting-row-min flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`}
       style={({ pressed }) => [
         { borderBottomWidth: StyleSheet.hairlineWidth },
         pressed && { backgroundColor: colors.surfaceMuted }

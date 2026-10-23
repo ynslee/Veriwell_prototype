@@ -40,8 +40,7 @@ export function HistoryScreen() {
       </View>
 
       <View className="mb-lg -mx-screen-x flex-row items-stretch justify-between border-b border-border px-screen-x md:-mx-xxl md:px-xxl lg:-mx-3xl lg:px-3xl">
-        {/* eslint-disable-next-line design-system/no-arbitrary-values -- Preserve the existing 3dp active-tab stroke pending a tab-indicator token. */}
-        <Text variant="body" weight="extrabold" tone="primary" className="min-w-0 flex-1 border-b-[3px] border-primary pb-md text-center">History</Text>
+        <Text variant="body" weight="extrabold" tone="primary" className="min-w-0 flex-1 border-b-tab-indicator border-primary pb-md text-center">History</Text>
         <Text variant="body" weight="extrabold" tone="muted" className="min-w-0 flex-1 pb-md text-center opacity-placeholder">Trends</Text>
         <Text variant="body" weight="extrabold" tone="muted" className="min-w-0 flex-1 pb-md text-center opacity-placeholder">Reports</Text>
       </View>

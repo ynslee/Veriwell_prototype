@@ -45,8 +45,7 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
                   accessibilityLabel={label}
                   accessibilityState={{ selected }}
                   onPress={() => form.changeContext(option)}
-                  // Preserve context footprint pending approval of a context-tile minimum token.
-                  className={`min-h-[80px] min-w-[76px] flex-1 basis-1/4 items-center justify-center gap-xs rounded-xl border-2 px-sm py-md ${selected ? "border-primary bg-surface-muted" : "border-surface-muted bg-surface-muted"}`}
+                  className={`min-h-context-tile min-w-context-tile flex-1 basis-1/4 items-center justify-center gap-xs rounded-xl border-2 px-sm py-md ${selected ? "border-primary bg-surface-muted" : "border-surface-muted bg-surface-muted"}`}
                 >
                   <Icon size={sizing["icon-md"]} color={selected ? colors.primary : colors.textMuted} />
                   <Text className={`text-center text-caption font-bold ${selected ? "text-primary" : "text-text-muted"}`}>{label}</Text>
@@ -106,8 +105,7 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
             <Text className="flex-1 text-caption font-bold uppercase tracking-widest text-text-muted">Notes{form.hasNote ? " · Added" : " (optional)"}</Text>
             {form.notesOpen ? <CaretUpIcon size={sizing["icon-sm"]} color={colors.textMuted} /> : <CaretDownIcon size={sizing["icon-sm"]} color={colors.textMuted} />}
           </Pressable>
-          {/* Preserve the existing writing area pending approval of a notes-min sizing token. */}
-          {form.notesOpen ? <TextInput accessibilityLabel="Glucose notes" multiline onChangeText={form.changeNote} placeholder="Write additional notes" className="mt-md min-h-[96px] rounded-md border border-border bg-surface p-lg text-small text-text" value={form.draft.noteInput} /> : null}
+          {form.notesOpen ? <TextInput accessibilityLabel="Glucose notes" multiline onChangeText={form.changeNote} placeholder="Write additional notes" className="mt-md min-h-notes-min rounded-md border border-border bg-surface p-lg text-small text-text" value={form.draft.noteInput} /> : null}
         </View>
 
     </>

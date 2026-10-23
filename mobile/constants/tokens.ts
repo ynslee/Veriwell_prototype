@@ -7,7 +7,8 @@ export const colors = {
   mockSurface: "#ECFDF3", mockBorder: "#ABEFC6", mockText: "#067647",
   placeholderSurface: "#FEF3F2", placeholderBorder: "#FDA29B", placeholderText: "#B42318",
   disabled: "#98A2B3", shadow: "#101828",
-  glucoseIcon: "#F97066", glucoseIconSurface: "#FEEEEE"
+  glucoseIcon: "#F97066", glucoseIconSurface: "#FEEEEE",
+  careTeam: "#2FC3B4", activity: "#2E90FA"
 } as const;
 export const breakpoints = { sm: 360, md: 600, lg: 840, xl: 1200 } as const;
 export type Breakpoint = "base" | keyof typeof breakpoints;
@@ -40,7 +41,9 @@ export const fontScaling = { constrainedMax: 2 } as const;
 export const sizing = {
   "icon-xs": 16, "icon-sm": 20, "icon-md": 24, "icon-lg": 28, "icon-xl": 32, "icon-hero": 36,
   "avatar-sm": 32, "avatar-md": 40, "avatar-lg": 48, "avatar-xl": 64,
-  "touch-compact": 44, touch: 48, button: 52, input: 52, "progress-track": 6
+  "touch-compact": 44, touch: 48, button: 52, input: 52, "progress-track": 6,
+  "tab-indicator": 3, "setting-row-min": 88, "context-tile": 80,
+  "notes-min": 96, "tag-results-max": 320
 } as const;
 export const contentWidths = {
   form: 600, reading: 720, dashboard: 1120, "dialog-sm": 360, dialog: 420

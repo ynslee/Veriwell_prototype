@@ -33,8 +33,7 @@ export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
 
       <View className="mb-xl flex-row flex-wrap items-center gap-lg rounded-md border border-placeholder-border bg-placeholder-surface p-lg opacity-mock" style={[cardShadow, { borderWidth: StyleSheet.hairlineWidth }]}>
         <View className="size-avatar-xl shrink-0 items-center justify-center rounded-full bg-mock-surface">
-          {/* Keep the existing teal until the proposed care-team color token is approved. */}
-          <AppIcon name="care-team" size={sizing["icon-xl"]} color="#2FC3B4" />
+          <AppIcon name="care-team" size={sizing["icon-xl"]} color={colors.careTeam} />
         </View>
         <View className="min-w-0 flex-1 basis-1/2 gap-sm">
           <Text variant="section-title" weight="black">Care plan setup</Text>
@@ -120,11 +119,10 @@ export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
           subtitle="Medication schedule, dose reminders, and logging"
           tone="mock"
         />
-        {/* Preserve the existing blue pending the proposed activity color token. */}
         <ToggleRow
-          accentColor="#2E90FA"
+          accentColor={colors.activity}
           enabled={activityTrackingEnabled}
-          icon={<AppIcon name="activity" size={sizing["icon-md"]} color="#2E90FA" />}
+          icon={<AppIcon name="activity" size={sizing["icon-md"]} color={colors.activity} />}
           label="Activity"
           onToggle={setActivityTrackingEnabled}
           status={activityTrackingEnabled ? "On" : "Later"}
@@ -135,8 +133,8 @@ export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
 
       <CareSettingsSection title="Connections">
         <DetailRow
-          accentColor="#2FC3B4"
-          icon={<AppIcon name="glucose-meter" size={sizing["icon-md"]} color="#2FC3B4" />}
+          accentColor={colors.careTeam}
+          icon={<AppIcon name="glucose-meter" size={sizing["icon-md"]} color={colors.careTeam} />}
           label="Device connections"
           status="Not connected"
           subtitle="Glucose meters, wearables, and health platforms"

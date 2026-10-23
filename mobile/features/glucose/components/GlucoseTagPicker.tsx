@@ -31,9 +31,7 @@ export function GlucoseTagPicker(props: GlucoseTagPickerProps & { allowManagemen
                 {picker.query ? <Pressable accessibilityRole="button" accessibilityLabel="Clear tag search" onPress={picker.clearQuery} className="size-touch-compact shrink-0 items-center justify-center"><XIcon size={sizing["icon-sm"]} color={colors.textMuted} /></Pressable> : null}
               </View>
               <Text accessibilityLiveRegion="polite" variant="caption" tone="muted" className="mb-sm">{picker.resultsLabel}</Text>
-              {/* Preserve the existing results viewport until the proposed tag-results-max token is approved; the outer dialog can scroll at short heights. */}
-              {/* eslint-disable-next-line design-system/no-arbitrary-values -- Keep the legacy 320dp result-list cap pending token approval. */}
-              <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled className="max-h-[320px] shrink grow-0">
+              <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled className="max-h-tag-results-max shrink grow-0">
                 {picker.results.map(({ id, label, checked, usageLabel }) => (
                   <View key={id} className={`mb-sm min-h-5xl flex-row items-center rounded-md border px-sm ${checked ? "border-primary bg-surface-muted" : "border-border bg-surface"}`}>
                     <Pressable accessibilityRole="checkbox" accessibilityLabel={`Select tag ${label}`} accessibilityState={{ checked }} onPress={() => picker.toggleTag(id)} className="min-h-5xl min-w-0 flex-1 flex-row items-center gap-sm py-sm">

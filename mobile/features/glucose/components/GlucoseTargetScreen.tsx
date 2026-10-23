@@ -86,7 +86,7 @@ export function GlucoseTargetScreen() {
           <GlucoseUnitSelector value={unit} onChange={changeUnit} />
           <Text variant="body" tone="muted">Saving also updates your preferred display unit.</Text>
         </View>
-        <View className="flex-row flex-wrap gap-md">
+        <View className="flex-row flex-wrap items-end gap-md">
           <View className="mb-lg min-w-0 flex-1 gap-sm">
             <Text variant="body" weight="bold">Lower target ({unit})</Text>
             <TextInput accessibilityLabel="Lower glucose target" editable={!saving} inputMode="decimal" keyboardType="decimal-pad" allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} className="min-h-input rounded-md border border-border bg-surface px-md py-sm text-text" style={targetInputStyle} value={lowInput} onChangeText={(text) => { setLowInput(text); setError(null); }} />

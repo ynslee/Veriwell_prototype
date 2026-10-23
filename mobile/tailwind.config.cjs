@@ -27,6 +27,7 @@ module.exports = {
       ]])),
       fontWeight: tokens.fontWeights,
       borderRadius: px(tokens.radii),
+      borderWidth: px({ "tab-indicator": tokens.sizing["tab-indicator"] }),
       boxShadow: tokens.shadows,
       opacity: tokens.opacity
     }

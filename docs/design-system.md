@@ -78,6 +78,14 @@ on the outer Grid. This calculation is necessary because native flex cannot expr
 percentage-minus-gap. Keep child keys stable across resizes. For intrinsic-width
 items that should wrap according to available space, use Row with `wrap`.
 
+For paired fields with equal-height inputs and matching bottom margins, use
+`flex-row flex-wrap items-end gap-md` on their row. This keeps the input boxes
+aligned when one label wraps onto more lines. Let labels keep their natural height;
+do not reserve a fixed number of lines or truncate them. This applies to medication
+edit strength, add/edit dates, schedule time/tag, logging times and glucose targets.
+Groups with different control heights or help/errors below the input need their
+own alignment; do not apply bottom alignment to every form row.
+
 ## Token tables
 
 ### Breakpoints and spacing
@@ -154,6 +162,11 @@ per migration batch instead of silently changing nearby values.
 | avatar-sm/md/lg/xl | 32 / 40 / 48 / 64 |
 | touch-compact / touch / button / input | 44 / 48 / 52 / 52 |
 | progress-track | 6 |
+| tab-indicator | 3 (use `border-b-tab-indicator`) |
+| setting-row-min | 88 |
+| context-tile | 80 (minimum width and height) |
+| notes-min | 96 |
+| tag-results-max | 320 (use `max-h-tag-results-max`) |
 | max-w-dialog-sm / dialog | 360 / 420 |
 | max-w-form / reading / dashboard | 600 / 720 / 1120 |
 | rounded-xs/sm/md/lg/xl/dialog | 4 / 6 / 8 / 12 / 20 / 24 |
@@ -175,6 +188,7 @@ strings for direct native styles where needed.
 | Mock | mock-surface, mock-border, mock-text |
 | Placeholder | placeholder-surface, placeholder-border, placeholder-text |
 | Glucose icon | glucose-icon, glucose-icon-surface |
+| Care and activity | care-team, activity |
 | Shadow | shadow |
 
 Use `bg-surface`, `text-muted`, `border-border`, etc. Existing colors are preserved;
@@ -223,6 +237,7 @@ physical hinge. Phase 4 is in progress. Batch 1 covers shared bounds and Today m
 covers the glucose summary and chart. Batch 3 adapts date/time fields and pickers.
 Batch 4 covers glucose entry/details, targets, units, tags and shared form components.
 Batch 5 covers History, its date dialog and timeline, and Care settings.
+Batch 6 implements the approved token additions and migrates the medication flow.
 Other screens still need feature-level migration.
 
 ### Migration batch 1: shared bounds and Today metrics
@@ -330,10 +345,10 @@ changes 10.5 to 12dp. The clock retains its phone footprint where it fits and on
 shrinks when its parent is narrower. Date/time fields can change from equal widths
 to content-based widths, or stack when needed.
 
-Three values remain explicitly explained until token approval: context minimum
-height 80dp, context minimum width 76dp, and expanded notes minimum height 96dp.
-Proposed tokens: **context-tile=80dp** for both minimum dimensions (normalizing width
-76 to 80dp), and **notes-min=96dp**. Neither token is added in this batch.
+Batch 3 initially retained context minimum height 80dp, minimum width 76dp and
+notes minimum height 96dp. The proposed **context-tile=80dp** for both dimensions
+and **notes-min=96dp** were subsequently approved and implemented in batch 6.
+Context minimum width is normalized from 76 to 80dp.
 
 Changed files: `mobile/features/glucose/components/GlucoseDateTimePickers.tsx`,
 `mobile/features/glucose/components/GlucoseFormFields.tsx`,
@@ -402,10 +417,9 @@ shell changes 46 to 48dp; glyphs normalize 26 to 28, 22 to 24, 21 to 20 and 18 t
 Tag dialogs retain their original proportional height ceiling and scroll internally
 when necessary.
 
-No tokens are added. **Proposed: `tag-results-max=320dp`**, preserving the existing
-results-list cap. That single arbitrary utility has an explained lint exception
-pending approval; the outer dialog handles short-window overflow. The earlier
-`context-tile=80dp` and `notes-min=96dp` proposals remain pending and unchanged.
+Batch 4 proposed **tag-results-max=320dp**, preserving the existing list cap.
+It was subsequently approved and implemented in batch 6, which removes its temporary
+exception. The corrected parent-relative modal height ceiling remains in place.
 
 Changed production files are the eleven components listed above under
 `mobile/components/` and `mobile/features/glucose/components/`. Additional files:
@@ -469,17 +483,16 @@ older History date placeholder grows 38 to 44dp. Wrapping can increase row heigh
 Dashboard values, glucose summary typography and the corrected tag modal are
 unchanged by this batch.
 
-No tokens are added. Proposed additions, pending review:
+Batch 5 proposed the following tokens; they were approved and implemented in batch 6:
 
-| Proposed token | Value | Current handling |
+| Approved token | Value | Batch 6 implementation |
 | --- | --- | --- |
-| `tab-indicator` | 3dp | Existing stroke retained with a comment in both History screens |
-| `setting-row-min` | 88dp | Existing 86dp minima retained; approval would normalize them upward by 2dp |
-| `care-team` color | `#2FC3B4` | Existing teal literals retained for care-team and connections |
-| `activity` color | `#2E90FA` | Existing blue literals retained for activity |
+| `tab-indicator` | 3dp | `border-b-tab-indicator` in both History screens |
+| `setting-row-min` | 88dp | Care row minima normalize upward from 86dp |
+| `care-team` color | `#2FC3B4` | Teal literals replaced for care-team and connections |
+| `activity` color | `#2E90FA` | Blue literals replaced for activity |
 
-Earlier `context-tile=80dp`, `notes-min=96dp` and `tag-results-max=320dp` proposals
-remain pending and unchanged.
+The earlier context, notes and tag-list proposals are also implemented in batch 6.
 
 Other changed files: `features/history/components/HistoryScreen.test.tsx` and
 `features/glucose/components/CareResponsive.test.tsx` under `mobile/`,
@@ -494,6 +507,102 @@ and short windows, bounded dialog scrolling structure, units, toggle state,
 navigation/sign-out and both timeline action labels. They check emitted text styles,
 not native text measurement, flex layout or keyboard/touch behavior. Native visual
 checks at the target widths, short heights and enlarged text remain required.
+
+### Migration batch 6: approved tokens and medications
+
+All seven approved additions now live in `mobile/constants/tokens.ts`, with no
+further token proposals. Tailwind adds a border-width mapping for the 3dp indicator.
+The other sizing utilities derive from the existing spacing integration. Native
+typography continues to come directly from tokens rather than compiled font classes.
+
+| Approved addition | Applied to |
+| --- | --- |
+| `context-tile=80dp`, `notes-min=96dp` | GlucoseFormFields; medication multiline fields also reuse notes-min |
+| `tag-results-max=320dp` | GlucoseTagPicker results list; outer modal still has its 85% height cap |
+| `setting-row-min=88dp` | CareSettingRows (previously 86dp) |
+| `tab-indicator=3dp` | Both History screens |
+| `careTeam=#2FC3B4`, `activity=#2E90FA` | CareScreen, preserving the existing colors |
+
+The medication migration covers all sixteen production files in
+`mobile/features/medications/components/`:
+
+| Group | Components/files |
+| --- | --- |
+| List and search | MedicationsScreen, SearchMedicationScreen |
+| Entry and schedule | AddMedicationScreen, EditMedicationScreen, MedicationScheduleScreen |
+| Review and follow-up | MedicationSummaryScreen, MedicationDetailsScreen, LogMedicationScreen, ReminderSettingsScreen |
+| Shared form controls | MedicationForm, MedicationChoiceControls, MedicationScheduleControls |
+| Shared display controls | MedicationRows, MedicationSearchControls, MedicationSummaryControls, MedicationGlyphs |
+
+- The medication list retains the existing 720dp reading limit. All eight other
+  medication screens select the approved 600dp form limit. Phone gutters and bottom
+  clearance stay unchanged.
+- Search fills parent width instead of requiring a 248dp minimum. Search name,
+  source badge and edit/delete actions wrap with available width. The badge uses
+  intrinsic content width. Medication names, schedules, headers, reminder content,
+  summary rows, status options and action groups can wrap and grow.
+- Paired fields/actions use flex wrapping with fractional bases and min-width zero.
+  Paired equal-height inputs use bottom alignment so differently wrapped labels
+  do not offset their boxes. The medication edit strength/date pairs, Add dates,
+  schedule time/tag, logging times and glucose targets use this correction.
+  Native TextInput keeps its single-line editing/scrolling behavior for long values;
+  multiline fields use the approved notes minimum. No new window-dimension hook or
+  device-type condition is introduced.
+- FormField supplies default accessible labels from its label prop while preserving
+  caller overrides. Inputs remain 15dp/700; search stays 14dp/700. The approved 2x
+  cap applies to scalable input/control text, while ordinary labels/prose stay
+  uncapped. All shared controls use the typed Text primitive and token values.
+- Numeric typography is preserved: summary values stay 15dp/900 and the detail
+  dose stays 20dp/900. Named line heights make their native styles deterministic.
+- Pager dots sit inside 44dp targets, expose the selected page and retain page
+  callbacks. Log buttons, option chips and status segments have a 44dp minimum.
+  Search edit/delete controls become 44dp. Native glyph sizes remain 24dp/16dp,
+  and MedicationIcon retains its original 40dp dimensions through tokens.
+- Mock catalog data, route parameters, page-swipe thresholds, local drafts, logging
+  behavior and reminder callbacks are unchanged. Existing prototype limitations
+  remain, including placeholder actions and incomplete persistence of form drafts.
+
+Phone differences for review: context tile minimum width becomes 80dp rather than
+76dp; Care row minimum height becomes 88dp rather than 86dp. Medication headers
+normalize 26 to 28dp; 17/19dp section headings become 18dp, 13dp captions become
+12dp, 11dp badges become 12dp, and the log screen's 17dp Delete label becomes 16dp.
+The 23dp introduction line height becomes 20dp; 19dp subtitle lines become 20dp.
+Inputs become at least 52dp (previous 46/48dp), search changes 54 to 52dp minimum,
+and multiline writing areas remain about 96dp. Reminder preview buttons use the
+shared 52dp minimum. Log controls grow from 38 to 44dp and 62 to 64dp minimum width;
+status/options grow from 42 to 44dp. Toggle rows move from a 58dp to 52dp minimum,
+with padding and content determining actual height. The checkbox glyph shell grows
+22 to 24dp. Detail/log icon shells normalize 58 to 52dp, summary shells 54 to 52dp,
+and action icon shells 30 to 32dp. The 70dp medication-row and 82dp summary/reminder
+floors are removed in favor of intrinsic content size, so compact cards/rows can
+be shorter or taller. Taken badges become content-sized rather than 72dp wide.
+Pager targets increase the pager's vertical space and distance between dots; the
+active dot changes 18 to 16dp. Wrapping and named line heights can change heights.
+The glucose summary and dashboard numeric styles are unchanged.
+
+Other changed production files: `mobile/constants/tokens.ts`,
+`mobile/tailwind.config.cjs`, `mobile/features/glucose/components/GlucoseFormFields.tsx`,
+`GlucoseTagPicker.tsx`, `CareSettingRows.tsx`, `CareScreen.tsx`,
+`mobile/features/glucose/components/HistoryScreen.tsx`, and
+`mobile/features/history/components/HistoryScreen.tsx`.
+Also changed: `mobile/features/medications/components/MedicationResponsive.test.tsx`,
+`mobile/eslint/design-system-baseline.json`, and this guide.
+
+The batch removes 146 arbitrary-utility and two numeric-size legacy allowances,
+plus the now-unnecessary token-approval exception comments. Regression tests cover
+all nine medication screens: page/data identity on resize, search edit/delete and
+manual creation, add/edit drafts and navigation, schedule slots/times/frequency,
+summary/detail numeric styles, dose-specific logging, and reminder toggles. Existing
+medication service/provider and glucose/history interaction tests also run.
+Renderer checks preserve state at all six target widths and short heights with
+enlarged font scale; they do not measure native flex/text layout, keyboard avoidance
+or touch targets. Native visual checks remain required, especially for longer names,
+paired inputs, pager spacing and enlarged text. Restart Expo after token/config edits.
+
+The paired-input correction was additionally checked with the installed React
+Native Yoga engine: the original mismatch was reproduced, then 84 cases passed
+with unequal 1–3-line label heights, 1x/2x font scales and widths 320–1024dp, including
+resizing back. These use representative text heights, not native font measurement.
 
 ## Guardrails
 
@@ -531,8 +640,8 @@ Test/spec files are excluded from these two sizing checks.
 
 ### Existing debt
 
-`mobile/eslint/design-system-baseline.json` now records 209 arbitrary utilities
-and 12 numeric-size occurrences in 28 files (after migration batch 5). This is a temporary migration
+`mobile/eslint/design-system-baseline.json` now records 63 arbitrary utilities
+and 10 numeric-size occurrences in 11 files (after migration batch 6). This is a temporary migration
 allowlist, not the approved token vocabulary. Each allowance is scoped to a file,
 rule, value and occurrence count. An extra copy, a new value or a new file fails
 lint. Removed occurrences produce stale-allowance errors in remaining files.
