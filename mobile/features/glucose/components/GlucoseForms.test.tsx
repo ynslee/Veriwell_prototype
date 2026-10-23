@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Text, TextInput } from "react-native";
+import { Platform, Text, TextInput } from "react-native";
 
 import { AddGlucoseScreen } from "./AddGlucoseScreen";
 import { GlucoseDetailsScreen } from "./GlucoseDetailsScreen";
@@ -505,6 +505,35 @@ describe("glucose forms", () => {
     act(() => button("Acknowledge tag in use").props.onPress());
     act(() => button("Apply glucose tags").props.onPress());
     expect(button("Tag Morning walk").props.accessibilityState.selected).toBe(true);
+  });
+
+  it("confirms and deletes a reading on web", async () => {
+    const originalPlatformDescriptor = Object.getOwnPropertyDescriptor(Platform, "OS");
+    const originalWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const confirmSpy = jest.fn();
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
+    Object.defineProperty(globalThis, "window", { configurable: true, value: { confirm: confirmSpy } });
+    try {
+      await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+      const id = state.measurements[0].id;
+      await act(async () => {
+        renderer.update(<GlucoseProvider><Probe /><GlucoseDetailsScreen measurementId={id} /></GlucoseProvider>);
+      });
+      confirmSpy.mockReturnValue(false);
+      act(() => button("Delete reading").props.onPress());
+      expect(state.measurements.some((record) => record.id === id)).toBe(true);
+      expect(mockBack).not.toHaveBeenCalled();
+
+      confirmSpy.mockReturnValue(true);
+      act(() => button("Delete reading").props.onPress());
+      expect(state.measurements.some((record) => record.id === id)).toBe(false);
+      expect(mockBack).toHaveBeenCalled();
+    } finally {
+      if (originalPlatformDescriptor) Object.defineProperty(Platform, "OS", originalPlatformDescriptor);
+      else Reflect.deleteProperty(Platform, "OS");
+      if (originalWindowDescriptor) Object.defineProperty(globalThis, "window", originalWindowDescriptor);
+      else Reflect.deleteProperty(globalThis, "window");
+    }
   });
 
 });

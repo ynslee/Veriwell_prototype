@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 
 import { useGlucose } from "./GlucoseProvider";
 import { useGlucoseNavigation } from "./useGlucoseView";
@@ -88,6 +88,18 @@ export function useEditGlucoseForm(measurementId?: string) {
     },
     confirmDelete: () => {
       if (!measurement || saving || deleting) return;
+      const deleteConfirmed = () => {
+        if (isRemote) {
+          void performRemoteDelete();
+          return;
+        }
+        try {
+          deleteMeasurement(measurement.id);
+          close();
+        } catch (error) {
+          fields.setError(error instanceof Error ? error.message : "Could not delete this reading.");
+        }
+      };
       const performRemoteDelete = async () => {
         setDeleting(true);
         fields.setError(null);
@@ -100,22 +112,17 @@ export function useEditGlucoseForm(measurementId?: string) {
           fields.setError(error instanceof Error ? error.message : "Could not delete this reading.");
         }
       };
-      Alert.alert("Delete glucose reading", isRemote ? "This reading will be permanently removed from your account." : "This reading will be removed from the local history.", [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete", style: "destructive", onPress: () => {
-            if (isRemote) {
-              void performRemoteDelete();
-              return;
-            }
-            try {
-              deleteMeasurement(measurement.id);
-              close();
-            } catch (error) {
-              fields.setError(error instanceof Error ? error.message : "Could not delete this reading.");
-            }
-          }
+      const message = isRemote ? "This reading will be permanently removed from your account." : "This reading will be removed from the local history.";
+      if (Platform.OS === "web") {
+        // React Native's Alert.alert has no confirmation UI on web.
+        if (typeof window !== "undefined" && window.confirm(`Delete glucose reading?\n\n${message}`)) {
+          deleteConfirmed();
         }
+        return;
+      }
+      Alert.alert("Delete glucose reading", message, [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: deleteConfirmed }
       ]);
     }
   };

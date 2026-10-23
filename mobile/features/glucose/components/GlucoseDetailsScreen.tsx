@@ -111,7 +111,7 @@ function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
           <Text className="text-base text-text-muted">Created: {form.createdAtLabel}</Text>
           <Text className="text-base text-text-muted">Updated: {form.updatedAtLabel}</Text>
         </View>
-        <Pressable accessibilityRole="button" disabled={form.saving || form.deleting} onPress={form.confirmDelete} className="mt-md min-h-[52px] items-center justify-center rounded-md border border-danger bg-surface">
+        <Pressable accessibilityRole="button" accessibilityLabel="Delete reading" disabled={form.saving || form.deleting} onPress={form.confirmDelete} className="mt-md min-h-[52px] items-center justify-center rounded-md border border-danger bg-surface">
           <Text style={{ color: colors.danger }} className="text-[17px] font-extrabold">{form.deleting ? "Deleting…" : "Delete reading"}</Text>
         </Pressable>
       </ScreenContainer>
