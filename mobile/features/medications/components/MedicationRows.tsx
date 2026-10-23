@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 
-import { colors } from "../../../constants/theme";
+import { Text } from "../../../components/ui/Text";
+import { colors, opacity, sizing } from "../../../constants/tokens";
 import type { Medication, TodayMedicationDose } from "../types";
 
 import { MedicationIcon } from "./MedicationGlyphs";
@@ -15,26 +16,26 @@ interface MedicationRowProps {
 
 export function MedicationRow({ medication, onLog, onOpen }: MedicationRowProps) {
   return (
-    <View className="min-h-[70px] flex-row items-center gap-md rounded-md border border-border bg-surface px-md py-sm" style={{ borderWidth: StyleSheet.hairlineWidth }}>
+    <View className="flex-row flex-wrap items-center gap-md rounded-md border border-border bg-surface px-md py-sm" style={{ borderWidth: StyleSheet.hairlineWidth }}>
       <MedicationIcon color={medication.accentColor} type={medication.type} />
       <Pressable
         accessibilityLabel={`Open ${medication.name}`}
         accessibilityRole="button"
         onPress={onOpen}
-        className="min-h-[48px] flex-1 justify-center gap-xs rounded-sm"
-        style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
+        className="min-h-touch min-w-0 flex-1 basis-1/3 justify-center gap-xs rounded-sm"
+        style={({ pressed }) => pressed ? { opacity: opacity.mock } : undefined}
       >
-        <Text className="text-base font-black text-text">{medication.name}</Text>
-        <Text className="text-[14px] font-semibold leading-[19px] text-text-muted">{medication.schedule}</Text>
+        <Text variant="small" weight="black">{medication.name}</Text>
+        <Text variant="small" weight="semibold" tone="muted">{medication.schedule}</Text>
       </Pressable>
       <Pressable
         accessibilityLabel={`Log ${medication.name}`}
         accessibilityRole="button"
         onPress={onLog}
-        className="min-h-[38px] min-w-[62px] items-center justify-center rounded-pill bg-primary px-md"
+        className="min-h-touch-compact min-w-5xl max-w-full items-center justify-center rounded-full bg-primary px-md py-sm"
         style={({ pressed }) => pressed ? { backgroundColor: colors.primaryPressed } : undefined}
       >
-        <Text className="text-[14px] font-extrabold text-surface">Log</Text>
+        <Text variant="small" weight="extrabold" tone="inverse" constrained className="text-center">Log</Text>
       </Pressable>
     </View>
   );
@@ -56,7 +57,7 @@ export function TodayMedicationRow({
   const isTaken = dose.status === "taken";
 
   return (
-    <View className={`min-h-[70px] flex-row items-center gap-md rounded-md border border-border px-md py-sm ${isTaken ? "bg-surface-muted" : "bg-surface"}`} style={{ borderWidth: StyleSheet.hairlineWidth }}>
+    <View className={`flex-row flex-wrap items-center gap-md rounded-md border border-border px-md py-sm ${isTaken ? "bg-surface-muted" : "bg-surface"}`} style={{ borderWidth: StyleSheet.hairlineWidth }}>
       <MedicationIcon
         color={medication?.accentColor ?? colors.primary}
         type={medication?.type ?? "pill"}
@@ -65,27 +66,27 @@ export function TodayMedicationRow({
         accessibilityLabel={`Open ${dose.name}`}
         accessibilityRole="button"
         onPress={onOpen}
-        className="min-h-[48px] flex-1 justify-center gap-xs rounded-sm"
-        style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
+        className="min-h-touch min-w-0 flex-1 basis-1/3 justify-center gap-xs rounded-sm"
+        style={({ pressed }) => pressed ? { opacity: opacity.mock } : undefined}
       >
-        <Text className="text-base font-black text-text">{dose.name}</Text>
-        <Text className="text-[14px] font-semibold leading-[19px] text-text-muted">
+        <Text variant="small" weight="black">{dose.name}</Text>
+        <Text variant="small" weight="semibold" tone="muted">
           {dose.dose} - {dose.time}
         </Text>
       </Pressable>
       {isTaken ? (
-        <View className="min-h-[34px] min-w-[72px] items-center justify-center rounded-pill border border-accent bg-surface px-md" style={{ borderWidth: StyleSheet.hairlineWidth }}>
-          <Text className="text-[13px] font-extrabold text-accent">Taken</Text>
+        <View className="max-w-full items-center justify-center rounded-full border border-accent bg-surface px-md py-sm" style={{ borderWidth: StyleSheet.hairlineWidth }}>
+          <Text variant="caption" weight="extrabold" constrained className="text-center" style={{ color: colors.accent }}>Taken</Text>
         </View>
       ) : (
         <Pressable
           accessibilityLabel={`Log ${dose.name}`}
           accessibilityRole="button"
           onPress={onLog}
-          className="min-h-[38px] min-w-[62px] items-center justify-center rounded-pill bg-primary px-md"
+          className="min-h-touch-compact min-w-5xl max-w-full items-center justify-center rounded-full bg-primary px-md py-sm"
           style={({ pressed }) => pressed ? { backgroundColor: colors.primaryPressed } : undefined}
         >
-          <Text className="text-[14px] font-extrabold text-surface">Log</Text>
+          <Text variant="small" weight="extrabold" tone="inverse" constrained className="text-center">Log</Text>
         </Pressable>
       )}
     </View>
@@ -105,15 +106,15 @@ export function ActionRow({ accentColor, icon, label, onPress }: ActionRowProps)
       accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onPress}
-      className="mb-md min-h-[52px] flex-row items-center gap-md rounded-md border border-border bg-surface px-lg"
+      className="mb-md min-h-button flex-row items-center gap-md rounded-md border border-border bg-surface px-lg py-sm"
       style={({ pressed }) => [
         { borderWidth: StyleSheet.hairlineWidth },
         pressed && { backgroundColor: colors.surfaceMuted }
       ]}
     >
-      <View className="h-[30px] w-[30px] items-center justify-center rounded-[15px] border" style={{ borderColor: accentColor }}>{icon}</View>
-      <Text className="flex-1 text-[15px] font-extrabold text-text">{label}</Text>
-      <CaretRightIcon size={20} color={colors.textMuted} />
+      <View className="size-avatar-sm shrink-0 items-center justify-center rounded-full border" style={{ borderColor: accentColor }}>{icon}</View>
+      <Text variant="body" weight="extrabold" className="min-w-0 flex-1">{label}</Text>
+      <CaretRightIcon size={sizing["icon-sm"]} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -126,16 +127,19 @@ interface PagerDotsProps {
 
 export function PagerDots({ activeIndex, count, onDotPress }: PagerDotsProps) {
   return (
-    <View accessibilityLabel={`${count} medication pages`} className="flex-row items-center justify-center gap-sm pt-md">
+    <View accessibilityLabel={`${count} medication pages`} className="flex-row flex-wrap items-center justify-center pt-md">
       {Array.from({ length: count }, (_, index) => (
         <Pressable
           accessibilityLabel={`Show medication page ${index + 1}`}
           accessibilityRole="button"
+          accessibilityState={{ selected: index === activeIndex }}
           key={index}
           onPress={() => onDotPress?.(index)}
-          className={`h-[8px] rounded-[4px] ${index === activeIndex ? "w-[18px] bg-primary" : "w-[8px] bg-border"}`}
+          className="size-touch-compact items-center justify-center"
           pointerEvents={onDotPress ? "auto" : "none"}
-        />
+        >
+          <View className={`h-sm rounded-xs ${index === activeIndex ? "w-lg bg-primary" : "w-sm bg-border"}`} />
+        </Pressable>
       ))}
     </View>
   );

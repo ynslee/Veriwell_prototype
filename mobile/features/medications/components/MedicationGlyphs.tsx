@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import AppIcon from "../../../components/icons/AppIcon";
-import { colors } from "../../../constants/theme";
+import { colors, sizing } from "../../../constants/tokens";
 import type { MedicationType } from "../types";
 import { ClockIcon,
   CalendarBlankIcon,
@@ -31,7 +31,7 @@ export function ClockGlyph({
   color?: string;
 }) {
   return (
-    <ClockIcon size={24} color={color} weight="regular" />
+    <ClockIcon size={sizing["icon-md"]} color={color} weight="regular" />
   );
 }
 
@@ -39,7 +39,7 @@ export function PillGlyph({ color }: { color: string }) {
   return (
     <AppIcon
       name="medication"
-      size={24}
+      size={sizing["icon-md"]}
       color={color}
     />
   );
@@ -49,7 +49,7 @@ export function SyringeGlyph({ color }: { color: string }) {
   return (
     <AppIcon
       name="insulin-pen"
-      size={24}
+      size={sizing["icon-md"]}
       color={color}
     />
   );
@@ -61,7 +61,7 @@ export function BackGlyph({
   color?: string;
 }) {
   return (
-    <ArrowLeftIcon size={24} color={color} weight="regular" />
+    <ArrowLeftIcon size={sizing["icon-md"]} color={color} weight="regular" />
   );
 }
 
@@ -71,7 +71,7 @@ export function CalendarGlyph({
   color?: string;
 }) {
   return (
-    <CalendarBlankIcon size={24} color={color} weight="regular" />
+    <CalendarBlankIcon size={sizing["icon-md"]} color={color} weight="regular" />
   );
 }
 
@@ -81,7 +81,7 @@ export function SearchGlyph({
   color?: string;
 }) {
   return (
-    <MagnifyingGlassIcon size={24} color={color} weight="regular" />
+    <MagnifyingGlassIcon size={sizing["icon-md"]} color={color} weight="regular" />
   );
 }
 
@@ -91,7 +91,7 @@ export function EditGlyph({
   color?: string;
 }) {
   return (
-    <PencilSimpleIcon size={24} color={color} weight="regular" />
+    <PencilSimpleIcon size={sizing["icon-md"]} color={color} weight="regular" />
   );
 }
 
@@ -101,7 +101,7 @@ export function TrashGlyph({
   color?: string;
 }) {
   return (
-    <TrashIcon size={24} color={color} weight="regular" />
+    <TrashIcon size={sizing["icon-md"]} color={color} weight="regular" />
   );
 }
 
@@ -111,15 +111,15 @@ export function CheckGlyph({
   color?: string;
 }) {
   return (
-    <CheckIcon size={16} color={color} weight="regular" />
+    <CheckIcon size={sizing["icon-xs"]} color={color} weight="regular" />
   );
 }
 
 const styles = StyleSheet.create({
   medicationIcon: {
     alignItems: "center",
-    height: 40,
+    height: sizing["avatar-md"],
     justifyContent: "center",
-    width: 40
+    width: sizing["avatar-md"]
   },
 });

@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Alert, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, PanResponder, Pressable, StyleSheet, View } from "react-native";
 import { PlusIcon } from "phosphor-react-native";
 
+import { Text } from "../../../components/ui/Text";
+import { colors, shadows, sizing } from "../../../constants/tokens";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
-import { colors } from "../../../constants/theme";
 import { useMedication } from "../hooks/MedicationProvider";
 import { useMedicationCatalog, useMedicationNavigation } from "../hooks/useMedicationView";
 import {
@@ -68,9 +69,9 @@ export function MedicationsScreen() {
   return (
     <ScreenContainer>
       <View className="mb-xl">
-        <Text className="mb-sm text-[13px] font-black text-primary">CARE PLAN</Text>
-        <Text className="mb-sm text-[30px] font-black text-text">Medications</Text>
-        <Text className="text-base font-semibold leading-[23px] text-text-muted">
+        <Text variant="caption" weight="black" tone="primary" className="mb-sm">CARE PLAN</Text>
+        <Text variant="headline" weight="black" className="mb-sm">Medications</Text>
+        <Text variant="small" weight="semibold" tone="muted">
           Track upcoming doses, log medication, and review your schedule.
         </Text>
       </View>
@@ -80,15 +81,15 @@ export function MedicationsScreen() {
           accessibilityLabel={`Next reminder, ${nextReminder.name} ${nextReminder.dose} at ${nextReminder.time}`}
           accessibilityRole="button"
           onPress={() => openMedication(nextReminder.medicationId)}
-          className="mb-lg min-h-[82px] flex-row items-center gap-lg rounded-md border border-border bg-surface p-lg"
+          className="mb-lg flex-row flex-wrap items-center gap-lg rounded-md border border-border bg-surface p-lg"
           style={({ pressed }) => [cardShadow, { borderWidth: StyleSheet.hairlineWidth }, pressed && { backgroundColor: colors.surfaceMuted }]}
         >
-          <View className="h-[48px] w-[48px] items-center justify-center rounded-[24px] bg-surface-muted">
+          <View className="size-avatar-lg shrink-0 items-center justify-center rounded-full bg-surface-muted">
             <ClockGlyph />
           </View>
-          <View className="flex-1 gap-xs">
-            <Text className="text-[18px] font-black text-text">Next Reminder</Text>
-            <Text className="text-[14px] font-bold leading-[20px] text-text-muted">
+          <View className="min-w-0 flex-1 basis-1/2 gap-xs">
+            <Text variant="section-title" weight="black">Next Reminder</Text>
+            <Text variant="small" weight="bold" tone="muted">
               {nextReminderMedication.name} x {nextReminder.dose} - {nextReminder.time}
             </Text>
           </View>
@@ -127,7 +128,7 @@ export function MedicationsScreen() {
         <PrimaryButton
           accessibilityLabel="Add medication"
           label="Add Medication"
-          leadingIcon={<PlusIcon size={20} color={colors.primary} />}
+          leadingIcon={<PlusIcon size={sizing["icon-sm"]} color={colors.primary} />}
           onPress={() => router.push("/medications/add")}
           variant="secondary"
         />
@@ -150,5 +151,5 @@ export function MedicationsScreen() {
 }
 
 const cardShadow = {
-  boxShadow: "0px 8px 18px rgba(16, 24, 40, 0.08)"
+  boxShadow: shadows.section
 };

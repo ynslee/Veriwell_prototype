@@ -1,4 +1,5 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../../../components/ui/Text";
 
 import type { MedicationScheduleDose } from "../types";
 
@@ -12,10 +13,10 @@ interface StepHeaderProps {
 export function StepHeader({ number, title }: StepHeaderProps) {
   return (
     <View className="mb-md flex-row items-center gap-md">
-      <View className="h-[36px] w-[36px] items-center justify-center rounded-[18px] bg-surface-muted">
-        <Text className="text-[15px] font-black text-primary">{number}</Text>
+      <View className="min-h-icon-hero min-w-icon-hero shrink-0 items-center justify-center rounded-full bg-surface-muted px-sm py-xs">
+        <Text variant="body" weight="black" tone="primary" constrained>{number}</Text>
       </View>
-      <Text className="text-base font-black text-text">{title}</Text>
+      <Text variant="small" weight="black" className="min-w-0 flex-1">{title}</Text>
     </View>
   );
 }
@@ -41,21 +42,21 @@ export function ScheduleDoseCard({
 }: ScheduleDoseCardProps) {
   return (
     <View className="mb-lg gap-0 rounded-md border border-border bg-surface-muted p-md">
-      <Text className="mb-sm text-[15px] font-black text-primary">{dose.label || `Dose ${index + 1}`}</Text>
-      <Text className="mb-sm text-[13px] font-extrabold text-text">Repeats on *</Text>
+      <Text variant="body" weight="black" tone="primary" className="mb-sm">{dose.label || `Dose ${index + 1}`}</Text>
+      <Text variant="caption" weight="extrabold" className="mb-sm">Repeats on *</Text>
       <View className="mb-md flex-row flex-wrap gap-xs">
         {dose.days.map((day, dayIndex) => (
-          <View key={`${day}-${dayIndex}`} className="h-[24px] w-[24px] items-center justify-center rounded-[12px] bg-primary">
-            <Text className="text-[11px] font-black text-surface">{day}</Text>
+          <View key={`${day}-${dayIndex}`} className="min-h-icon-md min-w-icon-md items-center justify-center rounded-full bg-primary px-xs py-xs">
+            <Text variant="caption" weight="black" tone="inverse" constrained>{day}</Text>
           </View>
         ))}
       </View>
 
-      <View className="flex-row gap-md">
-        <View className="flex-1">
+      <View className="flex-row flex-wrap items-end gap-md">
+        <View className="min-w-0 flex-1 basis-1/3">
           <FormField label="Time *" onChangeText={onTimeChange} value={dose.time} />
         </View>
-        <View className="flex-1">
+        <View className="min-w-0 flex-1 basis-1/3">
           <FormField label="Tag (Optional)" onChangeText={onTagChange} value={dose.tag} />
         </View>
       </View>

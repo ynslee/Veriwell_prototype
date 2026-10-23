@@ -1,6 +1,7 @@
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 
-import { colors } from "../../../constants/theme";
+import { Text } from "../../../components/ui/Text";
+import { colors, fontScaling, fontWeights, opacity, typography } from "../../../constants/tokens";
 import type { MedicationSearchItem } from "../types";
 
 import {
@@ -17,9 +18,13 @@ interface SearchInputProps {
 
 export function SearchInput({ onChangeText, placeholder, value }: SearchInputProps) {
   return (
-    <View className="min-h-[54px] min-w-[248px] flex-row items-center gap-sm self-start rounded-pill border border-border bg-surface-muted px-lg">
+    <View className="min-h-input w-full flex-row items-center gap-sm rounded-full border border-border bg-surface-muted px-lg">
       <TextInput
-        className="min-h-[48px] flex-1 p-0 text-base font-bold text-text"
+        accessibilityLabel="Search medication"
+        allowFontScaling
+        maxFontSizeMultiplier={fontScaling.constrainedMax}
+        className="min-h-input min-w-0 flex-1 px-0 py-sm text-text"
+        style={{ fontSize: typography.small.size, lineHeight: typography.small.lineHeight, fontWeight: fontWeights.bold }}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
@@ -44,22 +49,24 @@ export function MedicationSearchRow({
   onSelect
 }: MedicationSearchRowProps) {
   return (
-    <View className="min-h-[58px] flex-row items-center gap-sm border-b border-border bg-surface px-md">
+    <View className="flex-row flex-wrap items-center gap-sm border-b border-border bg-surface px-md py-xs">
       <Pressable
         accessibilityLabel={`Choose ${item.name}`}
         accessibilityRole="button"
         onPress={onSelect}
-        className="min-h-[52px] flex-1 flex-row items-center gap-md rounded-sm"
-        style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
+        className="min-h-button min-w-0 flex-1 basis-1/2 flex-row items-center gap-md rounded-sm"
+        style={({ pressed }) => pressed ? { opacity: opacity.mock } : undefined}
       >
-        <View className="h-[40px] w-[40px] items-center justify-center rounded-[20px] bg-primary">
-          <Text className="text-base font-black text-surface">{item.name.slice(0, 1).toUpperCase()}</Text>
+        <View className="size-avatar-md shrink-0 items-center justify-center rounded-full bg-primary">
+          <Text variant="small" weight="black" tone="inverse" constrained>{item.name.slice(0, 1).toUpperCase()}</Text>
         </View>
-        <Text className="flex-shrink text-base font-extrabold text-text">{item.name}</Text>
-        <View className="rounded-pill bg-surface-muted px-md py-xs">
-          <Text className="text-[11px] font-extrabold text-text-muted">
-            {item.source === "manual" ? "Added by you" : "List"}
-          </Text>
+        <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-xs">
+          <Text variant="small" weight="extrabold" className="max-w-full shrink">{item.name}</Text>
+          <View className="max-w-full rounded-full bg-surface-muted px-md py-xs">
+            <Text variant="caption" weight="extrabold" tone="muted">
+              {item.source === "manual" ? "Added by you" : "List"}
+            </Text>
+          </View>
         </View>
       </Pressable>
 
@@ -68,8 +75,8 @@ export function MedicationSearchRow({
           accessibilityLabel={`Edit ${item.name}`}
           accessibilityRole="button"
           onPress={onEdit}
-          className="h-[36px] w-[36px] items-center justify-center rounded-pill"
-          style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
+          className="size-touch-compact shrink-0 items-center justify-center rounded-full"
+          style={({ pressed }) => pressed ? { opacity: opacity.mock } : undefined}
         >
           <EditGlyph />
         </Pressable>
@@ -80,8 +87,8 @@ export function MedicationSearchRow({
           accessibilityLabel={`Delete ${item.name}`}
           accessibilityRole="button"
           onPress={onDelete}
-          className="h-[36px] w-[36px] items-center justify-center rounded-pill"
-          style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
+          className="size-touch-compact shrink-0 items-center justify-center rounded-full"
+          style={({ pressed }) => pressed ? { opacity: opacity.mock } : undefined}
         >
           <TrashGlyph />
         </Pressable>

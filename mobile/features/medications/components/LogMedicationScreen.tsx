@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 
+import { Text } from "../../../components/ui/Text";
+import { colors } from "../../../constants/tokens";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
-import { colors } from "../../../constants/theme";
 import { useMedication } from "../hooks/MedicationProvider";
 import { useMedicationCatalog, useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
 import { MedicationIcon } from "./MedicationGlyphs";
@@ -45,10 +46,10 @@ export function LogMedicationScreen() {
 
   if (!medication) {
     return (
-      <ScreenContainer>
+      <ScreenContainer maxWidth="form">
         <MedicationScreenHeader onBack={() => router.back()} title="Log Medication" />
         <SectionCard title="Medication not found">
-          <Text className="text-[15px] font-semibold leading-[22px] text-text-muted">This mock medication is not available.</Text>
+          <Text variant="body" weight="semibold" tone="muted">This mock medication is not available.</Text>
         </SectionCard>
       </ScreenContainer>
     );
@@ -68,25 +69,25 @@ export function LogMedicationScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer maxWidth="form">
       <MedicationScreenHeader onBack={() => router.back()} title="Log Medication" />
 
       <SectionCard title="Medication">
-        <View className="mb-lg flex-row items-center gap-lg">
-          <View className="h-[58px] w-[58px] items-center justify-center rounded-md border bg-surface-muted" style={{ borderColor: medication.accentColor, borderWidth: StyleSheet.hairlineWidth }}>
+        <View className="mb-lg flex-row flex-wrap items-center gap-lg">
+          <View className="min-h-button min-w-button shrink-0 p-xs items-center justify-center rounded-md border bg-surface-muted" style={{ borderColor: medication.accentColor, borderWidth: StyleSheet.hairlineWidth }}>
             <MedicationIcon color={medication.accentColor} type={medication.type} />
           </View>
-          <View className="flex-1 gap-xs">
-            <Text className="text-[19px] font-black text-text">{medication.name}</Text>
-            <Text className="text-[15px] font-extrabold text-text-muted">{doseAmount}</Text>
+          <View className="min-w-0 flex-1 basis-1/2 gap-xs">
+            <Text variant="section-title" weight="black">{medication.name}</Text>
+            <Text variant="body" weight="extrabold" tone="muted">{doseAmount}</Text>
           </View>
         </View>
 
-        <View className="flex-row gap-md">
-          <View className="flex-1">
+        <View className="flex-row flex-wrap items-end gap-md">
+          <View className="min-w-0 flex-1 basis-1/3">
             <FormField editable={false} label="Scheduled Time" value={scheduledTime} />
           </View>
-          <View className="flex-1">
+          <View className="min-w-0 flex-1 basis-1/3">
             <FormField
               label="Actual Time Taken"
               onChangeText={setActualTime}
@@ -95,7 +96,7 @@ export function LogMedicationScreen() {
           </View>
         </View>
 
-        <Text className="mb-sm text-[15px] font-extrabold text-text">Status</Text>
+        <Text variant="body" weight="extrabold" className="mb-sm">Status</Text>
         <StatusSegments
           onChange={setStatus}
           options={["Taken", "Skipped", "Missed"]}
@@ -131,13 +132,13 @@ export function LogMedicationScreen() {
           onPress={() =>
             Alert.alert("Delete medication", "This is mock data, so nothing will be deleted yet.")
           }
-          className="min-h-[52px] items-center justify-center rounded-md border border-danger bg-surface px-xl py-md"
+          className="min-h-button items-center justify-center rounded-md border border-danger bg-surface px-xl py-md"
           style={({ pressed }) => [
             { borderWidth: StyleSheet.hairlineWidth },
             pressed && { backgroundColor: colors.surfaceMuted }
           ]}
         >
-          <Text className="text-[17px] font-extrabold text-danger">Delete</Text>
+          <Text variant="body-lg" weight="extrabold" tone="danger" constrained className="text-center">Delete</Text>
         </Pressable>
       </View>
     </ScreenContainer>

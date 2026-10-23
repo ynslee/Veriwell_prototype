@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { PlusIcon } from "phosphor-react-native";
 
+import { Text } from "../../../components/ui/Text";
+import { colors, sizing } from "../../../constants/tokens";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
@@ -83,14 +85,14 @@ export function MedicationScheduleScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer maxWidth="form">
       <MedicationScreenHeader
         onBack={() => router.back()}
         title={isEdit ? "Edit Schedule" : "Create Schedule"}
       />
 
       <SectionCard title={name}>
-        <Text className="mb-lg text-[14px] font-semibold leading-[20px] text-text-muted">
+        <Text variant="small" weight="semibold" tone="muted" className="mb-lg">
           Set up when and how often you need to take this medication.
         </Text>
         <StepHeader number="1" title="Choose Frequency" />
@@ -133,7 +135,7 @@ export function MedicationScheduleScreen() {
         <View className="mt-sm">
           <PrimaryButton
             label="Add Another Time slot"
-            leadingIcon={<PlusIcon size={20} color={"#0B5DDF"} />}
+            leadingIcon={<PlusIcon size={sizing["icon-sm"]} color={colors.primary} />}
             onPress={addTimeSlot}
             variant="secondary"
           />
@@ -146,9 +148,9 @@ export function MedicationScheduleScreen() {
         onPress={() => setRemindersEnabled((current) => !current)}
       />
 
-      <View className="flex-row gap-md">
-        <View className="flex-1"><PrimaryButton label="Next" onPress={goToSummary} /></View>
-        <View className="flex-1"><PrimaryButton
+      <View className="flex-row flex-wrap gap-md">
+        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton label="Next" onPress={goToSummary} /></View>
+        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton
           label="Cancel"
           onPress={() => router.back()}
           variant="secondary"

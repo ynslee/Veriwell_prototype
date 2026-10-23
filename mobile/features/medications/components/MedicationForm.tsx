@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type TextInputProps
 } from "react-native";
 
-import { colors } from "../../../constants/theme";
+import { Text } from "../../../components/ui/Text";
+import { colors, fontScaling, fontWeights, opacity, typography } from "../../../constants/tokens";
 
 import { BackGlyph, CheckGlyph } from "./MedicationGlyphs";
 
@@ -24,12 +24,12 @@ export function MedicationScreenHeader({ onBack, title }: MedicationScreenHeader
         accessibilityLabel="Go back"
         accessibilityRole="button"
         onPress={onBack}
-        className="h-[44px] w-[44px] items-center justify-center rounded-pill"
-        style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
+        className="size-touch-compact shrink-0 items-center justify-center rounded-full"
+        style={({ pressed }) => pressed ? { opacity: opacity.mock } : undefined}
       >
         <BackGlyph />
       </Pressable>
-      <Text className="flex-1 text-[26px] font-black text-text">{title}</Text>
+      <Text variant="page-title" weight="black" className="min-w-0 flex-1">{title}</Text>
     </View>
   );
 }
@@ -40,20 +40,24 @@ interface FormFieldProps extends TextInputProps {
   trailing?: ReactNode;
 }
 
-export function FormField({ helper, label, multiline, style, trailing, ...props }: FormFieldProps) {
+export function FormField({ helper, label, multiline, style, trailing,
+  allowFontScaling = true, maxFontSizeMultiplier = fontScaling.constrainedMax, ...props }: FormFieldProps) {
   return (
     <View className="mb-lg gap-sm">
-      <Text className="text-[15px] font-extrabold text-text">{label}</Text>
-      {helper ? <Text className="-mt-xs text-[12px] font-semibold leading-[17px] text-text-muted">{helper}</Text> : null}
-      <View className={`min-h-[48px] flex-row items-center rounded-md border border-border bg-surface-muted px-md ${multiline ? "items-start min-h-[96px] pt-sm" : ""}`} style={{ borderWidth: StyleSheet.hairlineWidth }}>
+      <Text variant="body" weight="extrabold">{label}</Text>
+      {helper ? <Text variant="caption" weight="semibold" tone="muted" className="-mt-xs">{helper}</Text> : null}
+      <View className={`flex-row rounded-md border border-border bg-surface-muted px-md ${multiline ? "items-start" : "items-center"}`} style={{ borderWidth: StyleSheet.hairlineWidth }}>
         <TextInput
-          className={`min-h-[46px] flex-1 p-0 text-[15px] font-bold text-text ${multiline ? "min-h-[84px]" : ""}`}
+          accessibilityLabel={label}
+          allowFontScaling={allowFontScaling}
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
+          className={`min-w-0 flex-1 px-0 py-sm text-text ${multiline ? "min-h-notes-min" : "min-h-input"}`}
           multiline={multiline}
           placeholderTextColor={colors.disabled}
-          style={[multiline && { textAlignVertical: "top" }, style]}
+          style={[{ fontSize: typography.body.size, lineHeight: typography.body.lineHeight, fontWeight: fontWeights.bold }, multiline && { textAlignVertical: "top" }, style]}
           {...props}
         />
-        {trailing ? <View className="ml-sm">{trailing}</View> : null}
+        {trailing ? <View className="ml-sm shrink-0">{trailing}</View> : null}
       </View>
     </View>
   );
@@ -66,9 +70,9 @@ interface DetailRowProps {
 
 export function DetailRow({ label, value }: DetailRowProps) {
   return (
-    <View className="flex-row justify-between gap-lg border-t border-border py-md" style={{ borderTopWidth: StyleSheet.hairlineWidth }}>
-      <Text className="flex-1 text-[14px] font-bold text-text-muted">{label}</Text>
-      <Text className="flex-1 text-right text-[14px] font-extrabold text-text">{value}</Text>
+    <View className="flex-row flex-wrap justify-between gap-lg border-t border-border py-md" style={{ borderTopWidth: StyleSheet.hairlineWidth }}>
+      <Text variant="small" weight="bold" tone="muted" className="min-w-0 flex-1 basis-1/3">{label}</Text>
+      <Text variant="small" weight="extrabold" className="min-w-0 flex-1 basis-1/3 text-right">{value}</Text>
     </View>
   );
 }
@@ -81,7 +85,7 @@ interface StatusSegmentsProps {
 
 export function StatusSegments({ onChange, options, value }: StatusSegmentsProps) {
   return (
-    <View className="mb-lg flex-row gap-xs rounded-md bg-surface-muted p-xs">
+    <View className="mb-lg flex-row flex-wrap gap-xs rounded-md bg-surface-muted p-xs">
       {options.map((option) => {
         const isSelected = value === option;
         return (
@@ -90,10 +94,10 @@ export function StatusSegments({ onChange, options, value }: StatusSegmentsProps
             accessibilityRole="button"
             key={option}
             onPress={() => onChange(option)}
-            className={`min-h-[42px] flex-1 items-center justify-center rounded-sm px-sm ${isSelected ? "bg-primary" : ""}`}
-            style={({ pressed }) => pressed ? { opacity: 0.72 } : undefined}
+            className={`min-h-touch-compact min-w-0 flex-1 basis-1/4 items-center justify-center rounded-sm px-sm py-sm ${isSelected ? "bg-primary" : ""}`}
+            style={({ pressed }) => pressed ? { opacity: opacity.mock } : undefined}
           >
-            <Text className={`text-[14px] font-extrabold ${isSelected ? "text-surface" : "text-text-muted"}`}>
+            <Text variant="small" weight="extrabold" tone={isSelected ? "inverse" : "muted"} constrained className="text-center">
               {option}
             </Text>
           </Pressable>
@@ -116,16 +120,16 @@ export function ToggleRow({ enabled, label, onPress }: ToggleRowProps) {
       accessibilityRole="checkbox"
       accessibilityState={{ checked: enabled }}
       onPress={onPress}
-      className="mb-xl min-h-[58px] flex-row items-center gap-md rounded-md border border-border bg-surface-muted px-lg"
+      className="mb-xl min-h-button flex-row items-center gap-md rounded-md border border-border bg-surface-muted px-lg py-md"
       style={({ pressed }) => [
         { borderWidth: StyleSheet.hairlineWidth },
-        pressed && { opacity: 0.72 }
+        pressed && { opacity: opacity.mock }
       ]}
     >
-      <View className={`h-[22px] w-[22px] items-center justify-center rounded-sm border-2 ${enabled ? "border-primary bg-primary" : "border-text-muted bg-surface"}`}>
+      <View className={`size-icon-md shrink-0 items-center justify-center rounded-sm border-2 ${enabled ? "border-primary bg-primary" : "border-text-muted bg-surface"}`}>
         {enabled ? <CheckGlyph /> : null}
       </View>
-      <Text className="flex-1 text-[14px] font-extrabold text-text">{label}</Text>
+      <Text variant="small" weight="extrabold" className="min-w-0 flex-1">{label}</Text>
     </Pressable>
   );
 }

@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "../../../components/ui/Text";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
@@ -26,10 +27,10 @@ export function MedicationDetailsScreen() {
 
   if (!medication) {
     return (
-      <ScreenContainer>
+      <ScreenContainer maxWidth="form">
         <MedicationScreenHeader onBack={() => router.back()} title="Medication Details" />
         <SectionCard title="Medication not found">
-          <Text className="text-[15px] font-semibold leading-[22px] text-text-muted">This mock medication is not available.</Text>
+          <Text variant="body" weight="semibold" tone="muted">This mock medication is not available.</Text>
         </SectionCard>
       </ScreenContainer>
     );
@@ -38,17 +39,17 @@ export function MedicationDetailsScreen() {
   const medicationTodayDoses = todayDoses.filter((dose) => dose.medicationId === medication.id);
 
   return (
-    <ScreenContainer>
+    <ScreenContainer maxWidth="form">
       <MedicationScreenHeader onBack={() => router.back()} title="Medication Details" />
 
       <SectionCard title={medication.name}>
-        <View className="mb-md flex-row items-center gap-lg">
-          <View className="h-[58px] w-[58px] items-center justify-center rounded-md border bg-surface-muted" style={{ borderColor: medication.accentColor, borderWidth: StyleSheet.hairlineWidth }}>
+        <View className="mb-md flex-row flex-wrap items-center gap-lg">
+          <View className="min-h-button min-w-button shrink-0 p-xs items-center justify-center rounded-md border bg-surface-muted" style={{ borderColor: medication.accentColor, borderWidth: StyleSheet.hairlineWidth }}>
             <MedicationIcon color={medication.accentColor} type={medication.type} />
           </View>
-          <View className="flex-1 gap-xs">
-            <Text className="text-[20px] font-black text-text">{medication.doseLabel}</Text>
-            <Text className="text-[14px] font-bold leading-[20px] text-text-muted">{medication.schedule}</Text>
+          <View className="min-w-0 flex-1 basis-1/2 gap-xs">
+            <Text variant="title" weight="black">{medication.doseLabel}</Text>
+            <Text variant="small" weight="bold" tone="muted">{medication.schedule}</Text>
           </View>
         </View>
         <DetailRow label="Next dose" value={`${medication.nextDose.amount} at ${medication.nextDose.time}`} />
@@ -87,7 +88,7 @@ export function MedicationDetailsScreen() {
       </SectionCard>
 
       <SectionCard title="Instructions">
-        <Text className="text-[15px] font-semibold leading-[22px] text-text">{medication.instructions}</Text>
+        <Text variant="body" weight="semibold">{medication.instructions}</Text>
       </SectionCard>
 
       <View className="gap-md">

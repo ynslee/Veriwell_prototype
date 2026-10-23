@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { CaretDownIcon } from "phosphor-react-native";
 
+import { Text } from "../../../components/ui/Text";
+import { colors, sizing } from "../../../constants/tokens";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { useMedicationCatalog, useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
@@ -34,9 +36,9 @@ export function EditMedicationScreen() {
 
   if (!medication) {
     return (
-      <ScreenContainer>
+      <ScreenContainer maxWidth="form">
         <MedicationScreenHeader onBack={() => router.back()} title="Edit Medication" />
-        <Text className="text-[15px] font-semibold leading-[22px] text-text-muted">This mock medication is not available.</Text>
+        <Text variant="body" weight="semibold" tone="muted">This mock medication is not available.</Text>
       </ScreenContainer>
     );
   }
@@ -48,24 +50,24 @@ export function EditMedicationScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer maxWidth="form">
       <MedicationScreenHeader onBack={() => router.back()} title="Edit Medication" />
 
       <FormField label="Medication Name *" onChangeText={setName} value={name} />
       <FormField
         editable={false}
         label="Medication Type *"
-        trailing={<CaretDownIcon size={18} color="#667085" />}
+        trailing={<CaretDownIcon size={sizing["icon-sm"]} color={colors.textMuted} />}
         value={typeLabel}
       />
 
       <View className="mb-lg">
-        <Text className="mb-xs text-[15px] font-extrabold text-text">Strength *</Text>
-        <Text className="mb-md text-[12px] font-semibold leading-[17px] text-text-muted">
+        <Text variant="body" weight="extrabold" className="mb-xs">Strength *</Text>
+        <Text variant="caption" weight="semibold" tone="muted" className="mb-md">
           The strength of each tablet/dose (e.g. Metformin 500mg)
         </Text>
-        <View className="flex-row gap-md">
-          <View className="flex-1">
+        <View className="flex-row flex-wrap items-end gap-md">
+          <View className="min-w-0 flex-1 basis-1/3">
             <FormField
               label="Strength Amount *"
               onChangeText={setStrengthAmount}
@@ -73,11 +75,11 @@ export function EditMedicationScreen() {
               value={strengthAmount}
             />
           </View>
-          <View className="flex-1">
+          <View className="min-w-0 flex-1 basis-1/3">
             <FormField
               label="Strength Unit *"
               onChangeText={setStrengthUnit}
-              trailing={<CaretDownIcon size={18} color="#667085" />}
+              trailing={<CaretDownIcon size={sizing["icon-sm"]} color={colors.textMuted} />}
               value={strengthUnit}
             />
           </View>
@@ -92,8 +94,8 @@ export function EditMedicationScreen() {
         value={notes}
       />
 
-      <View className="flex-row gap-md">
-        <View className="flex-1">
+      <View className="flex-row flex-wrap items-end gap-md">
+        <View className="min-w-0 flex-1 basis-1/3">
           <FormField
             label="Start Date *"
             onChangeText={setStartDate}
@@ -101,7 +103,7 @@ export function EditMedicationScreen() {
             value={startDate}
           />
         </View>
-        <View className="flex-1">
+        <View className="min-w-0 flex-1 basis-1/3">
           <FormField
             label="End Date (Optional)"
             onChangeText={setEndDate}
@@ -118,9 +120,9 @@ export function EditMedicationScreen() {
         onPress={() => setRemindersEnabled((current) => !current)}
       />
 
-      <View className="flex-row gap-md">
-        <View className="flex-1"><PrimaryButton label="Next" onPress={goToSchedule} /></View>
-        <View className="flex-1"><PrimaryButton
+      <View className="flex-row flex-wrap gap-md">
+        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton label="Next" onPress={goToSchedule} /></View>
+        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton
           label="Cancel"
           onPress={() => router.back()}
           variant="secondary"

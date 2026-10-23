@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../../../components/ui/Text";
 
 interface SummaryMetricProps {
   label: string;
@@ -8,9 +9,9 @@ interface SummaryMetricProps {
 
 export function SummaryMetric({ label, value }: SummaryMetricProps) {
   return (
-    <View className="min-h-[82px] flex-1 gap-sm rounded-md border border-border bg-surface-muted p-md">
-      <Text className="text-[14px] font-extrabold text-text-muted">{label}</Text>
-      <Text className="text-[15px] font-black text-text">{value}</Text>
+    <View className="min-w-0 flex-1 basis-1/3 gap-sm rounded-md border border-border bg-surface-muted p-md">
+      <Text variant="small" weight="extrabold" tone="muted">{label}</Text>
+      <Text variant="body" weight="black">{value}</Text>
     </View>
   );
 }
@@ -24,10 +25,10 @@ interface SummaryInfoRowProps {
 export function SummaryInfoRow({ icon, label, value }: SummaryInfoRowProps) {
   return (
     <View className="mb-md flex-row items-start gap-sm">
-      <View className="h-[28px] w-[28px] items-center justify-center">{icon}</View>
-      <View className="flex-1">
-        <Text className="mb-xs text-base font-black text-text">{label}</Text>
-        <Text className="text-[14px] font-semibold leading-[20px] text-text">{value}</Text>
+      <View className="size-icon-lg shrink-0 items-center justify-center">{icon}</View>
+      <View className="min-w-0 flex-1">
+        <Text variant="small" weight="black" className="mb-xs">{label}</Text>
+        <Text variant="small" weight="semibold">{value}</Text>
       </View>
     </View>
   );
@@ -35,8 +36,8 @@ export function SummaryInfoRow({ icon, label, value }: SummaryInfoRowProps) {
 
 export function StatusBadge({ label }: { label: string }) {
   return (
-    <View className="rounded-pill bg-accent px-md py-sm">
-      <Text className="text-[12px] font-black text-surface">{label}</Text>
+    <View className="max-w-full rounded-full bg-accent px-md py-sm">
+      <Text variant="caption" weight="black" tone="inverse" constrained>{label}</Text>
     </View>
   );
 }

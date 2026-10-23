@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "../../../components/ui/Text";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
@@ -25,7 +26,7 @@ export function ReminderSettingsScreen() {
   const [quickActions, setQuickActions] = useState(true);
 
   return (
-    <ScreenContainer>
+    <ScreenContainer maxWidth="form">
       <MedicationScreenHeader onBack={() => router.back()} title="Reminder Settings" />
 
       <ToggleRow
@@ -43,17 +44,17 @@ export function ReminderSettingsScreen() {
         <View className="rounded-md border border-primary p-md" style={{ borderWidth: StyleSheet.hairlineWidth }}>
           <View className="mb-md flex-row items-center gap-md">
             <ClockGlyph />
-            <View className="flex-1">
-              <Text className="mb-xs text-[15px] font-black text-text">Time to take your medication</Text>
-              <Text className="text-[13px] font-bold text-text-muted">{name}</Text>
+            <View className="min-w-0 flex-1 basis-1/3">
+              <Text variant="body" weight="black" className="mb-xs">Time to take your medication</Text>
+              <Text variant="caption" weight="bold" tone="muted">{name}</Text>
             </View>
           </View>
-          <View className="flex-row gap-sm">
-            <PrimaryButton label="Mark as Taken" onPress={() => {}} className="min-h-[42px] flex-1" />
+          <View className="flex-row flex-wrap gap-sm">
+            <PrimaryButton label="Mark as Taken" onPress={() => {}} className="min-w-0 flex-1 basis-1/3" />
             <PrimaryButton
               label="Skip"
               onPress={() => {}}
-              className="min-h-[42px] flex-1"
+              className="min-w-0 flex-1 basis-1/3"
               variant="secondary"
             />
           </View>
@@ -65,18 +66,18 @@ export function ReminderSettingsScreen() {
         label="Quick Actions"
         onPress={() => setQuickActions((current) => !current)}
       />
-      <Text className="-mt-lg mb-xl text-[12px] font-semibold leading-[17px] text-text-muted">Allow marking as taken from notification.</Text>
+      <Text variant="caption" weight="semibold" tone="muted" className="-mt-lg mb-xl">Allow marking as taken from notification.</Text>
 
-      <View className="flex-row gap-md">
+      <View className="flex-row flex-wrap gap-md">
         <PrimaryButton
           label="Save"
           onPress={() => router.replace("/medications")}
-          className="flex-1"
+          className="min-w-0 flex-1 basis-1/3"
         />
         <PrimaryButton
           label="Back"
           onPress={() => router.back()}
-          className="flex-1"
+          className="min-w-0 flex-1 basis-1/3"
           variant="secondary"
         />
       </View>
@@ -86,9 +87,9 @@ export function ReminderSettingsScreen() {
 
 function ReminderTimeRow({ label, value }: { label: string; value: string }) {
   return (
-    <View className="flex-row justify-between border-b border-border py-md" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
-      <Text className="text-[15px] font-extrabold text-text">{label}</Text>
-      <Text className="text-[15px] font-black text-text">{value}</Text>
+    <View className="flex-row flex-wrap justify-between gap-sm border-b border-border py-md" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
+      <Text variant="body" weight="extrabold" className="max-w-full shrink">{label}</Text>
+      <Text variant="body" weight="black" className="max-w-full shrink">{value}</Text>
     </View>
   );
 }

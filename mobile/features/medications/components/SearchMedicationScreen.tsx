@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "../../../components/ui/Text";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
@@ -81,7 +82,7 @@ export function SearchMedicationScreen() {
   const canManuallyAdd = normalizedQuery.length > 0 && manualItems.length + listedItems.length === 0;
 
   return (
-    <ScreenContainer>
+    <ScreenContainer maxWidth="form">
       <MedicationScreenHeader onBack={() => router.back()} title="Search Medication" />
 
       <SearchInput
@@ -97,19 +98,19 @@ export function SearchMedicationScreen() {
             onChangeText={setEditingName}
             value={editingName}
           />
-          <View className="flex-row gap-md">
-            <PrimaryButton label="Save" onPress={saveEditing} className="flex-1" />
+          <View className="flex-row flex-wrap gap-md">
+            <PrimaryButton label="Save" onPress={saveEditing} className="min-w-0 flex-1 basis-1/3" />
             <PrimaryButton
               label="Cancel"
               onPress={() => setEditingId(undefined)}
-              className="flex-1"
+              className="min-w-0 flex-1 basis-1/3"
               variant="secondary"
             />
           </View>
         </SectionCard>
       ) : null}
 
-      <Text className="mb-md mt-xl text-[17px] font-black text-text">Your medication</Text>
+      <Text variant="section-title" weight="black" className="mb-md mt-xl">Your medication</Text>
       <View className="overflow-hidden border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>
         {manualItems.map((item) => (
           <MedicationSearchRow
@@ -121,11 +122,11 @@ export function SearchMedicationScreen() {
           />
         ))}
         {manualItems.length === 0 ? (
-          <Text className="p-lg text-[14px] font-semibold leading-[20px] text-text-muted">No manually added medication matches.</Text>
+          <Text variant="small" weight="semibold" tone="muted" className="p-lg">No manually added medication matches.</Text>
         ) : null}
       </View>
 
-      <Text className="mb-md mt-xl text-[17px] font-black text-text">Listed medication</Text>
+      <Text variant="section-title" weight="black" className="mb-md mt-xl">Listed medication</Text>
       <View className="overflow-hidden border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>
         {listedItems.map((item) => (
           <MedicationSearchRow
@@ -135,7 +136,7 @@ export function SearchMedicationScreen() {
           />
         ))}
         {listedItems.length === 0 ? (
-          <Text className="p-lg text-[14px] font-semibold leading-[20px] text-text-muted">No listed medication matches.</Text>
+          <Text variant="small" weight="semibold" tone="muted" className="p-lg">No listed medication matches.</Text>
         ) : null}
       </View>
 

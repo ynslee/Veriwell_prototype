@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
+import { Text } from "../../../components/ui/Text";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { CalendarGlyph, SearchGlyph } from "./MedicationGlyphs";
@@ -44,7 +45,7 @@ export function AddMedicationScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer maxWidth="form">
       <MedicationScreenHeader onBack={() => router.back()} title="Add Medication" />
 
       <SelectableField
@@ -55,7 +56,7 @@ export function AddMedicationScreen() {
         value={name}
       />
 
-      <Text className="mb-sm text-[15px] font-extrabold text-text">Medication Type *</Text>
+      <Text variant="body" weight="extrabold" className="mb-sm">Medication Type *</Text>
       <View className="mb-lg flex-row flex-wrap gap-sm">
         {medicationTypes.map((medicationType) => (
           <OptionChip
@@ -68,12 +69,12 @@ export function AddMedicationScreen() {
       </View>
 
       <View className="mb-lg">
-        <Text className="mb-sm text-[15px] font-extrabold text-text">Strength *</Text>
-        <Text className="mb-md text-[12px] font-semibold leading-[17px] text-text-muted">
+        <Text variant="body" weight="extrabold" className="mb-sm">Strength *</Text>
+        <Text variant="caption" weight="semibold" tone="muted" className="mb-md">
           The strength of each tablet/dose (e.g. Metformin 500mg)
         </Text>
-        <View className="flex-row gap-md">
-          <View className="flex-1">
+        <View className="flex-row flex-wrap gap-md">
+          <View className="min-w-0 flex-1 basis-1/3">
             <FormField
               label="Strength Amount *"
               onChangeText={setStrengthAmount}
@@ -81,8 +82,8 @@ export function AddMedicationScreen() {
               value={strengthAmount}
             />
           </View>
-          <View className="flex-1">
-            <Text className="mb-sm text-[15px] font-extrabold text-text">Strength Unit *</Text>
+          <View className="min-w-0 flex-1 basis-1/3">
+            <Text variant="body" weight="extrabold" className="mb-sm">Strength Unit *</Text>
             <View className="flex-row flex-wrap gap-sm">
               {strengthUnits.map((unit) => (
                 <OptionChip
@@ -105,8 +106,8 @@ export function AddMedicationScreen() {
         value={notes}
       />
 
-      <View className="flex-row gap-md">
-        <View className="flex-1">
+      <View className="flex-row flex-wrap items-end gap-md">
+        <View className="min-w-0 flex-1 basis-1/3">
           <FormField
             label="Start Date *"
             onChangeText={setStartDate}
@@ -114,7 +115,7 @@ export function AddMedicationScreen() {
             value={startDate}
           />
         </View>
-        <View className="flex-1">
+        <View className="min-w-0 flex-1 basis-1/3">
           <FormField
             label="End Date (Optional)"
             onChangeText={setEndDate}
@@ -131,9 +132,9 @@ export function AddMedicationScreen() {
         onPress={() => setRemindersEnabled((current) => !current)}
       />
 
-      <View className="flex-row gap-md">
-        <View className="flex-1"><PrimaryButton label="Next" onPress={goToSchedule} /></View>
-        <View className="flex-1"><PrimaryButton
+      <View className="flex-row flex-wrap gap-md">
+        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton label="Next" onPress={goToSchedule} /></View>
+        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton
           label="Cancel"
           onPress={() => router.back()}
           variant="secondary"
