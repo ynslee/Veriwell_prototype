@@ -1,7 +1,7 @@
 # Glucose Entries, Contexts, and Tags — Data Model & API Specification
 
 **Status:** Adopted design  
-**Version:** 1.2<br>
+**Version:** 1.3<br>
 **API base path:** `/api/v1`
 **Database:** PostgreSQL  
 **Authentication:** Bearer token
@@ -158,6 +158,8 @@ Returns the authenticated user's tags. Archived tags are excluded by default.
     {
       "id": "8a7e4c21-80ae-47dd-bd9a-1a45b90a3140",
       "name": "Poor sleep",
+      "usage_count": 12,
+      "recent_usage_count": 3,
       "archived_at": null,
       "created_at": "2026-10-16T10:00:00Z",
       "updated_at": "2026-10-16T10:00:00Z"
@@ -166,6 +168,26 @@ Returns the authenticated user's tags. Archived tags are excluded by default.
   "next_cursor": null
 }
 ```
+
+Tag list items include `usage_count`: the number of currently saved glucose entries
+associated with that tag across the user's entire history. Each entry counts once.
+Removing an association or deleting an entry reduces the count; unsaved selections
+do not count. Counts are calculated from associations, without a stored counter.
+
+`recent_usage_count` counts associations with readings whose `measured_at` falls
+within the rolling past seven days (168 hours), inclusive of both the cutoff and
+the server's current time. Future-dated measurements are excluded. UTC instants
+define the window, so daylight-saving changes do not change its duration. This
+uses measurement time, not the time an entry or tag was created.
+
+The mobile tag picker and quick-selection chips sort by `recent_usage_count` descending,
+then alphabetically by normalized name (ID breaks any remaining tie). The seven
+highest-ranked tags appear as quick selections, together with any selected tags.
+Tags unused in that window follow recently used tags, with alphabetical ordering
+when recent counts tie. Lifetime counts do not break those ties. Search preserves
+the same ranking. The API retains
+its stable creation-time cursor ordering; mobile sorts the complete active catalog
+(at most 30 tags), independently of how many history pages are loaded.
 
 ### `POST /api/v1/tags`
 
@@ -406,7 +428,7 @@ The following are not part of this API version and require separate specificatio
 - Device integration, trusted provenance, and device-measurement update rules.
 - Clinical validation thresholds, unit-conversion precision, and measurement rounding policy.
 - Data-retention, audit logging, and permanent deletion requirements.
-- Maximum tags per measurement and tag-picker ranking rules.
+- Maximum tags per measurement and any future changes to the usage-based ranking rules.
 - Optional tag colors, icons, and historical label snapshots.
 
 These extensions do not change the core relational model or the defined tag-assignment semantics.

@@ -1,6 +1,7 @@
 import { createGlucoseEntriesApi, type GlucoseEntriesApiOptions, type GlucoseEntriesApi } from "../api/glucoseEntriesApi";
 import { createGlucoseSubmissionService } from "./glucoseSubmission";
-import type { GlucoseMeasurement, GlucoseMeasurementChanges, NewGlucoseMeasurement } from "../types";
+import type { GlucoseMeasurement, GlucoseMeasurementChanges, GlucoseTagOption, NewGlucoseMeasurement } from "../types";
+import { sortGlucoseTagOptions } from "./glucoseTags";
 
 export interface GlucoseHistoryPage {
   measurements: GlucoseMeasurement[];
@@ -8,6 +9,7 @@ export interface GlucoseHistoryPage {
 }
 
 export interface GlucoseHistoryService {
+  listTags: (signal?: AbortSignal) => Promise<GlucoseTagOption[]>;
   listPage: (cursor?: string, signal?: AbortSignal) => Promise<GlucoseHistoryPage>;
   submit: (measurement: NewGlucoseMeasurement) => Promise<GlucoseMeasurement>;
   update: (measurement: GlucoseMeasurement, changes: GlucoseMeasurementChanges) => Promise<GlucoseMeasurement>;
@@ -18,6 +20,22 @@ export function createGlucoseHistoryService(api: GlucoseEntriesApi) {
   const submission = createGlucoseSubmissionService(api);
   return {
     submit: submission.submit,
+    async listTags(signal?: AbortSignal): Promise<GlucoseTagOption[]> {
+      const catalog: GlucoseTagOption[] = [];
+      const seenCursors = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await api.listTagPage({ cursor, signal });
+        for (const tag of page.items) {
+          if (tag.archived_at === null) catalog.push({ id: tag.id, name: tag.name, usageCount: tag.usage_count, recentUsageCount: tag.recent_usage_count });
+        }
+        if (!page.next_cursor) break;
+        if (seenCursors.has(page.next_cursor)) throw new Error("The API returned a repeated tag cursor.");
+        seenCursors.add(page.next_cursor);
+        cursor = page.next_cursor;
+      } while (cursor);
+      return sortGlucoseTagOptions(catalog);
+    },
     async listPage(cursor?: string, signal?: AbortSignal): Promise<GlucoseHistoryPage> {
       const page = await api.listEntries({ cursor, signal });
       const neededTags = new Set(page.items.flatMap(entry => entry.tag_ids));

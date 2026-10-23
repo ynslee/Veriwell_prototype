@@ -80,6 +80,7 @@ export interface GlucoseTag {
 
 export interface GlucoseTagOption extends GlucoseTag {
   usageCount: number;
+  recentUsageCount: number;
 }
 
 export interface GlucoseFormDraft {

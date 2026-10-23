@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { GlucoseHistoryPage, GlucoseRemoteBackend } from "../services/glucoseHistory";
 import type { GlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
 import { sortMeasurements } from "../services/glucose";
@@ -12,6 +12,15 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     return () => { active.current = false; };
   }, []);
   const queryKey = ["glucose", remote?.accountId ?? "demo", "history"] as const;
+  const tagsQuery = useQuery({
+    queryKey: ["glucose", remote?.accountId ?? "demo", "tags"],
+    enabled: Boolean(remote),
+    queryFn: ({ signal }) => {
+      if (!remote) throw new Error("Sign in to load tags.");
+      return remote.service.listTags(signal);
+    },
+    retry: false
+  });
   const query = useInfiniteQuery({
     queryKey,
     enabled: Boolean(remote),
@@ -45,6 +54,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     });
     // A history refresh failure must not turn a completed write into a failed save.
     void client.invalidateQueries({ queryKey: key });
+    void client.invalidateQueries({ queryKey: ["glucose", remote.accountId, "tags"] });
     return created;
   }, [remote, client]);
 
@@ -61,6 +71,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
       }))
     }));
     void client.invalidateQueries({ queryKey: key });
+    void client.invalidateQueries({ queryKey: ["glucose", remote.accountId, "tags"] });
     return updated;
   }, [remote, client]);
 
@@ -77,6 +88,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
       }))
     }));
     void client.invalidateQueries({ queryKey: key });
+    void client.invalidateQueries({ queryKey: ["glucose", remote.accountId, "tags"] });
   }, [remote, client]);
 
   const measurements = useMemo(() => {
@@ -86,5 +98,5 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     }
     return sortMeasurements([...unique.values()]);
   }, [query.data]);
-  return { query, measurements, submit, update, remove };
+  return { query, tagsQuery, measurements, submit, update, remove };
 }

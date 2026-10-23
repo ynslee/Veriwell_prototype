@@ -37,6 +37,9 @@ interface GlucoseState {
   refreshHistory: () => Promise<void>;
   measurements: GlucoseMeasurement[];
   tags: GlucoseTagOption[];
+  tagsLoading: boolean;
+  tagsError: string | null;
+  refreshTags: () => Promise<void>;
   createTag: (name: string) => GlucoseTag;
   renameTag: (id: string, name: string) => GlucoseTag;
   deleteTag: (id: string) => void;
@@ -78,7 +81,9 @@ export function GlucoseProvider({
   suggestTrendFromBackend,
   submitGlucoseEntry
 }: GlucoseProviderProps) {
-  const { query: historyQuery, measurements: serverMeasurements, submit: submitRemote, update: updateRemote, remove: removeRemote } = useGlucoseHistory(remote);
+  const { query: historyQuery, tagsQuery, measurements: serverMeasurements, submit: submitRemote, update: updateRemote, remove: removeRemote } = useGlucoseHistory(remote);
+  const { data: serverTags, isPending: tagsLoading, error: tagsError, refetch: refetchTags } = tagsQuery;
+  const refreshTags = useCallback(async () => { if (remote) await refetchTags(); }, [remote, refetchTags]);
   const {
     isLoading: historyLoading, isFetching: historyFetching, error: historyError,
     hasNextPage: hasMoreHistory, isFetchingNextPage: historyLoadingMore,
@@ -186,7 +191,7 @@ export function GlucoseProvider({
     setRecords(next);
   }, []);
   const measurements = remote ? serverMeasurements : records.measurements;
-  const tags = useMemo(() => getGlucoseTagOptions(records.tags, measurements), [records.tags, measurements]);
+  const tags = useMemo(() => remote ? serverTags ?? [] : getGlucoseTagOptions(records.tags, measurements), [remote, serverTags, records.tags, measurements]);
   const addMeasurement = useCallback((measurement: NewGlucoseMeasurement) => {
     if (remote) throw new Error("Use submission to save a server-owned reading.");
     const created = createGlucoseMeasurement(measurement, `glucose-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
@@ -261,6 +266,9 @@ export function GlucoseProvider({
     loadMoreHistory: async () => { if (remote) await fetchNextPage(); },
     refreshHistory: async () => { if (remote) await refetch(); },
     measurements, tags, createTag, renameTag, deleteTag,
+    tagsLoading: Boolean(remote) && tagsLoading,
+    tagsError: remote && tagsError ? tagsError.message : null,
+    refreshTags,
     trendBackendConnected: Boolean(suggestTrendFromBackend),
     suggestTrend,
     latestMeasurement: measurements[0] ?? null,
@@ -276,7 +284,7 @@ export function GlucoseProvider({
   }), [
     remote, historyLoading, historyFetching, historyError,
     hasMoreHistory, historyLoadingMore, fetchNextPage, refetch,
-    measurements, tags, createTag, renameTag, deleteTag,
+    measurements, tags, tagsLoading, tagsError, refreshTags, createTag, renameTag, deleteTag,
     suggestTrendFromBackend,
     suggestTrend,
     addMeasurement,

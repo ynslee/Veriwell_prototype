@@ -34,12 +34,20 @@ class TagIdsField(serializers.ListField):
 class TagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag
-        fields = ("id", "name", "archived_at", "created_at", "updated_at")
+        fields: tuple[str, ...] = ("id", "name", "archived_at", "created_at", "updated_at")
         read_only_fields = ("id", "archived_at", "created_at", "updated_at")
 
 
+class TagListItemSerializer(TagSerializer):
+    usage_count = serializers.IntegerField(read_only=True, min_value=0)
+    recent_usage_count = serializers.IntegerField(read_only=True, min_value=0)
+
+    class Meta(TagSerializer.Meta):
+        fields = (*TagSerializer.Meta.fields, "usage_count", "recent_usage_count")
+
+
 class TagPageSerializer(serializers.Serializer):
-    items = TagSerializer(many=True)
+    items = TagListItemSerializer(many=True)
     next_cursor = serializers.CharField(allow_null=True)
 
 
@@ -100,7 +108,7 @@ class GlucoseEntryWriteSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "created_at", "updated_at")
+        read_only_fields: tuple[str, ...] = ("id", "created_at", "updated_at")
 
     def get_fields(self) -> dict[str, serializers.Field[Any, Any]]:
         fields = super().get_fields()

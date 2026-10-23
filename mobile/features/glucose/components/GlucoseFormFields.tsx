@@ -78,6 +78,8 @@ export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = fa
 
         <View className="mb-lg rounded-[24px] border border-border bg-surface p-lg">
           <View className="mb-md flex-row items-center gap-sm"><TagIcon size={18} color={colors.textMuted} /><Text className="text-sm font-bold uppercase tracking-widest text-text-muted">Tags (optional)</Text></View>
+          {form.tagsLoading ? <Text accessibilityLiveRegion="polite" className="mb-sm text-sm text-text-muted">Loading tags…</Text> : null}
+          {form.tagsError ? <View className="mb-sm"><Text accessibilityLiveRegion="polite" className="text-sm text-danger">Could not load tags. {form.tagsError}</Text><Pressable accessibilityRole="button" accessibilityLabel="Retry loading tags" onPress={() => { void form.refreshTags(); }} className="min-h-[44px] justify-center"><Text className="text-sm font-bold text-primary">Retry</Text></Pressable></View> : null}
           <View className="flex-row flex-wrap gap-sm">
             {form.tagOptions.map(({ label: tag, selected }) => {
               return (

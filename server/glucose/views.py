@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -26,6 +26,7 @@ from glucose.serializers import (
     GlucoseEntryPageSerializer,
     GlucoseEntrySerializer,
     GlucoseEntryWriteSerializer,
+    TagListItemSerializer,
     TagNameSerializer,
     TagPageSerializer,
     TagSerializer,
@@ -50,10 +51,25 @@ class TagCollectionView(UserScopedAPIView):
     )
     def get(self, request: Request) -> Response:
         profile = self.profile
+        now = timezone.now()
         include_archived = parse_boolean(
             request.query_params.get("include_archived"), "include_archived"
         )
-        queryset = Tag.objects.filter(user=profile).order_by("created_at", "id")
+        queryset = (
+            Tag.objects.filter(user=profile)
+            .annotate(
+                usage_count=Count("glucoseentrytag", filter=Q(glucoseentrytag__user=profile)),
+                recent_usage_count=Count(
+                    "glucoseentrytag",
+                    filter=Q(
+                        glucoseentrytag__user=profile,
+                        glucoseentrytag__glucose_entry__measured_at__gte=now - timedelta(days=7),
+                        glucoseentrytag__glucose_entry__measured_at__lte=now,
+                    ),
+                ),
+            )
+            .order_by("created_at", "id")
+        )
         if not include_archived:
             queryset = queryset.filter(archived_at__isnull=True)
         search = request.query_params.get("search")
@@ -66,7 +82,7 @@ class TagCollectionView(UserScopedAPIView):
         return cursor_response(
             queryset,
             request,
-            serializer_class=TagSerializer,
+            serializer_class=TagListItemSerializer,
             position_field="created_at",
             descending=False,
         )

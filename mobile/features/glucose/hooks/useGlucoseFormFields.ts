@@ -1,17 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useGlucose } from "./GlucoseProvider";
 import { glucoseTagKey } from "../services/glucoseTags";
 import type { GlucoseContext, GlucoseFormDraft } from "../types";
-import { glucoseContextLabels, glucoseContextOptions, glucoseTagSuggestions, normalizeGlucoseTags } from "../services/glucose";
+import { glucoseContextLabels, glucoseContextOptions, normalizeGlucoseTags } from "../services/glucose";
 import { toggleGlucoseFormTag } from "../services/glucoseForm";
+
+const QUICK_TAG_LIMIT = 7;
 
 export function useGlucoseFormFields(initialize: () => GlucoseFormDraft) {
   const [initial] = useState(initialize);
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
-  const { tags, createTag, renameTag, deleteTag, isRemote } = useGlucose();
+  const { tags, tagsLoading, tagsError, refreshTags, createTag, renameTag, deleteTag, isRemote } = useGlucose();
+  useEffect(() => { if (isRemote) void refreshTags(); }, [isRemote, refreshTags]);
   const [notesOpen, setNotesOpen] = useState(false);
   const [picker, setPicker] = useState<"date" | "time" | null>(null);
   const change = <K extends keyof GlucoseFormDraft>(field: K, value: GlucoseFormDraft[K]) => {
@@ -20,8 +23,9 @@ export function useGlucoseFormFields(initialize: () => GlucoseFormDraft) {
   };
   return {
     initial, draft, setDraft, error, setError, canManageTags: !isRemote,
+    tagsLoading, tagsError, refreshTags,
     contextOptions: glucoseContextOptions.map((value) => ({ value, label: glucoseContextLabels[value], selected: draft.context === value })),
-    tagOptions: tags.filter((tag) => glucoseTagSuggestions.some((name) => glucoseTagKey(name) === glucoseTagKey(tag.name)) || draft.tags.some((name) => glucoseTagKey(name) === glucoseTagKey(tag.name))).map((tag) => ({
+    tagOptions: tags.filter((tag, index) => index < QUICK_TAG_LIMIT || draft.tags.some((name) => glucoseTagKey(name) === glucoseTagKey(tag.name))).map((tag) => ({
       label: tag.name, selected: draft.tags.some((name) => glucoseTagKey(name) === glucoseTagKey(tag.name))
     })),
     tagsForSave: normalizeGlucoseTags(draft.tags),

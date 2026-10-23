@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from decimal import Decimal
 from threading import Barrier
 from uuid import UUID
@@ -72,6 +73,65 @@ def create_entry(
 
 
 @pytest.mark.django_db
+def test_tag_usage_counts_cover_owned_history_and_follow_association_changes(
+    client: APIClient,
+) -> None:
+    client, _ = create_account(client, "tag-ranking@example.test")
+    unused_tag = create_tag(client, "Unused")
+    used_tag = create_tag(client, "Frequently used")
+    old_entry = create_entry(client, measured_at="2020-01-01T00:00:00Z", tag_ids=[used_tag])
+    recent_entry = create_entry(client, tag_ids=[used_tag])
+    other, _ = create_account(APIClient(), "other-tag-ranking@example.test")
+    other_tag = create_tag(other, "Other user's tag")
+    create_entry(other, tag_ids=[other_tag])
+
+    # Counts include older readings even when the caller requests one tag per page.
+    first_page = client.get(TAGS_URL, {"limit": 1})
+    assert first_page.status_code == 200
+    assert first_page.data["items"][0]["id"] == unused_tag
+    assert first_page.data["items"][0]["usage_count"] == 0
+    second_page = client.get(TAGS_URL, {"limit": 1, "cursor": first_page.data["next_cursor"]})
+    assert second_page.status_code == 200
+    assert second_page.data["items"][0]["id"] == used_tag
+    assert second_page.data["items"][0]["usage_count"] == 2
+    assert second_page.data["next_cursor"] is None
+
+    response = client.patch(f"{ENTRIES_URL}/{recent_entry['id']}", {"tag_ids": []}, format="json")
+    assert response.status_code == 200
+    counts = {tag["id"]: tag["usage_count"] for tag in client.get(TAGS_URL).data["items"]}
+    assert counts == {unused_tag: 0, used_tag: 1}
+    assert client.delete(f"{ENTRIES_URL}/{old_entry['id']}").status_code == 204
+    assert client.get(TAGS_URL, {"search": "Frequently"}).data["items"][0]["usage_count"] == 0
+
+
+@pytest.mark.django_db
+def test_recent_tag_usage_uses_measurement_time_in_inclusive_seven_day_window(
+    client: APIClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _ = create_account(client, "recent-tag-ranking@example.test")
+    tag_id = create_tag(client, "Walk")
+    for measured_at in (
+        "2026-10-16T11:59:59.999Z",  # Just outside the lower boundary.
+        "2026-10-16T15:00:00+03:00",  # Exactly seven days ago, using an offset.
+        "2026-10-23T12:00:00Z",  # Exactly now.
+        "2026-10-23T12:00:00.001Z",  # Future measurements do not count.
+    ):
+        create_entry(client, measured_at=measured_at, tag_ids=[tag_id])
+    monkeypatch.setattr(
+        "glucose.views.timezone.now", lambda: datetime(2026, 10, 23, 12, tzinfo=UTC)
+    )
+
+    response = client.get(TAGS_URL)
+    assert response.status_code == 200
+    assert response.data["items"][0]["usage_count"] == 4
+    assert response.data["items"][0]["recent_usage_count"] == 2
+
+    assert client.delete(f"{TAGS_URL}/{tag_id}").status_code == 204
+    archived = client.get(TAGS_URL, {"include_archived": "true"})
+    assert archived.data["items"][0]["recent_usage_count"] == 2
+
+
+@pytest.mark.django_db
 def test_entry_converts_exact_decimal_to_canonical_mg_dl(client: APIClient) -> None:
     client, _ = create_account(client, "glucose-decimal@example.test")
 
@@ -102,9 +162,7 @@ def test_entry_converts_exact_decimal_to_canonical_mg_dl(client: APIClient) -> N
 def test_entry_response_preserves_three_decimal_canonical_value(client: APIClient) -> None:
     client, _ = create_account(client, "glucose-response-precision@example.test")
     created = create_entry(client)
-    GlucoseEntry.objects.filter(pk=created["id"]).update(
-        glucose_mg_dl=Decimal("112.125")
-    )
+    GlucoseEntry.objects.filter(pk=created["id"]).update(glucose_mg_dl=Decimal("112.125"))
 
     response = client.get(f"{ENTRIES_URL}/{created['id']}")
 

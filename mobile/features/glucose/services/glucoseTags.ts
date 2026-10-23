@@ -52,8 +52,24 @@ export function getGlucoseTagUsage(name: string, measurements: GlucoseMeasuremen
   return measurements.filter((record) => record.tags?.some((tag) => glucoseTagKey(tag) === glucoseTagKey(name))).length;
 }
 
-export function getGlucoseTagOptions(tags: GlucoseTag[], measurements: GlucoseMeasurement[]): GlucoseTagOption[] {
-  return tags.map((tag) => ({ ...tag, usageCount: getGlucoseTagUsage(tag.name, measurements) }));
+const TAG_RANKING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function getGlucoseTagOptions(tags: GlucoseTag[], measurements: GlucoseMeasurement[], now = new Date()): GlucoseTagOption[] {
+  const recentMeasurements = measurements.filter(record => {
+    const measuredAt = Date.parse(record.measuredAt);
+    return measuredAt >= now.getTime() - TAG_RANKING_WINDOW_MS && measuredAt <= now.getTime();
+  });
+  return sortGlucoseTagOptions(tags.map((tag) => ({
+    ...tag,
+    usageCount: getGlucoseTagUsage(tag.name, measurements),
+    recentUsageCount: getGlucoseTagUsage(tag.name, recentMeasurements)
+  })));
+}
+
+export function sortGlucoseTagOptions(tags: GlucoseTagOption[]): GlucoseTagOption[] {
+  return [...tags].sort((left, right) => right.recentUsageCount - left.recentUsageCount
+    || glucoseTagKey(left.name).localeCompare(glucoseTagKey(right.name))
+    || left.id.localeCompare(right.id));
 }
 
 export function filterGlucoseTagOptions(tags: GlucoseTagOption[], query: string) {

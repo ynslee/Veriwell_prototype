@@ -1,4 +1,4 @@
-import { deleteLocalGlucoseTag, getGlucoseTagCatalog, getGlucoseTagOptions, renameLocalGlucoseTag, searchGlucoseTags, validateGlucoseTagName } from "./glucoseTags";
+import { deleteLocalGlucoseTag, filterGlucoseTagOptions, getGlucoseTagCatalog, getGlucoseTagOptions, renameLocalGlucoseTag, searchGlucoseTags, sortGlucoseTagOptions, validateGlucoseTagName } from "./glucoseTags";
 import { createGlucoseMeasurement } from "./glucose";
 
 describe("glucose tag catalog and search", () => {
@@ -52,4 +52,41 @@ describe("local tag management rules", () => {
     expect(deleteLocalGlucoseTag(tags, [], "walk")).toEqual([tags[1]]);
     expect(() => deleteLocalGlucoseTag(tags, [], "missing")).toThrow("no longer available");
   });
+});
+
+it("ranks tags by seven-day usage, alphabetically breaks ties, and retains ranking in search", () => {
+  const tags = [
+    { id: "unused", name: "A unused", usageCount: 100, recentUsageCount: 0 },
+    { id: "z", name: "Z walk", usageCount: 2, recentUsageCount: 2 },
+    { id: "a", name: "A walk", usageCount: 2, recentUsageCount: 2 },
+    { id: "frequent", name: "Frequent", usageCount: 10, recentUsageCount: 10 }
+  ];
+  const sorted = sortGlucoseTagOptions(tags);
+  expect(sorted.map(tag => tag.id)).toEqual(["frequent", "a", "z", "unused"]);
+  expect(filterGlucoseTagOptions(sorted, "walk").map(tag => tag.id)).toEqual(["a", "z"]);
+  expect(tags[0].id).toBe("unused");
+});
+
+it("counts each saved reading once and reranks when associations change", () => {
+  const tags = [{ id: "a", name: "Alpha" }, { id: "b", name: "Beta" }];
+  const reading = createGlucoseMeasurement({ value: 100, unit: "mg/dL", context: "other", source: "manual", measuredAt: "2026-10-16T08:30:00Z" }, "reading");
+  expect(getGlucoseTagOptions(tags, [{ ...reading, tags: ["Beta", "beta"] }], new Date("2026-10-17T00:00:00Z"))).toEqual([
+    { ...tags[1], usageCount: 1, recentUsageCount: 1 }, { ...tags[0], usageCount: 0, recentUsageCount: 0 }
+  ]);
+  expect(getGlucoseTagOptions(tags, []).map(tag => tag.id)).toEqual(["a", "b"]);
+});
+
+it("uses measurement time within the rolling seven-day window, retaining lifetime counts", () => {
+  const now = new Date("2026-10-23T12:00:00Z");
+  const reading = createGlucoseMeasurement({ value: 100, unit: "mg/dL", context: "other", source: "manual", measuredAt: now.toISOString() }, "base", now);
+  const records = [
+    { ...reading, id: "old", measuredAt: "2026-10-16T11:59:59.999Z", tags: ["Old favorite"] },
+    { ...reading, id: "cutoff", measuredAt: "2026-10-16T12:00:00Z", tags: ["Recent"] },
+    { ...reading, id: "now", measuredAt: now.toISOString(), tags: ["Recent"] },
+    { ...reading, id: "future", measuredAt: "2026-10-23T12:00:00.001Z", tags: ["Old favorite"] }
+  ];
+  expect(getGlucoseTagOptions([{ id: "old", name: "Old favorite" }, { id: "new", name: "Recent" }], records, now)).toEqual([
+    { id: "new", name: "Recent", usageCount: 2, recentUsageCount: 2 },
+    { id: "old", name: "Old favorite", usageCount: 2, recentUsageCount: 0 }
+  ]);
 });

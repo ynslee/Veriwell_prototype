@@ -396,8 +396,8 @@ describe("glucose forms", () => {
     act(() => input("Search glucose tags").props.onChangeText("  mOrN  "));
     act(() => button("Select tag Morning run").props.onPress());
     act(() => button("Apply glucose tags").props.onPress());
-    act(() => button("Tag Stressed").props.onPress());
-    act(() => button("Tag Stressed").props.onPress());
+    act(() => button("Tag Morning run").props.onPress());
+    act(() => button("Tag Morning run").props.onPress());
     act(() => button("Toggle glucose notes").props.onPress());
     act(() => input("Glucose notes").props.onChangeText("  After running  "));
     act(() => button("Toggle glucose notes").props.onPress());
@@ -505,6 +505,21 @@ describe("glucose forms", () => {
     act(() => button("Acknowledge tag in use").props.onPress());
     act(() => button("Apply glucose tags").props.onPress());
     expect(button("Tag Morning walk").props.accessibilityState.selected).toBe(true);
+  });
+
+  it("ranks custom quick chips and picker options by saved usage without counting draft selections", async () => {
+    const reading: GlucoseMeasurement = { id: "one", value: 100, unit: "mg/dL", context: "other", source: "manual", measuredAt: new Date(Date.now() - 60_000).toISOString(), createdAt: "2026-10-16T08:30:00Z", updatedAt: "2026-10-16T08:30:00Z", tags: ["Z custom", "A custom"] };
+    await act(async () => {
+      renderer = create(<GlucoseProvider initialMeasurements={[reading, { ...reading, id: "two", tags: ["Z custom"] }]}><Probe /><AddGlucoseScreen /></GlucoseProvider>);
+    });
+    const chips = () => renderer.root.findAll(node => typeof node.props.onPress === "function" && node.props.accessibilityLabel?.startsWith("Tag "));
+    expect(chips().slice(0, 2).map(node => node.props.accessibilityLabel)).toEqual(["Tag Z custom", "Tag A custom"]);
+    act(() => button("Tag A custom").props.onPress());
+    expect(state.tags.find(tag => tag.name === "A custom")?.usageCount).toBe(1);
+    expect(chips()[0].props.accessibilityLabel).toBe("Tag Z custom");
+    act(() => button("See more tags").props.onPress());
+    const options = renderer.root.findAll(node => typeof node.props.onPress === "function" && node.props.accessibilityLabel?.startsWith("Select tag "));
+    expect(options.slice(0, 2).map(node => node.props.accessibilityLabel)).toEqual(["Select tag Z custom", "Select tag A custom"]);
   });
 
   it("confirms and deletes a reading on web", async () => {

@@ -68,7 +68,10 @@ export const glucoseTagResponseSchema = z.object({
 });
 
 export const glucoseTagPageSchema = z.object({
-  items: z.array(glucoseTagResponseSchema),
+  items: z.array(glucoseTagResponseSchema.extend({
+    usage_count: z.number().int().nonnegative(),
+    recent_usage_count: z.number().int().nonnegative()
+  })),
   next_cursor: z.string().min(1).nullable()
 });
 

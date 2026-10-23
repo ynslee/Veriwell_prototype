@@ -22,7 +22,7 @@ it("preserves canonical precision and resolves archived tag names across bounded
   const signal = new AbortController().signal;
   jest.mocked(api.listTagPage)
     .mockResolvedValueOnce({ items: [], next_cursor: "older-tags" })
-    .mockResolvedValueOnce({ items: [{ id: tagId, name: "Poor sleep", archived_at: "2026-10-17T00:00:00Z", created_at: entry.created_at, updated_at: entry.updated_at }], next_cursor: "unused-page" });
+    .mockResolvedValueOnce({ items: [{ id: tagId, name: "Poor sleep", usage_count: 1, recent_usage_count: 1, archived_at: "2026-10-17T00:00:00Z", created_at: entry.created_at, updated_at: entry.updated_at }], next_cursor: "unused-page" });
 
   const result = await createGlucoseHistoryService(api).listPage("readings-cursor", signal);
   expect(result).toMatchObject({ nextCursor: "older-readings", measurements: [{ value: 112.125, unit: "mg/dL", tags: ["Poor sleep"] }] });
@@ -50,4 +50,20 @@ it("stops when the API repeats a tag cursor", async () => {
   jest.mocked(api.listTagPage).mockResolvedValue({ items: [], next_cursor: "repeated" });
   await expect(createGlucoseHistoryService(api).listPage()).rejects.toThrow("repeated tag cursor");
   expect(api.listTagPage).toHaveBeenCalledTimes(2);
+});
+
+it("ranks the complete active tag catalog using recent server counts independently of loaded history", async () => {
+  const api = makeApi();
+  const base = { archived_at: null, created_at: entry.created_at, updated_at: entry.updated_at };
+  jest.mocked(api.listTagPage)
+    .mockResolvedValueOnce({ items: [{ ...base, id: "a", name: "Alpha", usage_count: 100, recent_usage_count: 1 }], next_cursor: "next" })
+    .mockResolvedValueOnce({ items: [
+      { ...base, id: "b", name: "Beta", usage_count: 70, recent_usage_count: 70 },
+      { ...base, id: "c", name: "Archived", archived_at: entry.created_at, usage_count: 100, recent_usage_count: 100 }
+    ], next_cursor: null });
+  await expect(createGlucoseHistoryService(api).listTags()).resolves.toEqual([
+    { id: "b", name: "Beta", usageCount: 70, recentUsageCount: 70 },
+    { id: "a", name: "Alpha", usageCount: 100, recentUsageCount: 1 }
+  ]);
+  expect(api.listEntries).not.toHaveBeenCalled();
 });

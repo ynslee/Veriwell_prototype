@@ -64,7 +64,7 @@ describe("glucose entry API client", () => {
 
   it("supports paginated archived tag reads for historical associations", async () => {
     const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
-      .mockResolvedValue(jsonResponse({ items: [tagResponse], next_cursor: null }, 200));
+      .mockResolvedValue(jsonResponse({ items: [{ ...tagResponse, usage_count: 2, recent_usage_count: 2 }], next_cursor: null }, 200));
     await makeApi(fetchImpl).listTagPage({ includeArchived: true, cursor: "older" });
     expect(fetchImpl.mock.calls[0][0]).toBe("https://api.veriwell.test/api/v1/tags?limit=100&include_archived=true&cursor=older");
   });
@@ -73,6 +73,12 @@ describe("glucose entry API client", () => {
     const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
       .mockResolvedValue(jsonResponse({ items: [{ ...response, value: "112.125" }], next_cursor: null }, 200));
     await expect(makeApi(fetchImpl).listEntries()).rejects.toMatchObject({ kind: "invalid_response" });
+  });
+
+  it.each([-1, 0.5, "3", undefined])("rejects an invalid recent tag count: %s", async (recentUsageCount) => {
+    const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
+      .mockResolvedValue(jsonResponse({ items: [{ ...tagResponse, usage_count: 10, recent_usage_count: recentUsageCount }], next_cursor: null }, 200));
+    await expect(makeApi(fetchImpl).listTagPage()).rejects.toMatchObject({ kind: "invalid_response" });
   });
 
   it("posts the validated request with bearer authentication and parses the response", async () => {
@@ -118,10 +124,10 @@ describe("glucose entry API client", () => {
 
   it("lists the user's active tags using the authenticated API", async () => {
     const fetchImpl = jest.fn<Promise<Response>, [input: RequestInfo | URL, init?: RequestInit]>()
-      .mockResolvedValue(jsonResponse({ items: [tagResponse], next_cursor: null }, 200));
+      .mockResolvedValue(jsonResponse({ items: [{ ...tagResponse, usage_count: 3, recent_usage_count: 3 }], next_cursor: null }, 200));
     const api = makeApi(fetchImpl);
 
-    await expect(api.listTags()).resolves.toEqual([tagResponse]);
+    await expect(api.listTags()).resolves.toEqual([{ ...tagResponse, usage_count: 3, recent_usage_count: 3 }]);
     expect(fetchImpl.mock.calls[0]?.[0]).toBe("https://api.veriwell.test/api/v1/tags?limit=100");
     expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe("GET");
   });
