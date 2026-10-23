@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 
+import { ReviewHeader } from "../../../components/ReviewHeader";
 import { EmptyState } from "../../../components/EmptyState";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
@@ -16,15 +17,7 @@ export function HistoryScreen() {
 
   return (
     <ScreenContainer>
-      <View className="mb-lg">
-        <Text className="text-[27px] font-black text-text">Review</Text>
-      </View>
-
-      <View className="mb-lg -mx-xl flex-row justify-between border-b border-border px-xl">
-        <Text className="flex-1 border-b-[3px] border-primary pb-md text-center text-[15px] font-extrabold text-primary">History</Text>
-        <Text className="flex-1 pb-md text-center text-[15px] font-extrabold text-text-muted opacity-[0.52]">Trends</Text>
-        <Text className="flex-1 pb-md text-center text-[15px] font-extrabold text-text-muted opacity-[0.52]">Reports</Text>
-      </View>
+      <ReviewHeader active="History" onSelect={(tab) => router.setParams({ view: tab === "Trends" ? "trends" : "history" })} />
 
       <HistoryDateFilter filters={filters} />
 

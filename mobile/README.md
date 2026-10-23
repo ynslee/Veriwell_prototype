@@ -95,7 +95,8 @@ features/<feature>/
   types.ts                   Feature-owned types
 ```
 
-Screen-composition features such as `features/today/` and `features/history/` own the layout of a
+Screen-composition features such as `features/today/`, `features/history/`, and
+`features/trends/` own the layout of a
 cross-domain screen. Their components may compose public components and hooks
 from domain features, but they must not import feature services or APIs and
 must not contain domain business rules. Domain-specific UI and logic remain in
@@ -261,6 +262,44 @@ mock readings, glucose timeline rows, and the existing calendar. Glucose-specifi
 mapping and display remain in the glucose feature; History hooks and services
 do not import glucose services or data sources. Apply commits custom dates;
 Cancel preserves the previous filters. No network requests are used.
+
+## Trends
+
+Review → Trends is an offline demonstration in `features/trends/`:
+
+- `components/` renders the date selector, interactive scatter plot, summary
+  statistics, context averages, and recording activity using the existing theme.
+- `hooks/` owns date drafts, display unit, point selection, responsive chart size,
+  and the local demo snapshot.
+- `services/trends.ts` calculates date boundaries, normalized statistics,
+  context averages, recording days, and chart geometry without React.
+- `schema/` contains Zod validation for measurements and custom dates.
+- `api/mockTrends.ts` contains the small runtime demo dataset. History's former
+  runtime mock is no longer present; test fixtures stay in `test-utils/`.
+- Tests are colocated with the components, services, and schemas they cover.
+
+All calculations use local calendar boundaries. Ranges include Last 7 days
+(default), Last 14, Last 30, Last 90, and Custom range. Custom dates use
+DD-MM-YYYY, reject future or reversed dates, and allow at most 100 inclusive
+days. Apply commits the draft; Cancel keeps the applied dates.
+
+Each scatter point represents an individual reading at its actual timestamp;
+there are no connecting lines or hardcoded clinical bands. Tap a point for its
+value, local date/time, and context. Arrow controls allow selection of overlapping
+readings. All summaries use the same filtered records and exclude invalid data.
+Unit conversion reuses the established glucose conversion helper and rounds only
+for presentation. Trends uses the same saved display-unit preference as Settings;
+changing units in either place updates both without changing stored readings.
+
+The screen labels its values as example data. It does not access authenticated
+history, trigger requests, or change existing backend integration. Review uses
+the existing History route; Reports remains unavailable and bottom tabs stay as
+they are. Charts use the installed `react-native-svg`; icons use existing Phosphor
+icons. Run the DOM interaction regression with:
+
+```bash
+npm run test:jest -- --preset jest-expo/web --runTestsByPath features/trends/components/GlucoseScatterPlot.web.test.tsx
+```
 
 ## Glucose targets and settings
 

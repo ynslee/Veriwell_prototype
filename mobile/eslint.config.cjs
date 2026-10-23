@@ -14,6 +14,8 @@ const featureCrossImports = [
   "../../glucose/**",
   "../medications/**",
   "../../medications/**",
+  "../trends/**",
+  "../../trends/**",
   "../history/**",
   "../../history/**",
   "../../../features/**"
@@ -69,7 +71,7 @@ module.exports = [
     }
   },
   {
-    files: ["features/today/components/**/*.{js,jsx,ts,tsx}", "features/history/components/**/*.{js,jsx,ts,tsx}"],
+    files: ["features/today/components/**/*.{js,jsx,ts,tsx}", "features/history/components/**/*.{js,jsx,ts,tsx}", "features/trends/components/**/*.{js,jsx,ts,tsx}"],
     rules: {
       "no-restricted-imports": restrictedImports([
         "../services/**",
