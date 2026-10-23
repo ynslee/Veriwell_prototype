@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
+import { Text } from "../../../components/ui/Text";
+import { fontScaling, typography } from "../../../constants/tokens";
 
 import { GlucoseUnitSelector } from "./GlucoseUnitSelector";
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -68,35 +70,40 @@ export function GlucoseTargetScreen() {
 
   return (
     <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScreenContainer>
-        <Text className="mb-md text-[28px] font-extrabold text-text">Edit glucose target</Text>
-        <Text className="text-[15px] leading-[22px] text-text-muted">Choose a lower and upper value. Your range is used for glucose status and charts. You can change it later in Care.</Text>
+      <ScreenContainer maxWidth="form">
+        <Text variant="page-title" className="mb-md">Edit glucose target</Text>
+        <Text variant="body" tone="muted">Choose a lower and upper value. Your range is used for glucose status and charts. You can change it later in Care.</Text>
         <View className="my-xl gap-md rounded-md border border-border bg-surface p-lg">
-          <Text className="text-[15px] font-bold text-text">{recommendation.isDemo ? "Suggested starting range (demo)" : "Recommended starting range"}</Text>
-          <Text className="text-[24px] font-extrabold text-primary">{formatGlucoseTarget(unit, recommendation.target)}</Text>
-          <Text className="text-[15px] leading-[22px] text-text-muted">{recommendation.isDemo
+          <Text variant="body" weight="bold">{recommendation.isDemo ? "Suggested starting range (demo)" : "Recommended starting range"}</Text>
+          <Text variant="dialog-title" weight="extrabold" tone="primary">{formatGlucoseTarget(unit, recommendation.target)}</Text>
+          <Text variant="body" tone="muted">{recommendation.isDemo
             ? "This prototype suggestion is sample data, not a personalized recommendation."
             : "You can use this suggested range or adjust it."}</Text>
           <PrimaryButton label="Use suggested range" variant="secondary" onPress={useSuggestedRange} disabled={saving} />
         </View>
         <View className="mb-lg gap-sm">
-          <Text className="text-[15px] font-bold text-text">Unit</Text>
+          <Text variant="body" weight="bold">Unit</Text>
           <GlucoseUnitSelector value={unit} onChange={changeUnit} />
-          <Text className="text-[15px] leading-[22px] text-text-muted">Saving also updates your preferred display unit.</Text>
+          <Text variant="body" tone="muted">Saving also updates your preferred display unit.</Text>
         </View>
-        <View className="flex-row gap-md">
-          <View className="mb-lg flex-1 gap-sm">
-            <Text className="text-[15px] font-bold text-text">Lower target ({unit})</Text>
-            <TextInput accessibilityLabel="Lower glucose target" editable={!saving} inputMode="decimal" keyboardType="decimal-pad" className="min-h-[52px] rounded-md border border-border bg-surface px-md text-[18px] text-text" value={lowInput} onChangeText={(text) => { setLowInput(text); setError(null); }} />
+        <View className="flex-row flex-wrap gap-md">
+          <View className="mb-lg min-w-0 flex-1 gap-sm">
+            <Text variant="body" weight="bold">Lower target ({unit})</Text>
+            <TextInput accessibilityLabel="Lower glucose target" editable={!saving} inputMode="decimal" keyboardType="decimal-pad" allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} className="min-h-input rounded-md border border-border bg-surface px-md py-sm text-text" style={targetInputStyle} value={lowInput} onChangeText={(text) => { setLowInput(text); setError(null); }} />
           </View>
-          <View className="mb-lg flex-1 gap-sm">
-            <Text className="text-[15px] font-bold text-text">Upper target ({unit})</Text>
-            <TextInput accessibilityLabel="Upper glucose target" editable={!saving} inputMode="decimal" keyboardType="decimal-pad" className="min-h-[52px] rounded-md border border-border bg-surface px-md text-[18px] text-text" value={highInput} onChangeText={(text) => { setHighInput(text); setError(null); }} />
+          <View className="mb-lg min-w-0 flex-1 gap-sm">
+            <Text variant="body" weight="bold">Upper target ({unit})</Text>
+            <TextInput accessibilityLabel="Upper glucose target" editable={!saving} inputMode="decimal" keyboardType="decimal-pad" allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} className="min-h-input rounded-md border border-border bg-surface px-md py-sm text-text" style={targetInputStyle} value={highInput} onChangeText={(text) => { setHighInput(text); setError(null); }} />
           </View>
         </View>
-        {error ? <Text accessibilityLiveRegion="polite" className="mb-lg text-[15px] text-danger">{error}</Text> : null}
+        {error ? <Text accessibilityLiveRegion="polite" variant="body" tone="danger" className="mb-lg">{error}</Text> : null}
         <PrimaryButton label={saving ? "Saving…" : "Save target"} disabled={saving} onPress={() => { void save(); }} />
       </ScreenContainer>
     </KeyboardAvoidingView>
   );
 }
+
+const targetInputStyle = {
+  fontSize: typography["section-title"].size,
+  lineHeight: typography["section-title"].lineHeight
+};
