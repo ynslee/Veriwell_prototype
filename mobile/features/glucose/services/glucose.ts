@@ -4,10 +4,6 @@ import { convertGlucose } from "./glucoseConversion";
 
 export { convertGlucose } from "./glucoseConversion";
 
-export function getInitialGlucoseMeasurements(): GlucoseMeasurement[] {
-  return sortMeasurements(mockGlucoseMeasurements);
-}
-
 export function getGlucoseHistoryRecords(measurements: GlucoseMeasurement[]) {
   return measurements.map((measurement) => ({
     id: measurement.id, measuredAt: measurement.measuredAt,
