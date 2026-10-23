@@ -1,45 +1,52 @@
-import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { CalendarBlankIcon, CaretDownIcon, CheckIcon } from "phosphor-react-native";
-import { colors } from "../../../constants/theme";
+import { Text } from "../../../components/ui/Text";
+import { colors, fontScaling, sizing, typography } from "../../../constants/tokens";
 import type { HistoryFiltersView } from "../hooks/useHistoryFilters";
 import { GlucoseCalendarPicker } from "../../glucose/components/GlucoseDateTimePickers";
 
 export function HistoryDateFilter({ filters }: { filters: HistoryFiltersView }) {
   return <>
     <View className="mb-md items-start">
-      <Pressable accessibilityRole="button" accessibilityLabel="History date filter" accessibilityState={{ expanded: filters.menuOpen }} onPress={filters.openMenu} className="min-h-[44px] flex-row items-center gap-sm rounded-pill border border-border bg-surface px-md">
-        <CalendarBlankIcon size={18} color={colors.textMuted} />
-        <Text className="shrink text-[15px] font-extrabold text-text">{filters.dateLabel}</Text>
-        <CaretDownIcon size={16} color={colors.textMuted} />
+      <Pressable accessibilityRole="button" accessibilityLabel="History date filter" accessibilityState={{ expanded: filters.menuOpen }} onPress={filters.openMenu} className="min-h-touch-compact max-w-full flex-row items-center gap-sm rounded-full border border-border bg-surface px-md py-sm">
+        <CalendarBlankIcon size={sizing["icon-sm"]} color={colors.textMuted} />
+        <Text variant="body" weight="extrabold" constrained className="min-w-0 shrink">{filters.dateLabel}</Text>
+        <CaretDownIcon size={sizing["icon-xs"]} color={colors.textMuted} />
       </Pressable>
     </View>
     {filters.menuOpen || filters.rangeOpen ? <Modal visible={!filters.calendarField} transparent animationType="fade" onRequestClose={filters.rangeOpen ? filters.cancelRange : filters.closeMenu}>
-      <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", android: undefined })} className="flex-1 items-center justify-center bg-black/30 px-lg">
+      <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", android: undefined })} className="flex-1 bg-black/30">
         <Pressable accessibilityRole="button" accessibilityLabel="Dismiss history date selection" onPress={filters.rangeOpen ? filters.cancelRange : filters.closeMenu} className="absolute inset-0" />
-        <View accessibilityViewIsModal className="w-full max-w-[360px] rounded-[24px] border border-border bg-surface p-lg">
-          <Text accessibilityRole="header" className="mb-lg text-[20px] font-bold text-text">{filters.rangeOpen ? "Custom range" : "Filter by date"}</Text>
-          {filters.menuOpen ? <>
-            {filters.dateOptions.map((option) => <Pressable key={option} accessibilityRole="radio" accessibilityLabel={option} accessibilityState={{ checked: filters.selectedDateOption === option }} onPress={() => filters.selectDateOption(option)} className="min-h-[48px] flex-row items-center justify-between rounded-md px-md">
-              <Text className={`text-base ${filters.selectedDateOption === option ? "font-bold text-primary" : "text-text"}`}>{option}</Text>
-              {filters.selectedDateOption === option ? <CheckIcon size={20} color={colors.primary} /> : null}
-            </Pressable>)}
-            <Pressable accessibilityRole="button" accessibilityLabel="Close date filters" onPress={filters.closeMenu} className="mt-md min-h-[44px] items-center justify-center"><Text className="text-base font-bold text-text-muted">Cancel</Text></Pressable>
-          </> : <>
-            {(["start", "end"] as const).map((field) => <View key={field} className="mb-lg">
-              <Text className="mb-sm text-base font-bold text-text">{field === "start" ? "Start date" : "End date"}</Text>
-              <View className="flex-row items-center rounded-md border border-border bg-surface">
-                <TextInput accessibilityLabel={`History ${field} date`} accessibilityHint="Date format: DD-MM-YYYY" placeholder="DD-MM-YYYY" value={filters.draft[field]} onChangeText={(value) => filters.changeDate(field, value)} className="min-h-[52px] min-w-0 flex-1 px-md text-base text-text" />
-                <Pressable accessibilityRole="button" accessibilityLabel={`Choose history ${field} date`} onPress={() => filters.openCalendar(field)} className="h-[48px] w-[48px] items-center justify-center"><CalendarBlankIcon size={22} color={colors.primary} /></Pressable>
-              </View>
-              <Text className="mt-xs text-xs text-text-muted">DD-MM-YYYY</Text>
-              {filters.errors[field] ? <Text accessibilityRole="alert" className="mt-xs text-sm font-bold text-danger">{filters.errors[field]}</Text> : null}
-            </View>)}
-            <View className="flex-row gap-sm">
-              <Pressable accessibilityRole="button" accessibilityLabel="Cancel custom range" onPress={filters.cancelRange} className="min-h-[48px] flex-1 items-center justify-center rounded-md bg-surface-muted"><Text className="text-base font-bold text-text">Cancel</Text></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Apply custom range" onPress={filters.applyRange} className="min-h-[48px] flex-1 items-center justify-center rounded-md bg-primary"><Text className="text-base font-bold text-surface">Apply</Text></Pressable>
-            </View>
-          </>}
-        </View>
+        <SafeAreaView className="flex-1 items-center justify-center px-lg py-lg" pointerEvents="box-none">
+          {/* Match the tag dialog's parent-relative ceiling; only overflowing content scrolls. */}
+          <View accessibilityViewIsModal className="w-full max-w-dialog-sm overflow-hidden rounded-dialog border border-border bg-surface" style={{ maxHeight: "85%" }}>
+            <ScrollView testID="history-date-dialog-scroll" className="w-full shrink grow-0" contentContainerClassName="p-lg" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+              <Text accessibilityRole="header" variant="title" className="mb-lg">{filters.rangeOpen ? "Custom range" : "Filter by date"}</Text>
+              {filters.menuOpen ? <>
+                {filters.dateOptions.map((option) => <Pressable key={option} accessibilityRole="radio" accessibilityLabel={option} accessibilityState={{ checked: filters.selectedDateOption === option }} onPress={() => filters.selectDateOption(option)} className="min-h-touch flex-row items-center justify-between gap-sm rounded-md px-md py-sm">
+                  <Text variant="small" weight={filters.selectedDateOption === option ? "bold" : "regular"} tone={filters.selectedDateOption === option ? "primary" : "default"} constrained className="min-w-0 shrink">{option}</Text>
+                  {filters.selectedDateOption === option ? <CheckIcon size={sizing["icon-sm"]} color={colors.primary} /> : null}
+                </Pressable>)}
+                <Pressable accessibilityRole="button" accessibilityLabel="Close date filters" onPress={filters.closeMenu} className="mt-md min-h-touch-compact items-center justify-center px-md py-sm"><Text variant="small" weight="bold" tone="muted" constrained className="text-center">Cancel</Text></Pressable>
+              </> : <>
+                {(["start", "end"] as const).map((field) => <View key={field} className="mb-lg">
+                  <Text variant="small" weight="bold" className="mb-sm">{field === "start" ? "Start date" : "End date"}</Text>
+                  <View className="flex-row items-center rounded-md border border-border bg-surface">
+                    <TextInput accessibilityLabel={`History ${field} date`} accessibilityHint="Date format: DD-MM-YYYY" placeholder="DD-MM-YYYY" allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} value={filters.draft[field]} onChangeText={(value) => filters.changeDate(field, value)} className="min-h-input min-w-0 flex-1 px-md py-sm text-text" style={{ fontSize: typography.small.size, lineHeight: typography.small.lineHeight }} />
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Choose history ${field} date`} onPress={() => filters.openCalendar(field)} className="size-touch shrink-0 items-center justify-center"><CalendarBlankIcon size={sizing["icon-md"]} color={colors.primary} /></Pressable>
+                  </View>
+                  <Text variant="caption" tone="muted" className="mt-xs">DD-MM-YYYY</Text>
+                  {filters.errors[field] ? <Text accessibilityRole="alert" variant="caption" weight="bold" tone="danger" className="mt-xs">{filters.errors[field]}</Text> : null}
+                </View>)}
+                <View className="flex-row flex-wrap gap-sm">
+                  <Pressable accessibilityRole="button" accessibilityLabel="Cancel custom range" onPress={filters.cancelRange} className="min-h-touch min-w-0 flex-1 basis-1/3 items-center justify-center rounded-md bg-surface-muted px-md py-sm"><Text variant="small" weight="bold" constrained className="text-center">Cancel</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Apply custom range" onPress={filters.applyRange} className="min-h-touch min-w-0 flex-1 basis-1/3 items-center justify-center rounded-md bg-primary px-md py-sm"><Text variant="small" weight="bold" tone="inverse" constrained className="text-center">Apply</Text></Pressable>
+                </View>
+              </>}
+            </ScrollView>
+          </View>
+        </SafeAreaView>
       </KeyboardAvoidingView>
     </Modal> : null}
     {filters.calendarField ? <GlucoseCalendarPicker value={filters.draft[filters.calendarField]} onSelect={filters.selectCalendarDate} onClose={filters.closeCalendar} /> : null}

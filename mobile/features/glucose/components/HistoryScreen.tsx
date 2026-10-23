@@ -1,6 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import type { Href } from "expo-router";
-import { CalendarBlankIcon, CaretDownIcon, CaretRightIcon } from "phosphor-react-native";
+import { CalendarBlankIcon, CaretDownIcon } from "phosphor-react-native";
 
 import { EmptyState } from "../../../components/EmptyState";
 import { ScreenContainer } from "../../../components/ScreenContainer";
@@ -8,7 +8,9 @@ import { SectionCard } from "../../../components/SectionCard";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import type { GlucoseMeasurement } from "../types";
-import AppIcon from "../../../components/icons/AppIcon";
+import { Text } from "../../../components/ui/Text";
+import { colors, sizing } from "../../../constants/tokens";
+import { GlucoseHistoryRow } from "./GlucoseHistoryRow";
 
 const filterLabels = ["All", "Glucose", "Meals", "Meds", "Activity"];
 
@@ -34,20 +36,21 @@ export function HistoryScreen() {
   return (
     <ScreenContainer>
       <View className="mb-lg">
-        <Text className="text-[27px] font-black text-text">Review</Text>
+        <Text variant="page-title" weight="black">Review</Text>
       </View>
 
-      <View className="mb-lg -mx-xl flex-row justify-between border-b border-border px-xl">
-        <Text className="flex-1 border-b-[3px] border-primary pb-md text-center text-[15px] font-extrabold text-primary">History</Text>
-        <Text className="flex-1 pb-md text-center text-[15px] font-extrabold text-text-muted opacity-[0.52]">Trends</Text>
-        <Text className="flex-1 pb-md text-center text-[15px] font-extrabold text-text-muted opacity-[0.52]">Reports</Text>
+      <View className="mb-lg -mx-screen-x flex-row items-stretch justify-between border-b border-border px-screen-x md:-mx-xxl md:px-xxl lg:-mx-3xl lg:px-3xl">
+        {/* eslint-disable-next-line design-system/no-arbitrary-values -- Preserve the existing 3dp active-tab stroke pending a tab-indicator token. */}
+        <Text variant="body" weight="extrabold" tone="primary" className="min-w-0 flex-1 border-b-[3px] border-primary pb-md text-center">History</Text>
+        <Text variant="body" weight="extrabold" tone="muted" className="min-w-0 flex-1 pb-md text-center opacity-placeholder">Trends</Text>
+        <Text variant="body" weight="extrabold" tone="muted" className="min-w-0 flex-1 pb-md text-center opacity-placeholder">Reports</Text>
       </View>
 
       <View className="mb-md items-start">
-        <View className="min-h-[38px] flex-row items-center gap-sm rounded-pill border border-border bg-surface px-md opacity-[0.52]">
-          <CalendarBlankIcon size={18} color="#667085" />
-          <Text className="text-[15px] font-extrabold text-text">{isRemote ? "All dates" : "Today"}</Text>
-          <CaretDownIcon size={16} color="#667085" />
+        <View className="min-h-touch-compact max-w-full flex-row items-center gap-sm rounded-full border border-border bg-surface px-md py-sm opacity-placeholder">
+          <CalendarBlankIcon size={sizing["icon-sm"]} color={colors.textMuted} />
+          <Text variant="body" weight="extrabold" constrained className="min-w-0 shrink">{isRemote ? "All dates" : "Today"}</Text>
+          <CaretDownIcon size={sizing["icon-xs"]} color={colors.textMuted} />
         </View>
       </View>
 
@@ -55,10 +58,10 @@ export function HistoryScreen() {
         {filterLabels.map((label, index) => (
           <View
             key={label}
-            className={`min-h-[36px] justify-center rounded-pill border px-lg ${index === 0 ? "border-primary bg-primary" : "border-border bg-surface"} ${index > 0 ? "opacity-[0.52]" : ""}`}
+            className={`min-h-touch-compact max-w-full justify-center rounded-full border px-lg py-sm ${index === 0 ? "border-primary bg-primary" : "border-border bg-surface"} ${index > 0 ? "opacity-placeholder" : ""}`}
           >
             <Text
-              className={`text-[14px] font-extrabold ${index === 0 ? "text-surface" : "text-text-muted"}`}
+              variant="small" weight="extrabold" tone={index === 0 ? "inverse" : "muted"} constrained className="text-center"
             >
               {label}
             </Text>
@@ -68,13 +71,13 @@ export function HistoryScreen() {
 
       {isRemote ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Refresh glucose history"
-          disabled={historyFetching} onPress={() => { void refreshHistory(); }} className="mb-lg min-h-[44px] justify-center">
-          <Text className="font-bold text-primary">{historyFetching ? "Refreshing…" : "Refresh history"}</Text>
+          disabled={historyFetching} onPress={() => { void refreshHistory(); }} className="mb-lg min-h-touch-compact justify-center">
+          <Text variant="small" weight="bold" tone="primary" constrained>{historyFetching ? "Refreshing…" : "Refresh history"}</Text>
         </Pressable>
       ) : null}
       {historyLoading ? <ActivityIndicator accessibilityLabel="Loading glucose history" /> : null}
       {historyError ? (
-        <Text accessibilityLiveRegion="polite" className="mb-lg text-base text-danger">
+        <Text accessibilityLiveRegion="polite" variant="small" tone="danger" className="mb-lg">
           Could not load glucose history. {historyError}
         </Text>
       ) : null}
@@ -86,12 +89,13 @@ export function HistoryScreen() {
         <View className="overflow-hidden rounded-md border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>
           {Object.entries(groupedMeasurements).map(([dayLabel, dayMeasurements]) => (
             <View key={dayLabel}>
-              <Text className="px-lg pt-lg text-[15px] font-extrabold text-text-muted">{dayLabel}</Text>
+              <Text variant="body" weight="extrabold" tone="muted" className="px-lg pt-lg">{dayLabel}</Text>
               {dayMeasurements.map((measurement, index) => (
-                <TimelineRow
+                <GlucoseHistoryRow
                   key={measurement.id}
                   measurement={measurement}
                   showLine={index < dayMeasurements.length - 1}
+                  readOnly={isRemote}
                   onPress={() => router.push({
                     pathname: "/glucose/[id]",
                     params: { id: measurement.id }
@@ -104,41 +108,10 @@ export function HistoryScreen() {
       )}
       {hasMoreHistory ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Load older glucose readings"
-          disabled={historyFetching} onPress={() => { void loadMoreHistory(); }} className="mt-lg min-h-[44px] items-center justify-center">
-          <Text className="font-bold text-primary">{historyLoadingMore ? "Loading…" : "Load older readings"}</Text>
+          disabled={historyFetching} onPress={() => { void loadMoreHistory(); }} className="mt-lg min-h-touch-compact items-center justify-center">
+          <Text variant="small" weight="bold" tone="primary" constrained className="text-center">{historyLoadingMore ? "Loading…" : "Load older readings"}</Text>
         </Pressable>
       ) : null}
     </ScreenContainer>
-  );
-}
-
-function TimelineRow({
-  measurement,
-  onPress,
-  showLine
-}: {
-  measurement: GlucoseMeasurement;
-  onPress: () => void;
-  showLine: boolean;
-}) {
-  const { preferredUnit, isRemote } = useGlucose();
-  const { formatTime, formatMeasurementValue, glucoseContextLabels } = useGlucoseView();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${isRemote ? "View" : "Edit"} glucose reading ${measurement.id}`} onPress={onPress} className="min-h-[74px] flex-row items-start px-lg pt-md">
-      <Text className="w-[68px] pt-sm text-[15px] font-bold text-text-muted">{formatTime(measurement.measuredAt)}</Text>
-      <View className="min-h-[62px] w-[40px] items-center">
-        <View className="h-[36px] w-[36px] items-center justify-center rounded-[18px] bg-[#FEEEEE]">
-          <AppIcon name="glucose" size={22} color="#F97066" />
-        </View>
-        {showLine ? <View className="w-[1px] flex-1 bg-border" /> : null}
-      </View>
-      <View className="min-h-[62px] flex-1 gap-xs border-b border-border pt-sm" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
-        <Text className="text-base font-black text-text">
-          {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
-        </Text>
-        <Text className="text-[14px] font-semibold text-text-muted">{glucoseContextLabels[measurement.context]}</Text>
-      </View>
-      <CaretRightIcon size={20} color="#98A2B3" style={{ marginTop: 4 }} />
-    </Pressable>
   );
 }

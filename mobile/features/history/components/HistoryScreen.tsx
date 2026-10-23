@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 
 import { ReviewHeader } from "../../../components/ReviewHeader";
@@ -9,6 +9,7 @@ import { useGlucoseHistoryRecords } from "../../glucose/hooks/useGlucosePresenta
 import { GlucoseHistoryRow } from "../../glucose/components/GlucoseHistoryRow";
 import { useHistoryFilters } from "../hooks/useHistoryFilters";
 import { HistoryDateFilter } from "./HistoryDateFilter";
+import { Text } from "../../../components/ui/Text";
 
 export function HistoryScreen() {
   const records = useGlucoseHistoryRecords();
@@ -29,10 +30,10 @@ export function HistoryScreen() {
             accessibilityLabel={`History category ${label}`}
             accessibilityState={{ selected: filters.category === label }}
             onPress={() => filters.changeCategory(label)}
-            className={`min-h-[36px] justify-center rounded-pill border px-lg ${filters.category === label ? "border-primary bg-primary" : "border-border bg-surface"}`}
+            className={`min-h-touch-compact max-w-full justify-center rounded-full border px-lg py-sm ${filters.category === label ? "border-primary bg-primary" : "border-border bg-surface"}`}
           >
             <Text
-              className={`text-[14px] font-extrabold ${filters.category === label ? "text-surface" : "text-text-muted"}`}
+              variant="small" weight="extrabold" tone={filters.category === label ? "inverse" : "muted"} constrained className="text-center"
             >
               {label}
             </Text>
@@ -48,7 +49,7 @@ export function HistoryScreen() {
         <View className="overflow-hidden rounded-md border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>
           {filters.groups.map(({ date, label: dayLabel, records: dayRecords }) => (
             <View key={date}>
-              <Text className="px-lg pt-lg text-[15px] font-extrabold text-text-muted">{dayLabel}</Text>
+              <Text variant="body" weight="extrabold" tone="muted" className="px-lg pt-lg">{dayLabel}</Text>
               {dayRecords.map(({ measurement }, index) => (
                 <GlucoseHistoryRow
                   key={measurement.id}

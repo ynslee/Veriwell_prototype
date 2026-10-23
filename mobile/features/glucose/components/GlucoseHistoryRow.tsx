@@ -1,37 +1,44 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 import type { GlucoseMeasurement } from "../types";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseView } from "../hooks/useGlucoseView";
 import AppIcon from "../../../components/icons/AppIcon";
+import { Text } from "../../../components/ui/Text";
+import { colors, sizing, spacing } from "../../../constants/tokens";
 
 export function GlucoseHistoryRow({
   measurement,
   onPress,
-  showLine
+  showLine,
+  readOnly = false
 }: {
   measurement: GlucoseMeasurement;
   onPress: () => void;
   showLine: boolean;
+  readOnly?: boolean;
 }) {
   const { preferredUnit } = useGlucose();
   const { formatTime, formatMeasurementValue, glucoseContextLabels } = useGlucoseView();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Edit glucose reading ${measurement.id}`} onPress={onPress} className="min-h-[74px] flex-row items-start px-lg pt-md">
-      <Text className="w-[68px] pt-sm text-[15px] font-bold text-text-muted">{formatTime(measurement.measuredAt)}</Text>
-      <View className="min-h-[62px] w-[40px] items-center">
-        <View className="h-[36px] w-[36px] items-center justify-center rounded-[18px] bg-[#FEEEEE]">
-          <AppIcon name="glucose" size={22} color="#F97066" />
+    <Pressable accessibilityRole="button" accessibilityLabel={`${readOnly ? "View" : "Edit"} glucose reading ${measurement.id}`} onPress={onPress} className="min-h-touch flex-row flex-wrap items-start gap-sm px-lg pt-md">
+      <Text variant="body" weight="bold" tone="muted" constrained className="max-w-full shrink pt-sm" style={{ fontVariant: ["tabular-nums"] }}>{formatTime(measurement.measuredAt)}</Text>
+      <View className="min-w-0 flex-1 basis-2/3 flex-row items-stretch gap-xs">
+        <View className="w-3xl shrink-0 items-center">
+          <View className="size-icon-hero shrink-0 items-center justify-center rounded-full bg-glucose-icon-surface">
+            <AppIcon name="glucose" size={sizing["icon-md"]} color={colors.glucoseIcon} />
+          </View>
+          {/* A device hairline keeps the timeline connector visible without a fixed dp width. */}
+          {showLine ? <View className="flex-1 bg-border" style={{ width: StyleSheet.hairlineWidth }} /> : null}
         </View>
-        {showLine ? <View className="w-[1px] flex-1 bg-border" /> : null}
+        <View className="min-h-5xl min-w-0 flex-1 gap-xs border-b border-border pb-md pt-sm" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
+          <Text variant="small" weight="black" constrained>
+            {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
+          </Text>
+          <Text variant="small" weight="semibold" tone="muted">{glucoseContextLabels[measurement.context]}</Text>
+        </View>
+        <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} style={{ marginTop: spacing.xs }} />
       </View>
-      <View className="min-h-[62px] flex-1 gap-xs border-b border-border pt-sm" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
-        <Text className="text-base font-black text-text">
-          {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
-        </Text>
-        <Text className="text-[14px] font-semibold text-text-muted">{glucoseContextLabels[measurement.context]}</Text>
-      </View>
-      <CaretRightIcon size={20} color="#98A2B3" style={{ marginTop: 4 }} />
     </Pressable>
   );
 }
