@@ -3,15 +3,17 @@ import { Alert, Platform } from "react-native";
 
 import { useGlucose } from "./GlucoseProvider";
 import { useGlucoseNavigation } from "./useGlucoseView";
+import { useGlucoseValidationScroll } from "./useGlucoseValidationScroll";
 import { useGlucoseFormFields } from "./useGlucoseFormFields";
 import { useGlucoseTrendSuggestion } from "./useGlucoseTrendSuggestion";
-import { createGlucoseFormDraft, getGlucoseDraftEquivalent, getGlucoseDraftReading, prepareGlucoseMeasurementChanges } from "../services/glucoseForm";
+import { changeGlucoseDraftUnit, createGlucoseFormDraft, getGlucoseDraftEquivalent, getGlucoseDraftReading, prepareGlucoseMeasurementChanges } from "../services/glucoseForm";
 import { glucoseTrendLabels, glucoseTrendOptions } from "../services/glucose";
 import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schema/glucoseForm";
 import type { GlucoseFormDraft, GlucoseFormErrors, GlucoseUnit } from "../types";
 
 export function useEditGlucoseForm(measurementId?: string) {
   const router = useGlucoseNavigation();
+  const validationScroll = useGlucoseValidationScroll();
   const { measurements, preferredUnit, updateMeasurement, deleteMeasurement, isRemote } = useGlucose();
   const measurement = measurements.find((item) => item.id === measurementId);
   const [saving, setSaving] = useState(false);
@@ -38,9 +40,14 @@ export function useEditGlucoseForm(measurementId?: string) {
     : "Server suggestions are not connected yet. You can select a trend.";
   const close = () => router.back();
   return {
+    validationScroll,
     fields: { ...fields, fieldErrors },
     blurField: (field: keyof GlucoseFormDraft) => setTouched((current) => ({ ...current, [field]: true })),
     available: Boolean(measurement),
+    changeUnit: (unit: GlucoseUnit) => {
+      fields.setDraft((draft) => changeGlucoseDraftUnit(draft, unit));
+      fields.setError(null);
+    },
     equivalentText: equivalent === null ? "Enter a value to see the conversion" : `≈ ${equivalent} ${otherUnit}`,
     trendOptions: glucoseTrendOptions.map((value) => ({ value, label: glucoseTrendLabels[value], selected: trendSuggestion.trend === value })),
     trendLabel: trendSuggestion.trend ? glucoseTrendLabels[trendSuggestion.trend] : "No trend selected",
@@ -58,7 +65,11 @@ export function useEditGlucoseForm(measurementId?: string) {
       if (!measurement || saving || deleting) return;
       setSubmitted(true);
       fields.setError(null);
-      if (!validateNewGlucoseForm(fields.draft).success) return;
+      const validation = validateNewGlucoseForm(fields.draft);
+      if (!validation.success) {
+        validationScroll.revealErrors(getGlucoseFormErrors(validation));
+        return;
+      }
       let changes: ReturnType<typeof prepareGlucoseMeasurementChanges>;
       try {
         changes = prepareGlucoseMeasurementChanges(measurement, fields.draft, fields.initial, fields.tagsForSave, trendSuggestion.trend, trendSuggestion.trendSource);

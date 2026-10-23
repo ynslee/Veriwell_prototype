@@ -171,12 +171,12 @@ describe("glucose forms", () => {
     expect(state.measurements.some((record) => record.value === 115 && record.unit === "mg/dL" && record.context === "fasting")).toBe(true);
   });
 
-  it("formats converted values to the selected unit's supported precision", async () => {
+  it("keeps the entered Add value unchanged when switching units", async () => {
     await act(async () => { renderer = create(<GlucoseProvider><Probe /><AddGlucoseScreen /></GlucoseProvider>); });
     act(() => input("Blood glucose value").props.onChangeText("6.4"));
     act(() => button("Glucose unit").props.onPress());
     act(() => button("Use mg/dL for glucose").props.onPress());
-    expect(input("Blood glucose value").props.value).toBe("115");
+    expect(input("Blood glucose value").props.value).toBe("6.4");
     act(() => button("Glucose unit").props.onPress());
     act(() => button("Use mmol/L for glucose").props.onPress());
     expect(input("Blood glucose value").props.value).toBe("6.4");
@@ -250,6 +250,65 @@ describe("glucose forms", () => {
     act(() => button("Save glucose changes").props.onPress());
     expect(state.measurements.find((record) => record.id === id)).toMatchObject({ value: unit === "mg/dL" ? 120 : 6.4, unit, measuredAt: new Date(2025, 0, 2, 10).toISOString() });
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("changes and saves an Edit unit without changing preferences or other readings", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    let id = "";
+    act(() => {
+      id = state.addMeasurement({ value: 6, unit: "mmol/L", context: "fasting", measuredAt: new Date(Date.now() - 60_000).toISOString(), source: "manual" }).id;
+    });
+    const others = state.measurements.filter((record) => record.id !== id);
+    await act(async () => { renderer.update(<GlucoseProvider><Probe /><GlucoseDetailsScreen measurementId={id} /></GlucoseProvider>); });
+    act(() => button("Glucose unit").props.onPress());
+    act(() => button("Use mg/dL for glucose").props.onPress());
+    expect(input("Blood glucose value").props.value).toBe("6.0");
+    expect(button("Glucose unit").props.accessibilityValue.text).toBe("mg/dL");
+    expect(button("Glucose unit").props.accessibilityState.expanded).toBe(false);
+    expect(state.preferredUnit).toBe("mmol/L");
+    act(() => input("Blood glucose value").props.onChangeText("6"));
+    act(() => button("Save glucose changes").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)).toMatchObject({ value: 6, unit: "mg/dL" });
+    expect(state.measurements.filter((record) => record.id !== id)).toEqual(others);
+    expect(state.preferredUnit).toBe("mmol/L");
+  });
+
+  it("keeps the Edit value unchanged across unit switches and discards changes", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    let id = "";
+    act(() => {
+      id = state.addMeasurement({ value: 6.4, unit: "mmol/L", context: "fasting", measuredAt: new Date(Date.now() - 60_000).toISOString(), source: "manual" }).id;
+    });
+    const original = state.measurements.find((record) => record.id === id);
+    await act(async () => { renderer.update(<GlucoseProvider><Probe /><GlucoseDetailsScreen measurementId={id} /></GlucoseProvider>); });
+    act(() => button("Glucose unit").props.onPress());
+    act(() => button("Use mg/dL for glucose").props.onPress());
+    expect(input("Blood glucose value").props.value).toBe("6.4");
+    act(() => button("Glucose unit").props.onPress());
+    act(() => button("Use mmol/L for glucose").props.onPress());
+    expect(input("Blood glucose value").props.value).toBe("6.4");
+    act(() => button("Glucose unit").props.onPress());
+    act(() => button("Use mg/dL for glucose").props.onPress());
+    act(() => button("Discard glucose changes").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)).toEqual(original);
+    expect(state.preferredUnit).toBe("mmol/L");
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("saves the selected Edit unit even when its numeric input matches the initial input", async () => {
+    await act(async () => { renderer = create(<GlucoseProvider><Probe /></GlucoseProvider>); });
+    await act(async () => { state.setPreferredUnit("mg/dL"); });
+    let id = "";
+    act(() => {
+      id = state.addMeasurement({ value: 6, unit: "mg/dL", context: "fasting", measuredAt: new Date(Date.now() - 60_000).toISOString(), source: "manual" }).id;
+    });
+    await act(async () => { renderer.update(<GlucoseProvider><Probe /><GlucoseDetailsScreen measurementId={id} /></GlucoseProvider>); });
+    act(() => button("Glucose unit").props.onPress());
+    act(() => button("Use mmol/L for glucose").props.onPress());
+    act(() => input("Blood glucose value").props.onChangeText("6"));
+    act(() => button("Save glucose changes").props.onPress());
+    expect(state.measurements.find((record) => record.id === id)).toMatchObject({ value: 6, unit: "mmol/L" });
+    expect(state.preferredUnit).toBe("mg/dL");
   });
 
   it("preserves precision and timestamps when editing notes, context, trend, and tags", async () => {
@@ -355,13 +414,13 @@ describe("glucose forms", () => {
     act(() => button("Glucose unit").props.onPress());
     expect(button("Use mg/dL for glucose").props.accessibilityState.selected).toBe(true);
     await act(async () => { button("Use mmol/L for glucose").props.onPress(); });
-    expect(input("Blood glucose value").props.value).toBe("7");
+    expect(input("Blood glucose value").props.value).toBe("126");
     expect(button("Glucose unit").props.accessibilityValue.text).toBe("mmol/L");
     expect(button("Glucose unit").props.accessibilityState.expanded).toBe(false);
     expect(state.preferredUnit).toBe("mg/dL");
     act(() => button("Before meal").props.onPress());
     await act(async () => button("Save glucose measurement").props.onPress());
-    expect(state.measurements.some((record) => record.value === 7 && record.unit === "mmol/L" && record.context === "before_meal")).toBe(true);
+    expect(state.measurements.some((record) => record.value === 126 && record.unit === "mmol/L" && record.context === "before_meal")).toBe(true);
     expect(state.preferredUnit).toBe("mg/dL");
   });
 

@@ -17,11 +17,7 @@ export function createGlucoseFormDraft(unit: GlucoseUnit, measurement?: GlucoseM
 }
 
 export function changeGlucoseDraftUnit(draft: GlucoseFormDraft, unit: GlucoseUnit): GlucoseFormDraft {
-  const value = parseGlucoseValue(draft.valueInput);
-  return {
-    ...draft, unit,
-    valueInput: unit !== draft.unit && value !== null ? String(convertGlucose(value, draft.unit, unit)) : draft.valueInput
-  };
+  return { ...draft, unit };
 }
 
 export function toggleGlucoseFormTag(tags: string[], tag: string): string[] {
@@ -31,7 +27,7 @@ export function toggleGlucoseFormTag(tags: string[], tag: string): string[] {
 }
 
 export function getGlucoseDraftReading(draft: GlucoseFormDraft, initial: GlucoseFormDraft, measurement?: GlucoseMeasurement) {
-  const unchangedValue = measurement && draft.valueInput === initial.valueInput;
+  const unchangedValue = measurement && draft.unit === initial.unit && draft.valueInput === initial.valueInput;
   const unchangedTime = measurement && draft.dateInput === initial.dateInput && draft.timeInput === initial.timeInput;
   return {
     value: unchangedValue ? measurement.value : parseGlucoseValue(draft.valueInput),

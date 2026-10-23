@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
   MoonIcon, MoonStarsIcon, ForkKnifeIcon, CheckCircleIcon, PersonSimpleRunIcon,
@@ -20,17 +21,18 @@ const contextIcons: Partial<Record<GlucoseContext, typeof MoonIcon>> = {
   other: DotsThreeIcon
 };
 
-export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = false, fieldErrors = {}, onDateBlur, onTimeBlur }: {
+export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = false, fieldErrors = {}, onDateBlur, onTimeBlur, registerField }: {
   form: GlucoseFormFieldsState;
   requiredContext?: boolean;
   wrapWhen?: boolean;
   fieldErrors?: Partial<Record<"context" | "dateInput" | "timeInput", string>>;
+  registerField?: (field: "context" | "dateInput" | "timeInput") => Ref<View>;
   onDateBlur?: () => void;
   onTimeBlur?: () => void;
 }) {
   return (
     <>
-        <View className="mb-lg rounded-[24px] border border-border bg-surface p-lg">
+        <View ref={registerField?.("context")} collapsable={false} className="mb-lg rounded-[24px] border border-border bg-surface p-lg">
           <Text className="mb-md text-sm font-bold uppercase tracking-widest text-text-muted">{requiredContext ? "Context (required)" : "Context"}</Text>
           <View className="flex-row flex-wrap gap-sm">
             {form.contextOptions.map(({ value: option, label, selected }) => {
@@ -56,7 +58,7 @@ export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = fa
         <View className="mb-lg rounded-[24px] border border-border bg-surface p-lg">
           <Text className="mb-md text-sm font-bold uppercase tracking-widest text-text-muted">When</Text>
           <View className={wrapWhen ? "flex-row flex-wrap gap-md" : "flex-row gap-md"}>
-            <View className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>
+            <View ref={registerField?.("dateInput")} collapsable={false} className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>
               <Text className="mb-sm text-base text-text-muted">Date</Text>
               <View className="min-h-[52px] flex-row items-center rounded-md border border-border bg-surface">
                 <TextInput accessibilityLabel="Measurement date" accessibilityHint="Date format: DD-MM-YYYY" placeholder="DD-MM-YYYY" onChangeText={form.changeDate} onBlur={onDateBlur} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.dateInput} />
@@ -65,7 +67,7 @@ export function GlucoseFormFields({ form, requiredContext = false, wrapWhen = fa
               <Text className="mt-xs pl-md text-xs text-text-muted">DD-MM-YYYY</Text>
               {fieldErrors.dateInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-sm font-bold text-danger">{fieldErrors.dateInput}</Text> : null}
             </View>
-            <View className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>
+            <View ref={registerField?.("timeInput")} collapsable={false} className={wrapWhen ? "min-w-[128px] flex-1" : "flex-1"}>
               <Text className="mb-sm text-base text-text-muted">Time</Text>
               <View className="min-h-[52px] flex-row items-center rounded-md border border-border bg-surface">
                 <TextInput accessibilityLabel="Measurement time" placeholder="HH:MM" onChangeText={form.changeTime} onBlur={onTimeBlur} className="min-h-[52px] min-w-0 flex-1 pl-md text-base text-text" value={form.draft.timeInput} />

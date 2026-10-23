@@ -471,8 +471,10 @@ and [query invalidation guidance](https://tanstack.com/query/latest/docs/framewo
   editor and Add share the same context, When, tags, and collapsible notes
   layout. Shared theme tokens remain unchanged.
 - The main value uses the saved display unit. The smaller equivalent value uses
-  the other unit, marked approximate because display formatting rounds it. Saving
-  without changing the value preserves the original stored value and unit.
+  the other unit, marked approximate because display formatting rounds it.
+  The unit dropdown keeps the entered number unchanged and changes the unit for
+  this reading only, without changing the saved display preference. Saving without changing the value or unit preserves
+  the original stored value and unit.
 - `trend` is optional and suggested by the server when connected; users can override it: `soaring_high`,
   `relatively_high`, `about_same`, `relatively_low`, or `soaring_down`. It is never
   calculated by the frontend. The server can compare an earlier reading from
@@ -522,8 +524,8 @@ Normal validation still rejects future measurement times on save.
 ### Add glucose layout
 
 Add places its unit dropdown to the right of the value input. It starts with
-this installation's saved preferred unit. Selecting a unit converts an existing
-valid value for the current reading without updating the saved display preference.
+this installation's saved preferred unit. Selecting a unit keeps the entered number unchanged
+without updating the saved display preference.
 Saving the reading also leaves the preference unchanged. The context tiles, calendar/clock
 pickers inside the When card, searchable multi-select tags, and initially folded
 notes match the detail editor. Context selection is required and is not

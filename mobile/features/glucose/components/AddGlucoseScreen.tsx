@@ -15,13 +15,13 @@ export function AddGlucoseScreen() {
       behavior={Platform.select({ ios: "padding", android: undefined })}
       className="flex-1"
     >
-      <ScreenContainer>
+      <ScreenContainer scrollViewRef={form.validationScroll.scrollViewRef} contentRef={form.validationScroll.contentRef}>
         <View className="mb-xl">
           <Text className="mb-sm text-[30px] font-extrabold text-text">Blood glucose</Text>
           <Text className="text-base leading-[23px] text-text-muted">Record a manual glucose measurement.</Text>
         </View>
 
-        <View className="z-20 mb-lg rounded-[24px] border border-border bg-surface p-lg">
+        <View ref={form.validationScroll.registerField("valueInput")} collapsable={false} className="z-20 mb-lg rounded-[24px] border border-border bg-surface p-lg">
           <Text className="mb-sm text-base font-bold text-text">Blood glucose value</Text>
           <View className="flex-row items-start gap-md">
             <View className="min-w-0 flex-1">
@@ -44,7 +44,7 @@ export function AddGlucoseScreen() {
           </View>
         </View>
 
-        <GlucoseFormFields form={fields} requiredContext wrapWhen fieldErrors={fields.fieldErrors} onDateBlur={() => form.blurField("dateInput")} onTimeBlur={() => form.blurField("timeInput")} />
+        <GlucoseFormFields registerField={form.validationScroll.registerField} form={fields} requiredContext wrapWhen fieldErrors={fields.fieldErrors} onDateBlur={() => form.blurField("dateInput")} onTimeBlur={() => form.blurField("timeInput")} />
 
         <Text className="mb-lg text-base text-text-muted">Source: Manual entry</Text>
         {form.statusText ? <Text accessibilityLiveRegion="polite" className="mb-lg text-base text-text-muted">

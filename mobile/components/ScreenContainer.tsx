@@ -1,15 +1,19 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface ScreenContainerProps {
   children: ReactNode;
   scroll?: boolean;
+  scrollViewRef?: Ref<ScrollView>;
+  contentRef?: Ref<View>;
 }
 
 export function ScreenContainer({
   children,
-  scroll = true
+  scroll = true,
+  scrollViewRef,
+  contentRef
 }: ScreenContainerProps) {
   if (!scroll) {
     return (
@@ -22,10 +26,11 @@ export function ScreenContainer({
   return (
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView
+        ref={scrollViewRef}
         contentContainerClassName="grow px-xl pb-[118px] pt-lg"
         keyboardShouldPersistTaps="handled"
       >
-        {children}
+        {contentRef ? <View ref={contentRef} collapsable={false}>{children}</View> : children}
       </ScrollView>
     </SafeAreaView>
   );

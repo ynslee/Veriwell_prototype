@@ -7,6 +7,7 @@ import { colors } from "../../../constants/theme";
 import { GlucoseFormFields, GlucoseFormPickers } from "./GlucoseFormFields";
 import { useEditGlucoseForm } from "../hooks/useEditGlucoseForm";
 import { useGlucose } from "../hooks/GlucoseProvider";
+import { GlucoseUnitDropdown } from "./GlucoseUnitDropdown";
 import { RemoteGlucoseDetails } from "./RemoteGlucoseDetails";
 
 const trendIcons = {
@@ -42,7 +43,7 @@ function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
 
   return (
     <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", android: undefined })} className="flex-1">
-      <ScreenContainer>
+      <ScreenContainer scrollViewRef={form.validationScroll.scrollViewRef} contentRef={form.validationScroll.contentRef}>
         <View className="mb-xl flex-row items-center gap-md">
           <View className="h-[46px] w-[46px] items-center justify-center rounded-pill bg-surface-muted">
             <DropIcon size={26} color={colors.primary} />
@@ -56,20 +57,20 @@ function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
           </Pressable>
         </View>
 
-        <View className="mb-lg rounded-[24px] border border-border bg-surface px-lg py-xl">
+        <View ref={form.validationScroll.registerField("valueInput")} collapsable={false} className="mb-lg rounded-[24px] border border-border bg-surface px-lg py-xl">
           <Text className="text-center text-sm font-bold text-text-muted">Blood glucose value</Text>
           <TextInput
             accessibilityLabel="Blood glucose value"
-            keyboardType="decimal-pad"
-            inputMode="decimal"
+            keyboardType={fields.draft.unit === "mg/dL" ? "number-pad" : "decimal-pad"}
+            inputMode={fields.draft.unit === "mg/dL" ? "numeric" : "decimal"}
             onChangeText={fields.changeValue}
             onBlur={() => form.blurField("valueInput")}
             className="min-h-[112px] text-center text-[72px] font-extrabold text-text"
             value={fields.draft.valueInput}
           />
           {fields.fieldErrors.valueInput ? <Text accessibilityLiveRegion="polite" className="mb-md text-center text-sm font-bold text-danger">{fields.fieldErrors.valueInput}</Text> : null}
-          <View className="self-center rounded-pill bg-surface-muted px-lg py-sm">
-            <Text className="text-[18px] font-bold text-primary">{fields.draft.unit}</Text>
+          <View className="z-30 self-center">
+            <GlucoseUnitDropdown value={fields.draft.unit} onChange={form.changeUnit} />
           </View>
           <Text accessibilityLabel="Equivalent glucose value" className="mt-sm text-center text-sm text-text-muted">
             {form.equivalentText}
@@ -97,7 +98,7 @@ function EditableGlucoseDetails({ measurementId }: GlucoseDetailsScreenProps) {
           {form.showServerTrendAction ? <Pressable accessibilityRole="button" accessibilityLabel="Use server trend suggestion" onPress={form.useServerTrend} className="mt-sm min-h-[44px] items-center justify-center"><Text className="text-sm font-bold text-primary">Use server suggestion</Text></Pressable> : null}
         </View>
 
-        <GlucoseFormFields form={fields} fieldErrors={fields.fieldErrors} onDateBlur={() => form.blurField("dateInput")} onTimeBlur={() => form.blurField("timeInput")} />
+        <GlucoseFormFields registerField={form.validationScroll.registerField} form={fields} fieldErrors={fields.fieldErrors} onDateBlur={() => form.blurField("dateInput")} onTimeBlur={() => form.blurField("timeInput")} />
 
         <View className="mb-lg flex-row gap-md">
           <Pressable accessibilityRole="button" accessibilityLabel="Discard glucose changes" disabled={form.saving || form.deleting} onPress={form.close} className="min-h-[52px] flex-row items-center justify-center gap-sm rounded-md bg-surface-muted px-lg">
