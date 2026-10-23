@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { View } from "react-native";
 
 import { ScreenContainer } from "../../../components/ScreenContainer";
+import { Grid } from "../../../components/ui/Layout";
 import { colors } from "../../../constants/theme";
 import { GlucoseSummaryCard } from "../../glucose/components/GlucoseSummaryCard";
 import { useGlucose } from "../../glucose/hooks/GlucoseProvider";
@@ -46,7 +46,7 @@ export function TodayScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer maxWidth="dashboard">
       <TodayHeader
         isDashboardMenuOpen={isDashboardMenuOpen}
         onSelectDashboardMenuItem={selectDashboardMenuItem}
@@ -67,7 +67,7 @@ export function TodayScreen() {
         target={target}
       />
 
-      <View className="mb-md flex-row gap-md">
+      <Grid cols={{ base: 2, md: 3 }} gap="md" className="mb-md">
         <DashboardMetricTile
           accentColor={colors.accent}
           caption={isRemote ? "Loaded readings today" : "Goal: >70%"}
@@ -92,7 +92,7 @@ export function TodayScreen() {
           value="1.2"
           tone="mock"
         />
-      </View>
+      </Grid>
 
       <TodayNextUpCard onPress={() => router.push("/coach")} />
 

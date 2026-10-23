@@ -1,7 +1,7 @@
 # Mobile design system
 
-Phases 2 and 3 provide the foundation and guardrails. Screen migration follows in
-separately reviewed batches. Existing screen components remain unchanged.
+Phases 2 and 3 provide the foundation and guardrails. Phase 4 migrates screens in
+separately reviewed batches; the first batch is described below.
 
 ## Start here
 
@@ -213,8 +213,39 @@ with nearby explanatory comments rather than turning every number into a token.
 Check 320, 360, 412, 600, 840 and 1024dp, portrait/landscape, larger text, keyboards,
 and repeated resizing. Include values just below breakpoint edges. Expo still locks
 portrait; enabling rotation is a later reviewed change. Primitives do not detect a
-physical hinge. Phase 4 migrates screens in reviewed batches. Legacy
-ScreenContainer and screen typography are unchanged here.
+physical hinge. Phase 4 is in progress; batch 1 covers the shared screen width
+limit and Today metric layout. Remaining screens still need feature-level migration.
+
+### Migration batch 1: shared bounds and Today metrics
+
+- ScreenContainer keeps the existing safe areas, 24dp phone gutter and 118dp bottom
+  clearance. Its content is centered and bounded at 720dp by default; callers can
+  choose another approved limit. Gutters become 32dp at md and 40dp at lg.
+- Today selects the 1120dp dashboard limit. Metrics use two columns below 600dp
+  and three from 600dp. The third phone tile occupies the next row. This addresses
+  the previous three cramped tiles without stretching the last tile.
+- Metric labels/captions use the typed Text primitive. Values move from 27dp to
+  the approved 28dp page-title; the unit moves from 13dp to 12dp caption. Named
+  line heights may make cards taller. Text remains scalable and can wrap.
+- The six-dp progress stroke remains a documented exception. Colors, card padding,
+  four-dp progress radius, shadow and progress percentages are preserved. The
+  redundant 112dp minimum is removed so content determines card height.
+- No new tokens are added. Proposed for approval: `progress-track=6dp`, to replace
+  the temporary progress-stroke exception while preserving its appearance.
+  Eleven arbitrary utility allowances are removed. The legacy 118dp clearance is
+  explicitly explained and remains pending a coordinated navigation/safe-area batch.
+
+Changed files: `mobile/components/ScreenContainer.tsx`,
+`mobile/features/today/components/TodayScreen.tsx`,
+`mobile/features/today/components/DashboardMetricTile.tsx`,
+`mobile/features/today/components/TodayResponsive.test.tsx`,
+`mobile/eslint/design-system-baseline.json`, and this guide.
+
+Automated checks exercise cell sizing at the target widths and repeated resizing,
+child identity, displayed metric data, progress fractions and screen compatibility.
+They do not perform native text measurement or screenshot verification. Review the
+two-column phone layout, new typography rhythm and bounded wide-screen content
+on-device before treating this batch as visually approved.
 
 ## Guardrails
 
@@ -252,8 +283,8 @@ Test/spec files are excluded from these two sizing checks.
 
 ### Existing debt
 
-`mobile/eslint/design-system-baseline.json` records the existing 500 arbitrary
-utilities and 20 numeric-size occurrences in 50 files. This is a temporary migration
+`mobile/eslint/design-system-baseline.json` now records 489 arbitrary utilities
+and 20 numeric-size occurrences in 49 files (after migration batch 1). This is a temporary migration
 allowlist, not the approved token vocabulary. Each allowance is scoped to a file,
 rule, value and occurrence count. An extra copy, a new value or a new file fails
 lint. Removed occurrences produce stale-allowance errors in remaining files.

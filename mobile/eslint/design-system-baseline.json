@@ -519,19 +519,6 @@
       "text-[17px]": 2
     }
   },
-  "features/today/components/DashboardMetricTile.tsx": {
-    "no-arbitrary-values": {
-      "h-[6px]": 2,
-      "min-h-[112px]": 1,
-      "min-h-[32px]": 1,
-      "opacity-[0.72]": 1,
-      "rounded-[4px]": 2,
-      "text-[12px]": 1,
-      "text-[13px]": 1,
-      "text-[14px]": 1,
-      "text-[27px]": 1
-    }
-  },
   "features/today/components/TodayHeader.tsx": {
     "no-arbitrary-values": {
       "h-[13px]": 1,

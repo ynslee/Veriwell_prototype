@@ -1,5 +1,9 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../../../components/ui/Text";
+import { shadows } from "../../../constants/tokens";
 
+// eslint-disable-next-line design-system/no-numeric-sizes -- Preserve the existing 6dp progress stroke pending approval of a progress-track sizing token.
+const progressTrackStyle = { height: 6 };
 
 interface DashboardMetricTileProps {
   accentColor: string;
@@ -22,23 +26,23 @@ export function DashboardMetricTile({
 }: DashboardMetricTileProps) {
   return (
     <View
-      className={`min-h-[112px] flex-1 rounded-md border p-md ${
+      className={`min-w-0 flex-1 rounded-md border p-md ${
         tone === "mock"
-          ? "border-mock-border bg-mock-surface opacity-[0.72]"
+          ? "border-mock-border bg-mock-surface opacity-mock"
           : "border-border bg-surface"
       }`}
       style={cardShadow}
     >
-      <Text className="mb-sm text-[14px] font-extrabold text-text">{label}</Text>
-      <View className="min-h-[32px] flex-row items-baseline gap-xs">
-        <Text className="text-[27px] font-black text-text">{value}</Text>
-        {unit ? <Text className="text-[13px] font-black text-text">{unit}</Text> : null}
+      <Text variant="small" weight="extrabold" className="mb-sm">{label}</Text>
+      <View className="min-h-xxl flex-row flex-wrap items-baseline gap-xs">
+        <Text variant="page-title" weight="black">{value}</Text>
+        {unit ? <Text variant="caption" weight="black">{unit}</Text> : null}
       </View>
-      <Text className="mb-lg text-[12px] font-bold text-text-muted">{caption}</Text>
-      <View className="h-[6px] overflow-hidden rounded-[4px] bg-surface-muted">
+      <Text variant="caption" weight="bold" tone="muted" className="mb-lg">{caption}</Text>
+      <View className="mt-auto overflow-hidden rounded-xs bg-surface-muted" style={progressTrackStyle}>
         <View
-          className="h-[6px] rounded-[4px]"
-          style={{ backgroundColor: accentColor, width: `${Math.round(progress * 100)}%` }}
+          className="rounded-xs"
+          style={[progressTrackStyle, { backgroundColor: accentColor, width: `${Math.round(progress * 100)}%` }]}
         />
       </View>
     </View>
@@ -46,5 +50,5 @@ export function DashboardMetricTile({
 }
 
 const cardShadow = {
-  boxShadow: "0px 8px 16px rgba(16, 24, 40, 0.07)"
+  boxShadow: shadows.card
 };
