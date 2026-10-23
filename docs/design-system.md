@@ -222,6 +222,7 @@ portrait; enabling rotation is a later reviewed change. Primitives do not detect
 physical hinge. Phase 4 is in progress. Batch 1 covers shared bounds and Today metrics; batch 2
 covers the glucose summary and chart. Batch 3 adapts date/time fields and pickers.
 Batch 4 covers glucose entry/details, targets, units, tags and shared form components.
+Batch 5 covers History, its date dialog and timeline, and Care settings.
 Other screens still need feature-level migration.
 
 ### Migration batch 1: shared bounds and Today metrics
@@ -420,6 +421,80 @@ measure native text/flex layout, keyboard avoidance or nested touch scrolling.
 Native checks of these components at the target widths and short heights remain
 required before declaring visual acceptance.
 
+### Migration batch 5: History and Care
+
+| Area | Changed components |
+| --- | --- |
+| Active History | `features/history/components/HistoryScreen.tsx`, `HistoryDateFilter.tsx` |
+| Shared timeline | `features/glucose/components/GlucoseHistoryRow.tsx` |
+| Care settings | `features/glucose/components/CareScreen.tsx`, `CareSettingsSection.tsx`, `CareSettingRows.tsx` (ToggleRow and DetailRow) |
+| Older History | `features/glucose/components/HistoryScreen.tsx` |
+
+All paths in the table are under `mobile/`. The active History route still points
+to the history feature. The older glucose screen is currently unreferenced by app
+routes; it now reuses GlucoseHistoryRow rather than maintaining a duplicate timeline.
+Its refresh/load-more controls and View/Edit action labels are preserved.
+
+- History and Care keep the existing 720dp content limit and phone gutters. The
+  History tab strip follows the responsive gutters. Category touch controls become
+  at least 44dp tall, with scalable labels and wrapping.
+- Timestamps use their intrinsic width and tabular numerals instead of a 68dp
+  column. The remaining timeline group has a fractional basis and can move below
+  the timestamp when space is tight. Icon, value, context and navigation arrow stay
+  together. Text can wrap; the connector uses StyleSheet.hairlineWidth.
+- The timeline value remains 14dp and weight 900; timestamps stay 15dp. Numeric
+  values and timestamps retain scaling with the approved 2x control/readout cap.
+  The content minimum becomes the existing 64dp token instead of 62dp; including
+  top row padding, the default minimum grows roughly 74 to 76dp. Content can grow.
+- History date options and custom ranges use the approved 360dp dialog limit,
+  a parent-relative 85% maximum height, safe areas and keyboard avoidance. The
+  scroll view is inside the bounded card, matching the corrected tag dialog.
+  Short dialogs stay content-sized; overflowing content scrolls internally.
+  Custom range drafts, validation, Apply/Cancel and calendar handoff are unchanged.
+- Care labels/statuses and icon/content/control groups can wrap and grow. The
+  86dp minimum is deliberately preserved with explained exceptions pending token
+  approval. Switch callbacks remain native Switch callbacks, with added hit slop.
+  Retry sync has a 44dp minimum; sign-out retains its existing 48dp minimum.
+- Shared Text supplies typography directly from tokens. Semantic surface, shadow
+  and opacity tokens replace equivalent literals without changing their values.
+
+Phone differences for review: Review headings change 27 to 28dp. Care captions and
+row statuses change 13 to 12dp; 14dp labels/subtitles and the 30dp Settings heading
+keep their sizes. The Care introduction's 23dp line height becomes 20dp. Date hint
+text changes 10.5 to 12dp; error text changes 12.25 to 12dp. Timeline glyphs change
+22 to 24dp, date glyphs 18 to 20dp and calendar buttons 22 to 24dp. Care row icon
+shells change 42 to 40dp, and the setup icon shell changes 60 to 64dp. Intrinsic
+timestamp widths shift timeline columns; category chips grow 36 to 44dp. The
+older History date placeholder grows 38 to 44dp. Wrapping can increase row heights.
+Dashboard values, glucose summary typography and the corrected tag modal are
+unchanged by this batch.
+
+No tokens are added. Proposed additions, pending review:
+
+| Proposed token | Value | Current handling |
+| --- | --- | --- |
+| `tab-indicator` | 3dp | Existing stroke retained with a comment in both History screens |
+| `setting-row-min` | 88dp | Existing 86dp minima retained; approval would normalize them upward by 2dp |
+| `care-team` color | `#2FC3B4` | Existing teal literals retained for care-team and connections |
+| `activity` color | `#2E90FA` | Existing blue literals retained for activity |
+
+Earlier `context-tile=80dp`, `notes-min=96dp` and `tag-results-max=320dp` proposals
+remain pending and unchanged.
+
+Other changed files: `features/history/components/HistoryScreen.test.tsx` and
+`features/glucose/components/CareResponsive.test.tsx` under `mobile/`,
+`mobile/eslint/design-system-baseline.json`, and this guide. The History test now
+uses the existing GlucoseTestProvider, which supplies QueryClient and deterministic
+fixtures; it previously mounted the production provider without its required client.
+
+The batch removes 98 arbitrary-utility and two numeric-size legacy allowances;
+four retained utilities move to explicit, explained exceptions. Renderer tests
+check date filtering/validation, calendar selection, drafts across all target widths
+and short windows, bounded dialog scrolling structure, units, toggle state,
+navigation/sign-out and both timeline action labels. They check emitted text styles,
+not native text measurement, flex layout or keyboard/touch behavior. Native visual
+checks at the target widths, short heights and enlarged text remain required.
+
 ## Guardrails
 
 Run these from `mobile/`:
@@ -456,8 +531,8 @@ Test/spec files are excluded from these two sizing checks.
 
 ### Existing debt
 
-`mobile/eslint/design-system-baseline.json` now records 307 arbitrary utilities
-and 14 numeric-size occurrences in 35 files (after migration batch 4). This is a temporary migration
+`mobile/eslint/design-system-baseline.json` now records 209 arbitrary utilities
+and 12 numeric-size occurrences in 28 files (after migration batch 5). This is a temporary migration
 allowlist, not the approved token vocabulary. Each allowance is scoped to a file,
 rule, value and occurrence count. An extra copy, a new value or a new file fails
 lint. Removed occurrences produce stale-allowance errors in remaining files.

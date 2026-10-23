@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 
-import { colors } from "../../../constants/theme";
+import { Text } from "../../../components/ui/Text";
+import { colors, sizing, spacing } from "../../../constants/tokens";
 
 interface ToggleRowProps {
   accentColor: string;
@@ -36,29 +37,33 @@ export function ToggleRow({
   tone
 }: ToggleRowProps) {
   return (
-    <View className={`min-h-[86px] flex-row items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`} style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
-      <View className="h-[42px] w-[42px] items-center justify-center rounded-[21px]" style={{ backgroundColor: `${accentColor}18` }}>
+    // eslint-disable-next-line design-system/no-arbitrary-values -- Preserve the legacy 86dp row minimum until the proposed setting-row-min token is approved.
+    <View className={`min-h-[86px] flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`} style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
+      <View className="size-avatar-md shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${accentColor}18` }}>
         {icon}
       </View>
 
-      <View className="flex-1 gap-xs">
+      <View className="min-w-0 flex-1 basis-1/2 gap-xs">
         <View className="flex-row flex-wrap items-center justify-between gap-sm">
-          <Text className="flex-shrink text-base font-black text-text">{label}</Text>
-          {status ? <Text className="text-[13px] font-extrabold text-text-muted">{status}</Text> : null}
+          <Text variant="small" weight="black" className="max-w-full shrink">{label}</Text>
+          {status ? <Text variant="caption" weight="extrabold" tone="muted" className="max-w-full shrink">{status}</Text> : null}
         </View>
-        <Text className="text-[14px] font-semibold leading-[20px] text-text-muted">{subtitle}</Text>
+        <Text variant="small" weight="semibold" tone="muted">{subtitle}</Text>
       </View>
 
-      <Switch
-        accessibilityLabel={`${label} setting`}
-        onValueChange={onToggle}
-        thumbColor={colors.surface}
-        trackColor={{
-          false: colors.border,
-          true: accentColor
-        }}
-        value={enabled}
-      />
+      <View className="min-h-touch-compact shrink-0 items-center justify-center">
+        <Switch
+          accessibilityLabel={`${label} setting`}
+          hitSlop={spacing.sm}
+          onValueChange={onToggle}
+          thumbColor={colors.surface}
+          trackColor={{
+            false: colors.border,
+            true: accentColor
+          }}
+          value={enabled}
+        />
+      </View>
     </View>
   );
 }
@@ -77,36 +82,37 @@ export function DetailRow({
       accessibilityLabel={`${label}, ${status}`}
       accessibilityRole="button"
       onPress={onPress}
-      className={`min-h-[86px] flex-row items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`}
+      // eslint-disable-next-line design-system/no-arbitrary-values -- Preserve the legacy 86dp row minimum until the proposed setting-row-min token is approved.
+      className={`min-h-[86px] flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`}
       style={({ pressed }) => [
         { borderBottomWidth: StyleSheet.hairlineWidth },
         pressed && { backgroundColor: colors.surfaceMuted }
       ]}
     >
-      <View className="h-[42px] w-[42px] items-center justify-center rounded-[21px]" style={{ backgroundColor: `${accentColor}18` }}>
+      <View className="size-avatar-md shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${accentColor}18` }}>
         {icon}
       </View>
 
-      <View className="flex-1 gap-xs">
+      <View className="min-w-0 flex-1 basis-1/2 gap-xs">
         <View className="flex-row flex-wrap items-center justify-between gap-sm">
-          <Text className="flex-shrink text-base font-black text-text">{label}</Text>
-          <Text className="text-[13px] font-extrabold text-text-muted">{status}</Text>
+          <Text variant="small" weight="black" className="max-w-full shrink">{label}</Text>
+          <Text variant="caption" weight="extrabold" tone="muted" className="max-w-full shrink">{status}</Text>
         </View>
-        <Text className="text-[14px] font-semibold leading-[20px] text-text-muted">{subtitle}</Text>
+        <Text variant="small" weight="semibold" tone="muted">{subtitle}</Text>
       </View>
 
-      <CaretRightIcon size={20} color={colors.disabled} />
+      <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} />
     </Pressable>
   );
 }
 
 function getToneClassName(tone?: "mock" | "placeholder") {
   if (tone === "mock") {
-    return "border-mock-border bg-mock-surface opacity-[0.72]";
+    return "border-mock-border bg-mock-surface opacity-mock";
   }
 
   if (tone === "placeholder") {
-    return "border-placeholder-border bg-placeholder-surface opacity-[0.68]";
+    return "border-placeholder-border bg-placeholder-surface opacity-placeholder-soft";
   }
 
   return "";

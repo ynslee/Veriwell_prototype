@@ -44,41 +44,6 @@
       "text-[30px]": 1
     }
   },
-  "features/glucose/components/CareScreen.tsx": {
-    "no-arbitrary-values": {
-      "bg-[#ECFDF3]": 1,
-      "h-[60px]": 1,
-      "leading-[20px]": 4,
-      "leading-[22px]": 1,
-      "leading-[23px]": 1,
-      "min-h-[48px]": 1,
-      "opacity-[0.72]": 1,
-      "text-[13px]": 1,
-      "text-[14px]": 4,
-      "text-[15px]": 1,
-      "text-[18px]": 1,
-      "text-[30px]": 1,
-      "w-[60px]": 1
-    }
-  },
-  "features/glucose/components/CareSettingRows.tsx": {
-    "no-arbitrary-values": {
-      "h-[42px]": 2,
-      "leading-[20px]": 2,
-      "min-h-[86px]": 2,
-      "opacity-[0.68]": 1,
-      "opacity-[0.72]": 1,
-      "rounded-[21px]": 2,
-      "text-[13px]": 2,
-      "text-[14px]": 2,
-      "w-[42px]": 2
-    }
-  },
-  "features/glucose/components/CareSettingsSection.tsx": {
-    "no-arbitrary-values": {
-      "text-[18px]": 1
-    }
-  },
   "features/glucose/components/GlucoseCard.tsx": {
     "no-arbitrary-values": {
       "leading-[23px]": 2,
@@ -91,71 +56,6 @@
       "min-h-[80px]": 1,
       "min-h-[96px]": 1,
       "min-w-[76px]": 1
-    }
-  },
-  "features/glucose/components/GlucoseHistoryRow.tsx": {
-    "no-arbitrary-values": {
-      "bg-[#FEEEEE]": 1,
-      "h-[36px]": 1,
-      "min-h-[62px]": 2,
-      "min-h-[74px]": 1,
-      "rounded-[18px]": 1,
-      "text-[14px]": 1,
-      "text-[15px]": 1,
-      "w-[1px]": 1,
-      "w-[36px]": 1,
-      "w-[40px]": 1,
-      "w-[68px]": 1
-    },
-    "no-numeric-sizes": {
-      "marginTop:4": 1
-    }
-  },
-  "features/glucose/components/HistoryScreen.tsx": {
-    "no-arbitrary-values": {
-      "bg-[#FEEEEE]": 1,
-      "border-b-[3px]": 1,
-      "h-[36px]": 1,
-      "min-h-[36px]": 1,
-      "min-h-[38px]": 1,
-      "min-h-[44px]": 2,
-      "min-h-[62px]": 2,
-      "min-h-[74px]": 1,
-      "opacity-[0.52]": 4,
-      "rounded-[18px]": 1,
-      "text-[14px]": 2,
-      "text-[15px]": 6,
-      "text-[27px]": 1,
-      "w-[1px]": 1,
-      "w-[36px]": 1,
-      "w-[40px]": 1,
-      "w-[68px]": 1
-    },
-    "no-numeric-sizes": {
-      "marginTop:4": 1
-    }
-  },
-  "features/history/components/HistoryDateFilter.tsx": {
-    "no-arbitrary-values": {
-      "h-[48px]": 1,
-      "max-w-[360px]": 1,
-      "min-h-[44px]": 2,
-      "min-h-[48px]": 3,
-      "min-h-[52px]": 1,
-      "rounded-[24px]": 1,
-      "text-[15px]": 1,
-      "text-[20px]": 1,
-      "w-[48px]": 1
-    }
-  },
-  "features/history/components/HistoryScreen.tsx": {
-    "no-arbitrary-values": {
-      "border-b-[3px]": 1,
-      "min-h-[36px]": 1,
-      "opacity-[0.52]": 2,
-      "text-[14px]": 1,
-      "text-[15px]": 4,
-      "text-[27px]": 1
     }
   },
   "features/medications/components/AddMedicationScreen.tsx": {
