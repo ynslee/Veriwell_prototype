@@ -1,11 +1,12 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 
 import { useGlucose } from "../../glucose/hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../../glucose/hooks/useGlucoseView";
 import type { GlucoseMeasurement } from "../../glucose/types";
 import AppIcon from "../../../components/icons/AppIcon";
-import { colors } from "../../../constants/theme";
+import { Text } from "../../../components/ui/Text";
+import { colors, shadows, sizing } from "../../../constants/tokens";
 
 interface TodayLogSectionProps {
   measurements: GlucoseMeasurement[];
@@ -15,14 +16,15 @@ interface TodayLogSectionProps {
 export function TodayLogSection({ measurements, onOpenHistory }: TodayLogSectionProps) {
   return (
     <>
-      <View className="mb-md flex-row items-center justify-between px-sm">
-        <Text className="text-[18px] font-black text-text">Today log</Text>
+      <View className="mb-md flex-row flex-wrap items-center justify-between gap-sm px-sm">
+        <Text variant="section-title" weight="black" className="max-w-full shrink">Today log</Text>
         <Pressable
           accessibilityLabel="See all glucose history"
           accessibilityRole="button"
           onPress={onOpenHistory}
+          className="min-h-touch-compact max-w-full justify-center py-sm"
         >
-          <Text className="text-[16px] font-black text-primary">See all</Text>
+          <Text variant="body-lg" weight="black" tone="primary" constrained>See all</Text>
         </Pressable>
       </View>
 
@@ -54,20 +56,20 @@ function LogRow({
       )} ${preferredUnit}`}
       accessibilityRole="button"
       onPress={() => router.push({ pathname: "/glucose/[id]", params: { id: measurement.id } })}
-      className="min-h-[82px] flex-row items-center gap-md border-b border-border px-lg py-md"
+      className="min-h-touch flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md"
     >
-      <View className="h-[52px] w-[52px] items-center justify-center rounded-md bg-surface-muted">
-        <AppIcon name="glucose" size={24} color={colors.danger} />
+      <View className="size-button shrink-0 items-center justify-center rounded-md bg-surface-muted">
+        <AppIcon name="glucose" size={sizing["icon-md"]} color={colors.danger} />
       </View>
-      <View className="flex-1 gap-xs">
-        <Text className="text-[16px] font-black text-text">
+      <View className="min-w-0 flex-1 basis-1/2 gap-xs">
+        <Text variant="body-lg" weight="black" constrained>
           {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
         </Text>
-        <Text className="text-[14px] font-semibold text-text-muted">
+        <Text variant="small" weight="semibold" tone="muted">
           {formatTime(measurement.measuredAt)} - {glucoseContextLabels[measurement.context]}
         </Text>
       </View>
-      <CaretRightIcon size={20} color={colors.disabled} />
+      <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} />
     </Pressable>
   );
 }
@@ -78,20 +80,20 @@ function MealLogRow({ onOpenHistory }: { onOpenHistory: () => void }) {
       accessibilityLabel="Breakfast, 7:15 AM, 45 grams carbs"
       accessibilityRole="button"
       onPress={onOpenHistory}
-      className="min-h-[82px] flex-row items-center gap-md border-b border-mock-border bg-mock-surface px-lg py-md opacity-[0.72]"
+      className="min-h-touch flex-row flex-wrap items-center gap-md border-b border-mock-border bg-mock-surface px-lg py-md opacity-mock"
     >
-      <View className="h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-md bg-surface-muted">
-        <AppIcon name="meal" size={28} color={colors.accent} />
+      <View className="size-button shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-muted">
+        <AppIcon name="meal" size={sizing["icon-lg"]} color={colors.accent} />
       </View>
-      <View className="flex-1 gap-xs">
-        <Text className="text-[16px] font-black text-text">Breakfast</Text>
-        <Text className="text-[14px] font-semibold text-text-muted">7:15 AM - 45g carbs</Text>
+      <View className="min-w-0 flex-1 basis-1/2 gap-xs">
+        <Text variant="body-lg" weight="black">Breakfast</Text>
+        <Text variant="small" weight="semibold" tone="muted">7:15 AM - 45g carbs</Text>
       </View>
-      <CaretRightIcon size={20} color={colors.disabled} />
+      <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} />
     </Pressable>
   );
 }
 
 const cardShadow = {
-  boxShadow: "0px 8px 16px rgba(16, 24, 40, 0.07)"
+  boxShadow: shadows.card
 };

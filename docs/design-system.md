@@ -238,6 +238,7 @@ covers the glucose summary and chart. Batch 3 adapts date/time fields and picker
 Batch 4 covers glucose entry/details, targets, units, tags and shared form components.
 Batch 5 covers History, its date dialog and timeline, and Care settings.
 Batch 6 implements the approved token additions and migrates the medication flow.
+Batch 7 covers the remaining Today components, Auth and Coach, and unused glucose UI cleanup.
 Other screens still need feature-level migration.
 
 ### Migration batch 1: shared bounds and Today metrics
@@ -604,6 +605,68 @@ Native Yoga engine: the original mismatch was reproduced, then 84 cases passed
 with unequal 1–3-line label heights, 1x/2x font scales and widths 320–1024dp, including
 resizing back. These use representative text heights, not native font measurement.
 
+### Migration batch 7: remaining Today components, Auth and Coach
+
+| Group | Changed components/files |
+| --- | --- |
+| Today | TodayHeader, TodayInsightCard, TodayLogSection, TodayNextUpCard under `mobile/features/today/components/` |
+| Auth | AuthScreen and AuthLoadingScreen under `mobile/features/auth/components/` |
+| Coach | `mobile/features/coach/components/CoachScreen.tsx` |
+| Unused glucose code | Removed `mobile/features/glucose/components/GlucoseCard.tsx`, its unused hook in `hooks/useGlucosePresentation.ts`, and the unused initializer in `services/glucose.ts` |
+
+- The health-area trigger has a growing 44dp minimum. Its dropdown follows the
+  actual trigger bottom with an 8dp gap and fills the trigger width, replacing the
+  fixed 44dp top offset and 196dp minimum width. Menu rows/text can grow and wrap;
+  the header's text column shrinks within the parent while notifications retain
+  their compact touch footprint. Menu item callbacks remain unchanged.
+- Insight, reminder and log rows wrap with fractional bases and min-width zero.
+  The reminder time and arrow stay together. Coach and history action labels can
+  wrap; See all has a 44dp minimum. Existing mock/placeholder colors, opacity and
+  shadows use approved tokens. The log still shows only two readings and keeps
+  unit formatting and routes. Numeric log values stay 16dp/900. Dashboard and
+  glucose summary readout typography are unchanged.
+- Auth selects the 600dp form limit and uses keyboard avoidance on iOS, with the
+  existing scroll container handling short windows. Inputs keep native 14dp text,
+  a 52dp minimum and scaling with the approved 2x cap. Labels/errors use caption.
+  The account-switch footer can wrap; its Link uses a 44dp Pressable through
+  asChild. Destinations, login/registration validation, password visibility,
+  pending state and password clearing remain unchanged.
+- AuthLoadingScreen uses typed, wrapping session-restoration copy with horizontal
+  padding. Coach uses typed text and the existing placeholder palette/opacity.
+- Repository searches found no consumers of GlucoseCard, useGlucoseCardData or
+  getInitialGlucoseMeasurements. Removing them removes unused UI and the stale
+  initializer's undefined mockGlucoseMeasurements reference. The whole-project
+  type check now passes; initial/live glucose data handling is unchanged.
+
+Phone differences for review: the Today greeting changes 27 to 28dp and Insight
+heading 17 to 18dp. The health trigger grows from 36 to 44dp minimum, Coach action
+from 38 to 44dp, and See all gains a 44dp target. The menu matches its trigger width
+and follows its height. The notification glyph changes 26 to 28dp; its dot changes
+13 to 12dp and moves down 1dp (7 to 8dp). Menu/list/caret glyphs change 18 to 20dp,
+while the Insight illustration shell changes 60 to 64dp. The 70dp reminder and
+82dp log-row floors are removed; token-sized icons, padding and text determine
+height, so rows can become shorter or taller. Auth copy stays 14dp but its 23dp
+introduction line height becomes 20dp; labels/errors normalize 12.25 to 12dp.
+Auth footer links become taller to meet the touch minimum. Coach's 16dp copy keeps
+its size and changes line height from 23 to 24dp. Wrapping and named line heights
+can change card/row height. No tokens are added or proposed.
+
+Additional files: `mobile/features/today/components/TodayComponents.test.tsx`,
+`mobile/features/auth/components/AuthScreen.test.tsx`,
+`mobile/eslint/design-system-baseline.json`, and this guide.
+
+This batch removes 60 arbitrary-utility legacy allowances. Interaction tests cover
+menu state across target widths and font scales, menu/Coach/reminder routes, recent
+log count and reading/history callbacks, native log/input typography, Auth drafts,
+password visibility, error reporting, registration confirmation and pending state.
+Existing Today grid, auth-hook/navigation and glucose-service tests also pass.
+Renderer tests do not measure native text or keyboard layout. Native checks remain
+required for the dropdown, long copy, form keyboard states and enlarged text.
+
+The remaining migration is coordinated navigation/safe-area work: app header,
+tab bar, TabIcon and ScreenContainer bottom clearance. Rotation remains locked in
+app configuration pending that review and the portrait/landscape validation pass.
+
 ## Guardrails
 
 Run these from `mobile/`:
@@ -640,8 +703,8 @@ Test/spec files are excluded from these two sizing checks.
 
 ### Existing debt
 
-`mobile/eslint/design-system-baseline.json` now records 63 arbitrary utilities
-and 10 numeric-size occurrences in 11 files (after migration batch 6). This is a temporary migration
+`mobile/eslint/design-system-baseline.json` now records 3 arbitrary utilities
+and 10 numeric-size occurrences in 4 files (after migration batch 7). This is a temporary migration
 allowlist, not the approved token vocabulary. Each allowance is scoped to a file,
 rule, value and occurrence count. An extra copy, a new value or a new file fails
 lint. Removed occurrences produce stale-allowance errors in remaining files.

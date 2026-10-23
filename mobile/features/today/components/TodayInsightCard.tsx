@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { CaretRightIcon, SparkleIcon } from "phosphor-react-native";
-import { colors } from "../../../constants/theme";
+import { Text } from "../../../components/ui/Text";
+import { colors, shadows, sizing } from "../../../constants/tokens";
 
 
 interface TodayInsightCardProps {
@@ -10,12 +11,12 @@ interface TodayInsightCardProps {
 export function TodayInsightCard({ onPress }: TodayInsightCardProps) {
   return (
     <View
-      className="flex-row items-center gap-md rounded-md border border-placeholder-border bg-placeholder-surface p-lg opacity-[0.72]"
+      className="flex-row flex-wrap items-center gap-md rounded-md border border-placeholder-border bg-placeholder-surface p-lg opacity-mock"
       style={cardShadow}
     >
-      <View className="flex-1">
-        <Text className="mb-md text-[17px] font-black text-text">AI Insight</Text>
-        <Text className="mb-md text-[16px] font-bold leading-[24px] text-text">
+      <View className="min-w-0 flex-1 basis-2/3">
+        <Text variant="section-title" weight="black" className="mb-md">AI Insight</Text>
+        <Text variant="body-lg" weight="bold" className="mb-md">
           Your glucose tends to rise after high-carb lunches. A 10-15 min walk
           after eating may help.
         </Text>
@@ -23,19 +24,19 @@ export function TodayInsightCard({ onPress }: TodayInsightCardProps) {
           accessibilityLabel="Open coach"
           accessibilityRole="button"
           onPress={onPress}
-          className="min-h-[38px] flex-row items-center gap-sm self-start rounded-pill border border-border px-md"
+          className="min-h-touch-compact max-w-full flex-row items-center gap-sm self-start rounded-full border border-border px-md py-sm"
         >
-          <Text className="text-[14px] font-extrabold text-primary">View in Coach</Text>
-          <CaretRightIcon size={18} color={colors.primary} />
+          <Text variant="small" weight="extrabold" tone="primary" constrained className="min-w-0 shrink">View in Coach</Text>
+          <CaretRightIcon size={sizing["icon-sm"]} color={colors.primary} />
         </Pressable>
       </View>
-      <View className="relative h-[60px] w-[60px] items-center justify-center rounded-[30px] bg-surface">
-        <SparkleIcon size={36} color={colors.purple} />
+      <View className="size-avatar-xl shrink-0 items-center justify-center rounded-full bg-surface">
+        <SparkleIcon size={sizing["icon-hero"]} color={colors.purple} />
       </View>
     </View>
   );
 }
 
 const cardShadow = {
-  boxShadow: "0px 8px 16px rgba(16, 24, 40, 0.07)"
+  boxShadow: shadows.card
 };
