@@ -114,13 +114,16 @@ describe("Trends local calculations", () => {
     expect(findScatterPointAt(duplicates, 100, 100, "a", "a")).toBe("duplicate");
     expect(findScatterPointAt(duplicates, 100, 100, "duplicate", "a")).toBe("a");
   });
-  it("keeps tooltips within a mobile chart at either edge", () => {
-    for (const point of [{ x: 10, y: 20 }, { x: 290, y: 280 }]) {
-      const position = getScatterTooltipPosition(point, 300, 330);
-      expect(position.left).toBeGreaterThanOrEqual(8);
-      expect(position.left + position.width).toBeLessThanOrEqual(292);
-      expect(position.top).toBeGreaterThanOrEqual(0);
-      expect(position.top + 160).toBeLessThanOrEqual(330);
+  it("keeps tooltips within the parent using their measured height", () => {
+    for (const width of [240, 320, 600]) for (const tooltipHeight of [80, 160, 240]) {
+      for (const point of [{ x: 10, y: 20 }, { x: width - 10, y: 280 }]) {
+        const position = getScatterTooltipPosition(point, width, 330, tooltipHeight);
+        expect(position.left).toBeGreaterThanOrEqual(8);
+        expect(position.left + position.width).toBeLessThanOrEqual(width - 8);
+        expect(position.width).toBeLessThanOrEqual(360);
+        expect(position.top).toBeGreaterThanOrEqual(8);
+        expect(position.top + tooltipHeight).toBeLessThanOrEqual(330 - 8);
+      }
     }
   });
 });

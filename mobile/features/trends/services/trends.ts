@@ -1,3 +1,4 @@
+import { contentWidths, sizing, spacing } from "../../../constants/tokens";
 import { formatDateTime, formatTime, type TimeFormat } from "../../../utils/time";
 import { buildMeasuredAt } from "../../../utils/date";
 import { getMockTrendsMeasurements } from "../api/mockTrends";
@@ -69,6 +70,8 @@ export function summarizeTrends(measurements: TrendsMeasurement[], unit: TrendsU
 }
 
 export function getScatterLayout(points: TrendPoint[], bounds: TrendsBounds, width: number, timeFormat: TimeFormat = "24h") {
+  // Retain the established SVG canvas (330–500 units) and axis insets;
+  // these drawing coordinates are independent of screen/container sizing tokens.
   const height = Math.min(500, Math.max(330, width * 0.9 + 50));
   const left = 52, right = Math.max(left + 1, width - 18), top = 18, bottom = height - 44;
   let low = Infinity, high = 0;
@@ -96,7 +99,7 @@ export function findScatterPointAt(
   points: (TrendPoint & { x: number; y: number })[],
   x: number, y: number, selectedId: string | null, fallbackId: string
 ): string {
-  let nearestDistance = 32;
+  let nearestDistance: number = spacing.xxl;
   let nearest: typeof points = [];
   for (const point of points) {
     const distance = Math.hypot(point.x - x, point.y - y);
@@ -110,11 +113,13 @@ export function findScatterPointAt(
   return nearest[(current + 1) % nearest.length].id;
 }
 
-export function getScatterTooltipPosition(point: { x: number; y: number }, width: number, height: number) {
-  const tooltipWidth = Math.min(240, width - 16);
+export function getScatterTooltipPosition(point: { x: number; y: number }, width: number, height: number, tooltipHeight = 0) {
+  const tooltipWidth = Math.max(0, Math.min(contentWidths["dialog-sm"], width - spacing.lg));
+  const above = point.y - tooltipHeight - spacing.sm;
+  const below = point.y + sizing["touch-compact"] / 2;
   return {
     width: tooltipWidth,
-    left: Math.max(8, Math.min(point.x - tooltipWidth / 2, width - tooltipWidth - 8)),
-    top: point.y > 170 ? point.y - 160 : Math.min(point.y + 22, height - 160)
+    left: Math.max(spacing.sm, Math.min(point.x - tooltipWidth / 2, width - tooltipWidth - spacing.sm)),
+    top: Math.max(spacing.sm, Math.min(above >= spacing.sm ? above : below, height - tooltipHeight - spacing.sm))
   };
 }

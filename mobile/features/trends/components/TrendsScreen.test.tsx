@@ -1,6 +1,6 @@
 import { formatDateTime } from "../../../utils/time";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Text, TextInput } from "react-native";
+import { StyleSheet, Text, TextInput } from "react-native";
 import { Circle, Line } from "react-native-svg";
 import { TrendsScreen } from "./TrendsScreen";
 import type { TrendsMeasurement } from "../types";
@@ -42,6 +42,7 @@ describe("Review Trends", () => {
   beforeEach(() => {
     mockMeasurements = [record("today", 0), record("duplicate", 0), record("twoWeeks", 10, 144), record("twoMonths", 60, 180)];
     act(() => { renderer = create(<TrendsScreen />); });
+    act(() => renderer.root.findByProps({ testID: "scatter-viewport" }).props.onLayout({ nativeEvent: { layout: { width: 300 } } }));
   });
   afterEach(() => act(() => renderer.unmount()));
 
@@ -106,6 +107,23 @@ describe("Review Trends", () => {
     press("Next glucose point");
     expect(text("6.3 mmol/L")).toBe(true);
     expect(JSON.stringify(mockMeasurements)).toBe(original);
+  });
+
+  it("preserves selection during parent resizing and fits the measured tooltip", () => {
+    press("Next glucose point");
+    for (const width of [240, 320, 412, 600, 840, 1024, 240]) {
+      act(() => renderer.root.findByProps({ testID: "scatter-viewport" }).props.onLayout({ nativeEvent: { layout: { width } } }));
+      for (const height of [100, 220]) {
+        act(() => renderer.root.findByProps({ testID: "scatter-tooltip" }).props.onLayout({ nativeEvent: { layout: { height } } }));
+        const tooltip = StyleSheet.flatten(renderer.root.findByProps({ testID: "scatter-tooltip" }).props.style);
+        const plot = renderer.root.findByProps({ testID: "glucose-scatter-plot" });
+        expect(plot.props.width).toBe(width);
+        expect(tooltip.left).toBeGreaterThanOrEqual(8);
+        expect(tooltip.left + tooltip.width).toBeLessThanOrEqual(width - 8);
+        expect(tooltip.top + height).toBeLessThanOrEqual(plot.props.height - 8);
+        expect(text("Reading 1 of 2")).toBe(true);
+      }
+    }
   });
 
   it("follows Settings unit changes even after using the Trends unit controls", () => {
