@@ -138,7 +138,7 @@ export function PagerDots({ activeIndex, count, onDotPress }: PagerDotsProps) {
           key={index}
           onPress={() => onDotPress?.(index)}
           className="size-touch-compact items-center justify-center"
-          pointerEvents={onDotPress ? "auto" : "none"}
+          style={{ pointerEvents: onDotPress ? "auto" : "none" }}
         >
           <View className={`h-sm rounded-xs ${index === activeIndex ? "w-lg bg-primary" : "w-sm bg-border"}`} />
         </Pressable>

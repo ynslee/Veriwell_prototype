@@ -18,7 +18,7 @@ export function HistoryDateFilter({ filters }: { filters: HistoryFiltersView }) 
     {filters.menuOpen || filters.rangeOpen ? <Modal visible={!filters.calendarField} transparent animationType="fade" onRequestClose={filters.rangeOpen ? filters.cancelRange : filters.closeMenu}>
       <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", android: undefined })} className="flex-1 bg-black/30">
         <Pressable accessibilityRole="button" accessibilityLabel="Dismiss history date selection" onPress={filters.rangeOpen ? filters.cancelRange : filters.closeMenu} className="absolute inset-0" />
-        <SafeAreaView className="flex-1 items-center justify-center px-lg py-lg" pointerEvents="box-none">
+        <SafeAreaView className="flex-1 items-center justify-center px-lg py-lg" style={{ pointerEvents: "box-none" }}>
           {/* Match the tag dialog's parent-relative ceiling; only overflowing content scrolls. */}
           <View accessibilityViewIsModal className="w-full max-w-dialog-sm overflow-hidden rounded-dialog border border-border bg-surface" style={{ maxHeight: "85%" }}>
             <ScrollView testID="history-date-dialog-scroll" className="w-full shrink grow-0" contentContainerClassName="p-lg" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
