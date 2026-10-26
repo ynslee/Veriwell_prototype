@@ -59,7 +59,7 @@ export function GlucoseTargetScreen() {
     setSaving(true);
     setError(null);
     try {
-      await saveTarget(next, source, unit);
+      await saveTarget(next, source);
       router.replace("/settings");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save your target. Try again.");
@@ -84,7 +84,7 @@ export function GlucoseTargetScreen() {
         <View className="mb-lg gap-sm">
           <Text variant="body" weight="bold">Unit</Text>
           <GlucoseUnitSelector value={unit} onChange={changeUnit} />
-          <Text variant="body" tone="muted">Saving also updates your preferred display unit.</Text>
+          <Text variant="body" tone="muted">This unit applies only to the target editor. Change your display unit in Settings.</Text>
         </View>
         <View className="flex-row flex-wrap items-end gap-md">
           <View className="mb-lg min-w-0 flex-1 gap-sm">

@@ -86,6 +86,16 @@ describe("GlucoseProvider", () => {
     expect(getState().measurements).toBe(original);
   });
 
+  it("preserves the display unit when saving a target", async () => {
+    const getState = await renderProvider();
+    await act(async () => { getState().setPreferredUnit("mmol/L"); });
+    await act(async () => {
+      await getState().saveTarget({ low: 80, high: 160, unit: "mg/dL" }, "user");
+    });
+    expect(getState().target).toEqual({ low: 80, high: 160, unit: "mg/dL" });
+    expect(getState().preferredUnit).toBe("mmol/L");
+  });
+
   it("rejects invalid targets without changing settings", async () => {
     const getState = await renderProvider();
     const initialTarget = getState().target;

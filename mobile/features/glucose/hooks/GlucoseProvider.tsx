@@ -55,7 +55,7 @@ interface GlucoseState {
   target: GlucoseTarget;
   targetSource: GlucoseSettings["targetSource"];
   recommendation: GlucoseRecommendation;
-  saveTarget: (target: GlucoseTarget, source: GlucoseSettings["targetSource"], unit?: GlucoseUnit) => Promise<void>;
+  saveTarget: (target: GlucoseTarget, source: GlucoseSettings["targetSource"]) => Promise<void>;
   preferenceError: string | null;
   syncStatus: SettingsSyncStatus;
   retrySettingsSync: () => Promise<void>;
@@ -164,12 +164,11 @@ export function GlucoseProvider({
     }).catch(() => undefined);
   }, [persistSettings]);
 
-  const saveTarget = useCallback((target: GlucoseTarget, targetSource: GlucoseSettings["targetSource"], unit?: GlucoseUnit) => {
+  const saveTarget = useCallback((target: GlucoseTarget, targetSource: GlucoseSettings["targetSource"]) => {
     if (!isValidGlucoseTarget(target)) return Promise.reject(new Error("Enter positive targets with the lower value below the upper value."));
     return persistSettings({
       ...currentSettings.current,
       target: { ...target }, targetSource,
-      preferredUnit: unit ?? currentSettings.current.preferredUnit,
       recommendationId: targetSource === "recommended" ? recommendation.id : currentSettings.current.recommendationId,
       updatedAt: new Date().toISOString()
     });
