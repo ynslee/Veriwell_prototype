@@ -1,11 +1,13 @@
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { useMemo, useState } from "react";
 import type { GestureResponderEvent, LayoutChangeEvent } from "react-native";
 import type { TrendPoint, TrendsBounds } from "../types";
 import { findScatterPointAt, getScatterLayout, getScatterTooltipPosition } from "../services/trends";
 
 export function useScatterPlot(points: TrendPoint[], bounds: TrendsBounds, selectedId: string | null = null) {
+  const { timeFormat } = useTimePreferences();
   const [width, setWidth] = useState(300);
-  const layout = useMemo(() => getScatterLayout(points, bounds, width), [points, bounds, width]);
+  const layout = useMemo(() => getScatterLayout(points, bounds, width, timeFormat), [points, bounds, width, timeFormat]);
   const selected = layout.points.find((point) => point.id === selectedId);
   return {
     width,

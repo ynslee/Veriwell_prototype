@@ -1,3 +1,4 @@
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
@@ -6,6 +7,7 @@ import { getTrendsDateRangeErrors, trendsDateRangeSchema } from "../schema/trend
 import type { TrendsDateRangeErrors, TrendsHelpers, TrendsMeasurement, TrendsRange, TrendsUnit } from "../types";
 
 export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, helpers: TrendsHelpers, changeUnit: (unit: TrendsUnit) => void) {
+  const { timeFormat } = useTimePreferences();
   const [range, setRange] = useState<TrendsRange>({ kind: "Last 7 days" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -23,7 +25,7 @@ export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, h
   const year = now.getFullYear(), month = now.getMonth(), day = now.getDate();
   const bounds = useMemo(() => getTrendsBounds(range, new Date(year, month, day)), [range, year, month, day]);
   const { convertGlucose, formatGlucose, glucoseContextLabels } = helpers;
-  const summary = useMemo(() => summarizeTrends(measurements, unit, bounds, { convertGlucose, formatGlucose, glucoseContextLabels }), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels]);
+  const summary = useMemo(() => summarizeTrends(measurements, unit, bounds, { convertGlucose, formatGlucose, glucoseContextLabels }, timeFormat), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels, timeFormat]);
   const selectedIndex = summary.points.findIndex((point) => point.id === selectedId);
   const selected = selectedIndex >= 0 ? summary.points[selectedIndex] : null;
   const changeDate = (field: "start" | "end", value: string) => { setDraft((previous) => ({ ...previous, [field]: value })); setErrors({}); };

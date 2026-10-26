@@ -55,7 +55,7 @@ describe("Today supporting components", () => {
     expect(value.props.allowFontScaling).toBe(true);
     act(() => rows[0].props.onPress());
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/glucose/[id]", params: { id: measurements[0].id } });
-    press("See all glucose history"); press("Breakfast, 7:15 AM, 45 grams carbs");
+    press("See all glucose history"); press("Breakfast, 07:15, 45 grams carbs");
     expect(history).toHaveBeenCalledTimes(2);
   });
 });

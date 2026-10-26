@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../../utils/time";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Text, TextInput } from "react-native";
 import { Circle, Line } from "react-native-svg";
@@ -96,7 +97,7 @@ describe("Review Trends", () => {
     expect(hasLabel("Highest: 113 mg/dL")).toBe(true);
     press("Next glucose point");
     expect(text("112 mg/dL")).toBe(true);
-    expect(hasLabel(`Reading 112 mg/dL, ${new Date(mockMeasurements[0].measuredAt).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, Fasting`)).toBe(true);
+    expect(hasLabel(`Reading 112 mg/dL, ${formatDateTime(mockMeasurements[0].measuredAt, "24h")}, Fasting`)).toBe(true);
     press("Use mmol/L for glucose");
     expect(hasLabel("Average: 6.2 mmol/L")).toBe(true);
     expect(text("6.2 mmol/L")).toBe(true);

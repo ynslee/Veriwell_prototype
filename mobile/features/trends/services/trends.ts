@@ -1,3 +1,4 @@
+import { formatDateTime, formatTime, type TimeFormat } from "../../../utils/time";
 import { buildMeasuredAt } from "../../../utils/date";
 import { getMockTrendsMeasurements } from "../api/mockTrends";
 import { trendsMeasurementSchema } from "../schema/trendsMeasurement";
@@ -26,7 +27,7 @@ export function getTrendsBounds(range: TrendsRange, now = new Date()): TrendsBou
   return { start: start.getTime(), end: last.getTime(), days };
 }
 
-export function summarizeTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, bounds: TrendsBounds | null, helpers: TrendsHelpers): TrendsSummary {
+export function summarizeTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, bounds: TrendsBounds | null, helpers: TrendsHelpers, timeFormat: TimeFormat = "24h"): TrendsSummary {
   const points: TrendPoint[] = [];
   if (bounds) for (const measurement of measurements) {
     if (!trendsMeasurementSchema.safeParse(measurement).success) continue;
@@ -38,7 +39,7 @@ export function summarizeTrends(measurements: TrendsMeasurement[], unit: TrendsU
     const contextLabel = measurement.context && Object.prototype.hasOwnProperty.call(helpers.glucoseContextLabels, measurement.context)
       ? helpers.glucoseContextLabels[measurement.context] : null;
     points.push({ id: measurement.id, value, timestamp,
-      dateTime: new Date(timestamp).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), contextLabel });
+      dateTime: formatDateTime(timestamp, timeFormat), contextLabel });
   }
   points.sort((a, b) => a.timestamp - b.timestamp);
   const contexts = new Map<string, { total: number; count: number }>();
@@ -67,7 +68,7 @@ export function summarizeTrends(measurements: TrendsMeasurement[], unit: TrendsU
     measurementsPerDay: bounds && bounds.days > 0 ? points.length / bounds.days : null };
 }
 
-export function getScatterLayout(points: TrendPoint[], bounds: TrendsBounds, width: number) {
+export function getScatterLayout(points: TrendPoint[], bounds: TrendsBounds, width: number, timeFormat: TimeFormat = "24h") {
   const height = Math.min(500, Math.max(330, width * 0.9 + 50));
   const left = 52, right = Math.max(left + 1, width - 18), top = 18, bottom = height - 44;
   let low = Infinity, high = 0;
@@ -85,7 +86,7 @@ export function getScatterLayout(points: TrendPoint[], bounds: TrendsBounds, wid
   return {
     height, left, right, top, bottom,
     yTicks: Array.from({ length: 5 }, (_, i) => ({ value: minimum + (span / 4) * i, y: bottom - (i / 4) * (bottom - top) })),
-    xTicks: timestamps.map((timestamp) => ({ timestamp, x: left + ((timestamp - bounds.start) / (bounds.end - bounds.start)) * (right - left), label: bounds.days === 1 ? new Date(timestamp).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : bounds.days <= 7 ? new Date(timestamp).toLocaleDateString(undefined, { weekday: "short" }) : new Date(timestamp).toLocaleDateString(undefined, { day: "numeric", month: "short" }) })),
+    xTicks: timestamps.map((timestamp) => ({ timestamp, x: left + ((timestamp - bounds.start) / (bounds.end - bounds.start)) * (right - left), label: bounds.days === 1 ? formatTime(timestamp, timeFormat) : bounds.days <= 7 ? new Date(timestamp).toLocaleDateString(undefined, { weekday: "short" }) : new Date(timestamp).toLocaleDateString(undefined, { day: "numeric", month: "short" }) })),
     points: points.map((point) => ({ ...point, x: left + ((point.timestamp - bounds.start) / (bounds.end - bounds.start)) * (right - left), y: bottom - ((point.value - minimum) / span) * (bottom - top) }))
   };
 }

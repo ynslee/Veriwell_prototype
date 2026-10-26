@@ -1,3 +1,4 @@
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { Pressable, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 
@@ -75,9 +76,11 @@ function LogRow({
 }
 
 function MealLogRow({ onOpenHistory }: { onOpenHistory: () => void }) {
+  const { formatClockTime } = useTimePreferences();
+  const time = formatClockTime("07:15");
   return (
     <Pressable
-      accessibilityLabel="Breakfast, 7:15 AM, 45 grams carbs"
+      accessibilityLabel={`Breakfast, ${time}, 45 grams carbs`}
       accessibilityRole="button"
       onPress={onOpenHistory}
       className="min-h-touch flex-row flex-wrap items-center gap-md border-b border-mock-border bg-mock-surface px-lg py-md opacity-mock"
@@ -87,7 +90,7 @@ function MealLogRow({ onOpenHistory }: { onOpenHistory: () => void }) {
       </View>
       <View className="min-w-0 flex-1 basis-1/2 gap-xs">
         <Text variant="body-lg" weight="black">Breakfast</Text>
-        <Text variant="small" weight="semibold" tone="muted">7:15 AM - 45g carbs</Text>
+        <Text variant="small" weight="semibold" tone="muted">{time} - 45g carbs</Text>
       </View>
       <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} />
     </Pressable>
