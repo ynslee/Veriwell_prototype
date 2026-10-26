@@ -1,3 +1,4 @@
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "../../../components/ui/Text";
@@ -18,6 +19,7 @@ function getParam(value: string | string[] | undefined) {
 }
 
 export function MedicationDetailsScreen() {
+  const { formatClockTime } = useTimePreferences();
   const router = useMedicationNavigation();
   const params = useMedicationRouteParams<{ id?: string | string[] }>();
   const { getMedicationById } = useMedicationCatalog();
@@ -52,7 +54,7 @@ export function MedicationDetailsScreen() {
             <Text variant="small" weight="bold" tone="muted">{medication.schedule}</Text>
           </View>
         </View>
-        <DetailRow label="Next dose" value={`${medication.nextDose.amount} at ${medication.nextDose.time}`} />
+        <DetailRow label="Next dose" value={`${medication.nextDose.amount} at ${formatClockTime(medication.nextDose.time)}`} />
         <DetailRow label="Frequency" value={medication.frequency} />
         <DetailRow
           label="Strength"

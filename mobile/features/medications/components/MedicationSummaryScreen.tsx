@@ -1,3 +1,4 @@
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "../../../components/ui/Text";
@@ -37,7 +38,8 @@ export function MedicationSummaryScreen() {
   const frequency = medication?.frequency ?? getParam(params.frequency) ?? "Twice daily";
   const type = medication?.type ?? "pill";
   const accentColor = medication?.accentColor ?? colors.primary;
-  const schedule = medication?.scheduleDoses.map((dose) => dose.time).join(", ") ?? "08:00, 19:00";
+  const { formatClockTime } = useTimePreferences();
+  const schedule = medication?.scheduleDoses.map((dose) => formatClockTime(dose.time)).join(", ") ?? ["08:00", "19:00"].map(formatClockTime).join(", ");
   const tags = medication?.scheduleDoses.map((dose) => dose.tag).join(", ") ?? "With Breakfast, With Dinner";
   const dosage = medication?.doseLabel ?? "Total 3 pills";
   const instructions = medication?.instructions ?? "Take with food";

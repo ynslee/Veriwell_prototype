@@ -1,3 +1,4 @@
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -86,10 +87,11 @@ export function ReminderSettingsScreen() {
 }
 
 function ReminderTimeRow({ label, value }: { label: string; value: string }) {
+  const { formatClockTime } = useTimePreferences();
   return (
     <View className="flex-row flex-wrap justify-between gap-sm border-b border-border py-md" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
       <Text variant="body" weight="extrabold" className="max-w-full shrink">{label}</Text>
-      <Text variant="body" weight="black" className="max-w-full shrink">{value}</Text>
+      <Text variant="body" weight="black" className="max-w-full shrink">{formatClockTime(value)}</Text>
     </View>
   );
 }

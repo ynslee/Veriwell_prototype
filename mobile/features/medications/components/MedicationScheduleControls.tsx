@@ -54,7 +54,7 @@ export function ScheduleDoseCard({
 
       <View className="flex-row flex-wrap items-end gap-md">
         <View className="min-w-0 flex-1 basis-1/3">
-          <FormField label="Time *" onChangeText={onTimeChange} value={dose.time} />
+          <FormField time label="Time *" onChangeText={onTimeChange} value={dose.time} />
         </View>
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField label="Tag (Optional)" onChangeText={onTagChange} value={dose.tag} />

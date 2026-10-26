@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { ClockIcon } from "phosphor-react-native";
+import { ClockPicker } from "../../../components/ClockPicker";
+import { TimeInput } from "../../../components/TimeInput";
 import type { ReactNode } from "react";
 import {
   Pressable,
@@ -8,7 +12,7 @@ import {
 } from "react-native";
 
 import { Text } from "../../../components/ui/Text";
-import { colors, fontScaling, fontWeights, opacity, typography } from "../../../constants/tokens";
+import { colors, fontScaling, fontWeights, opacity, sizing, typography } from "../../../constants/tokens";
 
 import { BackGlyph, CheckGlyph } from "./MedicationGlyphs";
 
@@ -35,19 +39,22 @@ export function MedicationScreenHeader({ onBack, title }: MedicationScreenHeader
 }
 
 interface FormFieldProps extends TextInputProps {
+  time?: boolean;
   helper?: string;
   label: string;
   trailing?: ReactNode;
 }
 
-export function FormField({ helper, label, multiline, style, trailing,
+export function FormField({ helper, label, time = false, multiline, style, trailing,
   allowFontScaling = true, maxFontSizeMultiplier = fontScaling.constrainedMax, ...props }: FormFieldProps) {
+  const [clockOpen, setClockOpen] = useState(false);
+  const Input = time ? TimeInput : TextInput;
   return (
     <View className="mb-lg gap-sm">
       <Text variant="body" weight="extrabold">{label}</Text>
       {helper ? <Text variant="caption" weight="semibold" tone="muted" className="-mt-xs">{helper}</Text> : null}
-      <View className={`flex-row rounded-md border border-border bg-surface-muted px-md ${multiline ? "items-start" : "items-center"}`} style={{ borderWidth: StyleSheet.hairlineWidth }}>
-        <TextInput
+      <View className={`flex-row rounded-md border border-border bg-surface-muted ${time ? "px-sm" : "px-md"} ${multiline ? "items-start" : "items-center"}`} style={{ borderWidth: StyleSheet.hairlineWidth }}>
+        <Input
           accessibilityLabel={label}
           allowFontScaling={allowFontScaling}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
@@ -57,8 +64,10 @@ export function FormField({ helper, label, multiline, style, trailing,
           style={[{ fontSize: typography.body.size, lineHeight: typography.body.lineHeight, fontWeight: fontWeights.bold }, multiline && { textAlignVertical: "top" }, style]}
           {...props}
         />
+        {time && props.editable !== false ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${label} clock`} onPress={() => setClockOpen(true)} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable> : null}
         {trailing ? <View className="ml-sm shrink-0">{trailing}</View> : null}
       </View>
+      {clockOpen ? <ClockPicker value={props.value ?? ""} onSelect={(value) => props.onChangeText?.(value)} onClose={() => setClockOpen(false)} /> : null}
     </View>
   );
 }

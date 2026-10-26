@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Dimensions, StyleSheet, Text, TextInput } from "react-native";
+import { Dimensions, StyleSheet, Text, TextInput, View } from "react-native";
 import type { ReactNode } from "react";
 
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -15,6 +15,9 @@ import { MedicationsScreen } from "./MedicationsScreen";
 import { ReminderSettingsScreen } from "./ReminderSettingsScreen";
 import { SearchMedicationScreen } from "./SearchMedicationScreen";
 import { TodayMedicationRow } from "./MedicationRows";
+import { FormField } from "./MedicationForm";
+import { TimePreferencesContext } from "../../../providers/TimePreferencesProvider";
+import type { TimeFormat } from "../../../utils/time";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -148,9 +151,9 @@ describe("medication responsive migration", () => {
   it("retains logging drafts and marks only the specified dose on Log", () => {
     mockParams = { id: "metformin", doseId: "metformin-evening" };
     mount(<LogMedicationScreen />);
-    act(() => { input("Actual Time Taken").props.onChangeText("8:15 PM"); input("Instructions / Notes").props.onChangeText("Saved draft"); });
+    act(() => { input("Actual Time Taken").props.onChangeText("20:15"); input("Instructions / Notes").props.onChangeText("Saved draft"); });
     resizeAll(() => {
-      expect(input("Actual Time Taken").props.value).toBe("8:15 PM");
+      expect(input("Actual Time Taken").props.value).toBe("20:15");
       expect(input("Instructions / Notes").props.value).toBe("Saved draft");
     });
     expect(medication.todayDoses.find((dose) => dose.id === "metformin-evening")?.status).toBe("scheduled");
@@ -171,5 +174,27 @@ describe("medication responsive migration", () => {
     expect(mockReplace).toHaveBeenCalledWith("/medications");
     primary("Back");
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies the format to medication displays, read-only times and editable clocks", () => {
+    mockParams = { id: "metformin", doseId: "metformin-evening" };
+    const screen = (format: TimeFormat) => <TimePreferencesContext.Provider value={{ timeFormat: format, setTimeFormat: jest.fn(), error: null }}>
+      <MedicationProvider><LogMedicationScreen /></MedicationProvider>
+    </TimePreferencesContext.Provider>;
+    act(() => { renderer = create(screen("12h")); });
+    expect(input("Scheduled Time").props.value).toBe("08:00");
+    expect(button("Scheduled Time AM/PM").props.disabled).toBe(true);
+    expect(input("Actual Time Taken").props.value).toBe("09:24");
+    const timeField = renderer.root.findAllByType(FormField).find((field) => field.props.label === "Actual Time Taken")!;
+    const inputBorder = timeField.findAllByType(View).find((view) => view.props.className?.includes("border-border"))!;
+    expect(inputBorder.findAllByType(TextInput)).toContain(input("Actual Time Taken"));
+    expect(inputBorder.findAll((node) => node === button("Open Actual Time Taken clock"))).toHaveLength(1);
+    press("Open Actual Time Taken clock");
+    expect(button("PM").props.accessibilityState.checked).toBe(true);
+    press("Hour 8"); press("Confirm time");
+    expect(input("Actual Time Taken").props.value).toBe("08:24");
+    act(() => renderer.update(screen("24h")));
+    expect(input("Actual Time Taken").props.value).toBe("20:24");
+    expect(input("Scheduled Time").props.value).toBe("20:00");
   });
 });

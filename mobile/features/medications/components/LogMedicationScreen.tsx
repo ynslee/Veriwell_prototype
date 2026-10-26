@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "../../../components/ui/Text";
-import { colors } from "../../../constants/tokens";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
+import { colors, fontScaling, sizing, spacing, typography } from "../../../constants/tokens";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
@@ -21,6 +23,13 @@ function getParam(value: string | string[] | undefined) {
 
 export function LogMedicationScreen() {
   const router = useMedicationNavigation();
+  const { fontScale } = useBreakpoint();
+  const { timeFormat } = useTimePreferences();
+  const textScale = Math.min(fontScale, fontScaling.constrainedMax);
+  // Reserve room for four digits and a colon, the period control and the clock.
+  // Let flex wrap the complete fields before any of these controls is squeezed.
+  const timeFieldBasis = typography.body.size * 4 * textScale + sizing["touch-compact"] + spacing.sm * 2
+    + (timeFormat === "12h" ? Math.max(sizing["touch-compact"], typography.small.size * 2 * textScale + spacing.xs * 2) + spacing.xs : 0);
   const params = useMedicationRouteParams<{ doseId?: string | string[]; id?: string | string[] }>();
   const { getMedicationById } = useMedicationCatalog();
   const medicationId = getParam(params.id);
@@ -28,7 +37,7 @@ export function LogMedicationScreen() {
   const medication = getMedicationById(medicationId);
   const { markDoseTaken, markMedicationTaken, todayDoses } = useMedication();
   const [status, setStatus] = useState("Taken");
-  const [actualTime, setActualTime] = useState("9:24 PM");
+  const [actualTime, setActualTime] = useState("21:24");
   const [notes, setNotes] = useState("");
   const [symptoms, setSymptoms] = useState("");
 
@@ -84,11 +93,12 @@ export function LogMedicationScreen() {
         </View>
 
         <View className="flex-row flex-wrap items-end gap-md">
-          <View className="min-w-0 flex-1 basis-1/3">
-            <FormField editable={false} label="Scheduled Time" value={scheduledTime} />
+          <View className="min-w-0 max-w-full grow shrink" style={{ flexBasis: timeFieldBasis }}>
+            <FormField time editable={false} label="Scheduled Time" value={scheduledTime} />
           </View>
-          <View className="min-w-0 flex-1 basis-1/3">
+          <View className="min-w-0 max-w-full grow shrink" style={{ flexBasis: timeFieldBasis }}>
             <FormField
+              time
               label="Actual Time Taken"
               onChangeText={setActualTime}
               value={actualTime}

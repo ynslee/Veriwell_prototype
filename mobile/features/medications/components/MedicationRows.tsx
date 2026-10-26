@@ -1,3 +1,4 @@
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
@@ -54,6 +55,7 @@ export function TodayMedicationRow({
   onLog,
   onOpen
 }: TodayMedicationRowProps) {
+  const { formatClockTime } = useTimePreferences();
   const isTaken = dose.status === "taken";
 
   return (
@@ -71,7 +73,7 @@ export function TodayMedicationRow({
       >
         <Text variant="small" weight="black">{dose.name}</Text>
         <Text variant="small" weight="semibold" tone="muted">
-          {dose.dose} - {dose.time}
+          {dose.dose} - {formatClockTime(dose.time)}
         </Text>
       </Pressable>
       {isTaken ? (
