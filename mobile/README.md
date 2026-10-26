@@ -63,7 +63,9 @@ only from the computer; it also needs the local override below.
 
 1. Find your computer's Wi-Fi IPv4 address in its network settings. On macOS,
    `ipconfig getifaddr en0` usually shows it; use the active Wi-Fi interface if
-   yours differs. The following examples use `192.168.1.173`; replace **every**
+  yours differs. On Linux, run `ip -4 addr` and use the address listed under
+  your Wi-Fi interface.
+   The following examples use `192.168.1.173`; replace **every**
    occurrence with your own address.
 
 2. Create or update `mobile/.env.local`:
