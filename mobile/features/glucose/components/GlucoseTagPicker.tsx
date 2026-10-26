@@ -14,7 +14,7 @@ export function GlucoseTagPicker(props: GlucoseTagPickerProps & { allowManagemen
     <Modal transparent animationType="fade" onRequestClose={picker.dismiss}>
       <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", android: undefined })} className="flex-1 bg-black/30">
         <Pressable accessibilityRole="button" accessibilityLabel="Dismiss tag picker" onPress={picker.dismiss} className="absolute inset-0" />
-        <SafeAreaView className="flex-1 items-center justify-center px-lg py-lg" pointerEvents="box-none">
+        <SafeAreaView className="flex-1 items-center justify-center px-lg py-lg" style={{ pointerEvents: "box-none" }}>
           {/* Restore the original proportional height cap; native layout updates it when the keyboard or window changes. */}
           <View accessibilityViewIsModal className="w-full max-w-dialog overflow-hidden rounded-dialog border border-border bg-surface" style={{ maxHeight: "85%" }}>
             <ScrollView testID="glucose-tag-dialog-scroll" className="w-full shrink grow-0" contentContainerClassName="p-lg" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" nestedScrollEnabled>
