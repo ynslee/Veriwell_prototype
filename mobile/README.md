@@ -41,7 +41,9 @@ refresh, or SecureStore operations occur. Logout retains session fixture edits.
 Typed fixtures live in `fixtures/`, organized by resource and exported through
 `fixtures/index.ts`. Edit those modules to update data; reuse the feature DTOs
 from `schemas/` or domain types from `types.ts`. Glucose timestamps are relative
-to startup so Today and History stay populated. Fixtures include low/high glucose,
+to startup: the last 14 days have hourly readings from 07:00 through midnight,
+with up to eight minutes of timing jitter and varied glucose values. Future
+readings for today are omitted. Fixtures include low/high glucose,
 a device reading, null notes, long text, empty tag lists, and unused tags.
 Use a date range outside the fixtures or delete manual entries to inspect empty
 states. The glucose API pages at 20 entries to exercise loading more history.
