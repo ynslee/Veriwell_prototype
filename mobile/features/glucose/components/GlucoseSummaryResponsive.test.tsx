@@ -7,10 +7,12 @@ import { GlucoseSummaryCard } from "./GlucoseSummaryCard";
 import { GlucoseTrendChart } from "./GlucoseTrendChart";
 import { TimePreferencesContext } from "../../../providers/TimePreferencesProvider";
 
+const mockPush = jest.fn();
 let mockUnit: GlucoseUnit = "mg/dL";
 const mockTarget: GlucoseTarget = { low: 70, high: 180, unit: "mg/dL" };
 jest.mock("../hooks/GlucoseProvider", () => ({ useGlucose: () => ({ preferredUnit: mockUnit, target: mockTarget }) }));
 jest.mock("../hooks/useGlucoseView", () => ({
+  useGlucoseNavigation: () => ({ push: mockPush }),
   useGlucoseView: () => ({
     convertGlucose: (value: number, from: string, to: string) => from === to ? value : to === "mg/dL" ? value * 18 : value / 18,
     formatGlucose: (value: number, unit: string) => unit === "mg/dL" ? String(Math.round(value)) : value.toFixed(1),
@@ -30,7 +32,7 @@ const readings = [measurement("latest", 120, "12"), measurement("high", 220, "10
 describe("glucose summary and rolling chart", () => {
   let renderer: ReactTestRenderer;
   let window: ReturnType<typeof Dimensions.get>;
-  beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date("2026-10-01T12:00:00Z")); mockUnit = "mg/dL"; window = Dimensions.get("window"); });
+  beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date("2026-10-01T12:00:00Z")); mockUnit = "mg/dL"; mockPush.mockClear(); window = Dimensions.get("window"); });
   afterEach(() => { act(() => { renderer?.unmount(); Dimensions.set({ window }); }); jest.useRealTimers(); });
   const texts = () => renderer.root.findAllByType(NativeText);
   const measureParent = (width = 320) => act(() => renderer.root.findByProps({ testID: "glucose-trend-viewport" }).props.onLayout({ nativeEvent: { layout: { width } } }));
@@ -148,9 +150,42 @@ describe("glucose summary and rolling chart", () => {
     act(() => renderer.update(chart("12h")));
     const labels = texts().filter((node) => node.props.testID?.startsWith("glucose-chart-tick-"));
     expect(labels.every((label) => /[AP]M/.test(label.props.children))).toBe(true);
-    expect(texts().find((node) => node.props.testID === "glucose-chart-value-latest")?.props.accessibilityLabel).toMatch(/[AP]M/);
+    expect(renderer.root.findByProps({ testID: "glucose-chart-point-latest" }).props.accessibilityLabel).toMatch(/[AP]M/);
     expect(renderer.root.findAllByType(Circle).map((point) => point.props.cx)).toEqual(positions);
     expect(renderer.root.findAllByType(ScrollView)).toHaveLength(0);
+  });
+
+  it("opens each dot's measurement through accessible touch targets after resizing", () => {
+    act(() => { renderer = create(<GlucoseTrendChart measurements={readings} />); });
+    for (const width of [240, 320, 600, 1024, 240]) {
+      measureParent(width);
+      for (const reading of readings) {
+        const target = renderer.root.findByProps({ testID: `glucose-chart-point-${reading.id}` });
+        expect(target.props.accessibilityRole).toBe("button");
+        expect(target.props.accessibilityLabel).toContain(`Edit glucose reading ${reading.value} mg/dL at`);
+        expect(StyleSheet.flatten(target.props.style)).toMatchObject({ width: 44, height: 44 });
+        act(() => target.props.onPress());
+        expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/glucose/[id]", params: { id: reading.id } });
+      }
+    }
+  });
+
+  it("opens the nearest dot when enlarged touch targets overlap", () => {
+    const measurements = [readings[0], { ...readings[0], id: "nearby", measuredAt: "2026-10-01T11:59:00Z" }];
+    act(() => { renderer = create(<GlucoseTrendChart measurements={measurements} />); });
+    measureParent();
+    const dots = renderer.root.findAllByType(Circle);
+    const target = renderer.root.findByProps({ testID: "glucose-chart-point-latest" });
+    const frame = StyleSheet.flatten(target.props.style);
+    // The latest point's target overlays its neighbor; tapping the neighbor's
+    // actual center must navigate to that neighbor, rather than the topmost target.
+    act(() => target.props.onPress({ nativeEvent: { locationX: dots[0].props.cx - frame.left, locationY: dots[0].props.cy - frame.top } }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/glucose/[id]", params: { id: "nearby" } });
+    // A keyboard activation has no physical tap position and opens its own dot.
+    act(() => target.props.onPress({ nativeEvent: { locationX: 0, locationY: 0, detail: 0 } }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/glucose/[id]", params: { id: "latest" } });
+    act(() => renderer.update(<GlucoseTrendChart measurements={[]} />));
+    expect(renderer.root.findAll((node) => node.props.testID?.startsWith("glucose-chart-point-") && node.props.onPress)).toHaveLength(0);
   });
 
   it("keeps a full-width chart outside the history button and preserves the card across resizing", () => {

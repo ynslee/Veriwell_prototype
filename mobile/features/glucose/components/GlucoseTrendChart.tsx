@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Platform, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 
 import { Text } from "../../../components/ui/Text";
-import { colors, fontScaling, spacing, typography } from "../../../constants/tokens";
+import { colors, fontScaling, sizing, spacing, typography } from "../../../constants/tokens";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { positionChartLabels } from "../../../utils/chartLabels";
 import { useGlucose } from "../hooks/GlucoseProvider";
-import { useGlucoseView } from "../hooks/useGlucoseView";
+import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import { useGlucoseChart } from "../hooks/useGlucoseChart";
 import type { GlucoseMeasurement } from "../types";
 
@@ -20,7 +20,8 @@ const markerOutline = 2;
 const chartPadding = spacing.md;
 
 export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasurement[] }) {
-  const { preferredUnit, target: savedTarget } = useGlucose();
+  const { preferredUnit, target: savedTarget, isRemote } = useGlucose();
+  const router = useGlucoseNavigation();
   const { convertGlucose, formatGlucose, getGlucoseStatus, getGlucoseTarget } = useGlucoseView();
   const window = useGlucoseChart(measurements);
   const windowHours = window.duration / (60 * 60 * 1000);
@@ -50,6 +51,7 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
   const xFor = (timestamp: number) => Math.min(chartPadding, plotWidth / 2) + (timestamp - window.start) / window.duration * Math.max(0, plotWidth - chartPadding * 2);
   const points = parentWidth > 0 ? window.measurements.map((measurement, index) => ({
     id: measurement.id,
+    readOnly: isRemote && measurement.source !== "manual",
     x: xFor(Date.parse(measurement.measuredAt)),
     y: yFor(values[index]),
     color: getGlucoseStatus(measurement, savedTarget) === "In range" ? colors.accent : colors.danger
@@ -60,6 +62,26 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
   const timeTop = plotTop + plotHeight + spacing.sm;
   const canvasHeight = timeTop + Math.max(labelHeight, ...timeBoxes.map((box) => box.top + box.height));
   const path = points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${plotTop + point.y}`).join(" ");
+  const touchSize = sizing["touch-compact"];
+  const pointTarget = (point: typeof points[number]) => ({
+    left: Math.max(0, Math.min(point.x - touchSize / 2, canvasWidth - touchSize)),
+    top: Math.max(0, Math.min(plotTop + point.y - touchSize / 2, canvasHeight - touchSize))
+  });
+  const openPoint = (point: typeof points[number], event?: GestureResponderEvent) => {
+    let selected = point;
+    const touch = event?.nativeEvent;
+    // Overlapping enlarged targets must still open the dot nearest the tap.
+    // Keyboard/screen-reader activation opens the focused measurement directly.
+    if (touch && !("detail" in touch && touch.detail === 0) && Number.isFinite(touch.locationX) && Number.isFinite(touch.locationY)) {
+      const target = pointTarget(point);
+      const x = target.left + touch.locationX;
+      const y = target.top + touch.locationY - plotTop;
+      for (const candidate of points) {
+        if (Math.hypot(candidate.x - x, candidate.y - y) < Math.hypot(selected.x - x, selected.y - y)) selected = candidate;
+      }
+    }
+    router.push({ pathname: "/glucose/[id]", params: { id: selected.id } });
+  };
 
   return (
     <View testID="glucose-trend-viewport" className="w-full min-w-0"
@@ -80,7 +102,7 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
           }}>{text}</Text>)}
       </View> : null}
       {!window.measurements.length ? <Text variant="caption" tone="muted" className="mb-sm">{`No measurements in the last ${windowHours} hours.`}</Text> : null}
-      {parentWidth > 0 ? <View accessibilityLabel={`Glucose chart, last ${windowHours} hours`} className="w-full">
+      {parentWidth > 0 ? <View accessible={false} accessibilityLabel={`Glucose chart, last ${windowHours} hours`} className="w-full">
         <View testID="glucose-trend-plot" style={{ width: canvasWidth, height: canvasHeight }}>
           <Svg accessible={Platform.OS === "web" ? undefined : false}
             aria-hidden={Platform.OS === "web" ? true : undefined}
@@ -104,7 +126,7 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
               fill={point.color} stroke={colors.surface} strokeWidth={markerOutline} />)}
           </Svg>
           {points.map((point, index) => <Text key={`value-${point.id}`} testID={`glucose-chart-value-${point.id}`}
-            accessibilityLabel={`${valueLabels[index]} ${preferredUnit} at ${window.timeLabels[index]}`}
+            accessible={false}
             variant="caption" weight="bold" constrained className="absolute text-center"
             style={{ color: point.color, left: valueBoxes[index].left, top: plotTop + valueBoxes[index].top, width: valueWidth }}>
             {valueLabels[index]}
@@ -119,6 +141,16 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
             style={{ color: index === 0 ? colors.danger : colors.accent, left: plotWidth + spacing.sm, top: plotTop + yFor(index === 0 ? target.high : target.low) - labelHeight / 2 }}>
             {label}
           </Text>)}
+          {points.map((point, index) => <Pressable key={`point-${point.id}`} testID={`glucose-chart-point-${point.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${point.readOnly ? "View" : "Edit"} glucose reading ${valueLabels[index]} ${preferredUnit} at ${window.timeLabels[index]}`}
+            onPress={(event) => openPoint(point, event)} className="absolute rounded-full"
+            // NativeWind merges className into style; keep geometry in an object,
+            // since merging a style callback can discard its position and size.
+            style={{ ...pointTarget(point), width: touchSize, height: touchSize }}>
+            {({ pressed }) => pressed ? <View className="absolute inset-0 rounded-full"
+              style={{ pointerEvents: "none", borderWidth: StyleSheet.hairlineWidth, borderColor: point.color }} /> : null}
+          </Pressable>)}
         </View>
       </View> : null}
     </View>
