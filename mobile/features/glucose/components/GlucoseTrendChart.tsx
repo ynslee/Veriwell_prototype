@@ -1,85 +1,126 @@
 import { useState } from "react";
-import { Platform, View, type LayoutChangeEvent } from "react-native";
+import { Platform, View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 
 import { Text } from "../../../components/ui/Text";
-import { colors, spacing, typography } from "../../../constants/tokens";
+import { colors, fontScaling, spacing, typography } from "../../../constants/tokens";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
+import { positionChartLabels } from "../../../utils/chartLabels";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseView } from "../hooks/useGlucoseView";
+import { useGlucoseChart } from "../hooks/useGlucoseChart";
 import type { GlucoseMeasurement } from "../types";
 
-// Original drawing coordinates, not screen dimensions. SVG scales this drawing
-// inside its parent; its original 174dp footprint caps growth on wide screens.
-const drawing = { plotX: 156, plotY: 104, extentX: 174 };
+// Retain the chart's original 104-unit vertical drawing space; fit its parent
+// width and scale the vertical space with accessible text.
+const drawingHeight = 104;
 const dotRadius = spacing.md / 2;
-// SVG marker-outline units, included in the endpoint inset to avoid clipping.
+// Original SVG stroke geometry: two-unit marker outlines and three-unit traces.
 const markerOutline = 2;
-const markerInset = dotRadius + markerOutline / 2;
 const chartPadding = spacing.md;
 
 export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasurement[] }) {
   const { preferredUnit, target: savedTarget } = useGlucose();
-  const { convertGlucose, formatGlucose, formatGlucoseTarget, formatTime, getGlucoseStatus, getGlucoseTarget } = useGlucoseView();
-  const [plotHeight, setPlotHeight] = useState(0);
-  const [labels, setLabels] = useState({ high: { width: 0, height: typography.caption.lineHeight as number }, low: { width: 0, height: typography.caption.lineHeight as number } });
-  const labelWidth = Math.max(labels.high.width, labels.low.width);
-  const labelHeight = Math.max(labels.high.height, labels.low.height);
-  const measureLabel = (position: keyof typeof labels, { nativeEvent: { layout } }: LayoutChangeEvent) => {
-    setLabels((current) => current[position].width === layout.width && current[position].height === layout.height ? current : {
-      ...current, [position]: { width: layout.width, height: layout.height }
-    });
-  };
-  const recent = measurements.slice(0, 6).reverse();
-  const values = recent.map((measurement) => convertGlucose(measurement.value, measurement.unit, preferredUnit));
+  const { convertGlucose, formatGlucose, getGlucoseStatus, getGlucoseTarget } = useGlucoseView();
+  const window = useGlucoseChart(measurements);
+  const windowHours = window.duration / (60 * 60 * 1000);
+  const { fontScale } = useBreakpoint();
+  const [parentWidth, setParentWidth] = useState(0);
+  const [sizes, setSizes] = useState<Record<string, { width: number; height: number }>>({});
+  const scale = Math.min(fontScale, fontScaling.constrainedMax);
   const target = getGlucoseTarget(preferredUnit, savedTarget);
+  const values = window.measurements.map((measurement) => convertGlucose(measurement.value, measurement.unit, preferredUnit));
+  const valueLabels = values.map((value) => formatGlucose(value, preferredUnit));
+  const targetLabels = [formatGlucose(target.high, preferredUnit), formatGlucose(target.low, preferredUnit)];
+  const strings = [...new Set([...valueLabels, ...window.ticks.map((tick) => tick.label), ...targetLabels])];
+  // Native text measurements keep both labels and layout in step with font scaling.
+  const measuredWidthOf = (text: string) => sizes[text]?.width ?? text.length * typography.caption.size * scale;
+  const canvasWidth = parentWidth;
+  const targetWidth = Math.min(canvasWidth, Math.max(...targetLabels.map(measuredWidthOf)));
+  const plotWidth = Math.max(0, canvasWidth - targetWidth - spacing.sm);
+  const widthOf = (text: string) => Math.min(plotWidth, measuredWidthOf(text));
+  const valueWidth = Math.max(0, ...valueLabels.map(widthOf));
+  const timeWidth = Math.max(0, ...window.ticks.map((tick) => widthOf(tick.label)));
+  const labelHeight = Math.max(typography.caption.lineHeight * scale, ...strings.map((text) => sizes[text]?.height ?? 0));
+  const plotHeight = drawingHeight * scale;
   const minimum = Math.min(target.low, ...values);
   const maximum = Math.max(target.high, ...values);
-  const yFor = (value: number) => chartPadding + (1 - (value - minimum) / (maximum - minimum)) * (drawing.plotY - chartPadding * 2);
-  const firstTime = recent.length ? new Date(recent[0].measuredAt).getTime() : 0;
-  const lastTime = recent.length ? new Date(recent[recent.length - 1].measuredAt).getTime() : 0;
-  const points = recent.map((measurement, index) => ({
-    // Include the outline as well as the fill inside the drawing bounds.
-    x: firstTime === lastTime ? drawing.plotX / 2 : markerInset + ((new Date(measurement.measuredAt).getTime() - firstTime) / (lastTime - firstTime)) * (drawing.plotX - markerInset * 2),
+  const range = maximum - minimum || 1;
+  const yFor = (value: number) => chartPadding + (1 - (value - minimum) / range) * (plotHeight - chartPadding * 2);
+  const xFor = (timestamp: number) => Math.min(chartPadding, plotWidth / 2) + (timestamp - window.start) / window.duration * Math.max(0, plotWidth - chartPadding * 2);
+  const points = parentWidth > 0 ? window.measurements.map((measurement, index) => ({
+    id: measurement.id,
+    x: xFor(Date.parse(measurement.measuredAt)),
     y: yFor(values[index]),
     color: getGlucoseStatus(measurement, savedTarget) === "In range" ? colors.accent : colors.danger
-  }));
-  const path = points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
+  })) : [];
+  const valueBoxes = positionChartLabels(points.map((point) => ({ ...point, y: point.y - labelHeight - spacing.sm })), valueWidth, labelHeight, plotWidth, spacing.xs, "up");
+  const timeBoxes = positionChartLabels(window.ticks.map((tick) => ({ id: String(tick.timestamp), x: xFor(tick.timestamp), y: 0 })), timeWidth, labelHeight, plotWidth, spacing.xs, "down");
+  const plotTop = Math.max(labelHeight / 2, ...valueBoxes.map((box) => -box.top)) + spacing.xs;
+  const timeTop = plotTop + plotHeight + spacing.sm;
+  const canvasHeight = timeTop + Math.max(labelHeight, ...timeBoxes.map((box) => box.top + box.height));
+  const path = points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${plotTop + point.y}`).join(" ");
 
   return (
-    <View accessible accessibilityLabel={`Recent glucose readings in ${preferredUnit}. Target ${formatGlucoseTarget(preferredUnit, savedTarget)}.`}
-      className="w-full min-w-0" style={{ maxWidth: drawing.extentX }}>
-      <View className="relative flex-row" style={{ paddingVertical: labelHeight / 2 }}>
-        <View testID="glucose-trend-plot" className="min-w-0 flex-1"
-          style={{ aspectRatio: drawing.plotX / drawing.plotY }}
-          onLayout={({ nativeEvent: { layout } }) => setPlotHeight(layout.height)}>
+    <View testID="glucose-trend-viewport" className="w-full min-w-0"
+      onLayout={({ nativeEvent: { layout } }) => setParentWidth(layout.width)}>
+      <View className="mb-sm flex-row flex-wrap items-baseline justify-between gap-sm">
+        <Text variant="caption" weight="bold" tone="muted">{`Last ${windowHours} hours`}</Text>
+        <Text variant="caption" tone="muted">{preferredUnit}</Text>
+      </View>
+      {parentWidth > 0 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        style={{ pointerEvents: "none" }} className="absolute left-0 right-0 top-0 items-start opacity-0">
+        {strings.map((text) => <Text key={text} testID={`glucose-chart-measure-${text}`} variant="caption" weight="bold" constrained style={{ maxWidth: plotWidth }}
+          onLayout={({ nativeEvent: { layout } }) => {
+            // Round up fractional native measurements so a fitted label cannot wrap by a pixel.
+            const width = Math.ceil(layout.width);
+            const height = Math.ceil(layout.height);
+            setSizes((previous) => previous[text]?.width === width && previous[text]?.height === height ? previous
+              : { ...previous, [text]: { width, height } });
+          }}>{text}</Text>)}
+      </View> : null}
+      {!window.measurements.length ? <Text variant="caption" tone="muted" className="mb-sm">{`No measurements in the last ${windowHours} hours.`}</Text> : null}
+      {parentWidth > 0 ? <View accessibilityLabel={`Glucose chart, last ${windowHours} hours`} className="w-full">
+        <View testID="glucose-trend-plot" style={{ width: canvasWidth, height: canvasHeight }}>
           <Svg accessible={Platform.OS === "web" ? undefined : false}
             aria-hidden={Platform.OS === "web" ? true : undefined}
-            width="100%" height="100%" viewBox={`0 0 ${drawing.plotX} ${drawing.plotY}`}>
-            {[1, 2, 3].map((tick) => <Line key={tick}
-              x1={drawing.plotX * tick / 4} x2={drawing.plotX * tick / 4}
-              y1={0} y2={drawing.plotY} stroke={colors.border} opacity={0.5}
-              // SVG stroke geometry: retain the original one-unit grid line.
-              strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
-            {[target.high, target.low].map((value, index) => <Line key={index}
-              x1={0} x2={drawing.plotX} y1={yFor(value)} y2={yFor(value)}
-              stroke={colors.accent} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />)}
-            {/* SVG stroke geometry: preserve the original three-unit trace and two-unit marker outline. */}
-            {points.length > 1 ? <Path d={path} fill="none" stroke={colors.accent} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : null}
-            {points.map((point, index) => <Circle key={index} cx={point.x} cy={point.y} r={dotRadius}
+            width={plotWidth} height={canvasHeight} viewBox={`0 0 ${plotWidth} ${canvasHeight}`}>
+            {window.ticks.map((tick) => <Line key={tick.timestamp}
+              x1={xFor(tick.timestamp)} x2={xFor(tick.timestamp)}
+              y1={plotTop} y2={plotTop + plotHeight} stroke={colors.border} opacity={0.5}
+              // Retain a one-unit SVG grid/annotation stroke at every canvas size.
+              strokeWidth={1} />)}
+            {[target.high, target.low].map((value, index) => <Line key={`target-${index}`}
+              x1={0} x2={plotWidth} y1={plotTop + yFor(value)} y2={plotTop + yFor(value)}
+              stroke={colors.accent} strokeDasharray="3 3" />)}
+            {points.map((point, index) => <Line key={`value-${point.id}`}
+              x1={point.x} y1={plotTop + point.y} x2={valueBoxes[index].left + valueWidth / 2}
+              y2={plotTop + valueBoxes[index].top + labelHeight} stroke={point.color} opacity={0.5} />)}
+            {window.ticks.map((tick, index) => <Line key={`time-${tick.timestamp}`}
+              x1={xFor(tick.timestamp)} y1={plotTop + plotHeight} x2={timeBoxes[index].left + timeWidth / 2}
+              y2={timeTop + timeBoxes[index].top} stroke={colors.border} />)}
+            {points.length > 1 ? <Path d={path} fill="none" stroke={colors.accent} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /> : null}
+            {points.map((point) => <Circle key={point.id} cx={point.x} cy={plotTop + point.y} r={dotRadius}
               fill={point.color} stroke={colors.surface} strokeWidth={markerOutline} />)}
           </Svg>
+          {points.map((point, index) => <Text key={`value-${point.id}`} testID={`glucose-chart-value-${point.id}`}
+            accessibilityLabel={`${valueLabels[index]} ${preferredUnit} at ${window.timeLabels[index]}`}
+            variant="caption" weight="bold" constrained className="absolute text-center"
+            style={{ color: point.color, left: valueBoxes[index].left, top: plotTop + valueBoxes[index].top, width: valueWidth }}>
+            {valueLabels[index]}
+          </Text>)}
+          {window.ticks.map((tick, index) => <Text key={`time-${tick.timestamp}`} testID={`glucose-chart-tick-${tick.timestamp}`}
+            accessible={false} variant="caption" weight="bold" tone="muted" constrained className="absolute text-center"
+            style={{ left: timeBoxes[index].left, top: timeTop + timeBoxes[index].top, width: timeWidth }}>
+            {tick.label}
+          </Text>)}
+          {targetLabels.map((label, index) => <Text key={`target-${index}`} testID={`glucose-chart-target-${index}`}
+            variant="caption" weight="bold" constrained className="absolute"
+            style={{ color: index === 0 ? colors.danger : colors.accent, left: plotWidth + spacing.sm, top: plotTop + yFor(index === 0 ? target.high : target.low) - labelHeight / 2 }}>
+            {label}
+          </Text>)}
         </View>
-        <View className="ml-xs" style={{ width: labelWidth }} />
-        {/* Half a label of padding above/below the plot keeps scaled text inside the canvas. */}
-        <Text variant="caption" weight="extrabold" tone="danger" constrained className="absolute right-0"
-          onLayout={(event) => measureLabel("high", event)} style={{ opacity: plotHeight ? 1 : 0, top: plotHeight * yFor(target.high) / drawing.plotY }}>{formatGlucose(target.high, preferredUnit)}</Text>
-        <Text variant="caption" weight="extrabold" constrained className="absolute right-0"
-          onLayout={(event) => measureLabel("low", event)} style={{ color: colors.accent, opacity: plotHeight ? 1 : 0, top: plotHeight * yFor(target.low) / drawing.plotY }}>{formatGlucose(target.low, preferredUnit)}</Text>
-      </View>
-      <View className="mt-xs flex-row flex-wrap justify-between gap-xs">
-        <Text variant="caption" weight="bold" tone="muted" constrained>{recent.length ? formatTime(recent[0].measuredAt) : ""}</Text>
-        <Text variant="caption" weight="bold" tone="muted" constrained>{recent.length > 1 ? formatTime(recent[recent.length - 1].measuredAt) : ""}</Text>
-      </View>
+      </View> : null}
     </View>
   );
 }

@@ -3,7 +3,6 @@ import { CaretRightIcon } from "phosphor-react-native";
 
 import { Text } from "../../../components/ui/Text";
 import { colors, shadows, sizing } from "../../../constants/tokens";
-import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { EmptyState } from "../../../components/EmptyState";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import type { GlucoseMeasurement, GlucoseTarget, GlucoseUnit } from "../types";
@@ -38,9 +37,6 @@ export function GlucoseSummaryCard({
   target
 }: GlucoseSummaryCardProps) {
   const { formatGlucoseTarget, formatMeasurementValue, formatTime } = useGlucoseView();
-  // Classes cannot detect system font scale. Give enlarged readouts the whole row.
-  const { fontScale } = useBreakpoint();
-  const stackReadout = fontScale > 1;
 
   return (
     <View className="mb-lg rounded-md border border-border bg-surface p-lg" style={cardShadow}>
@@ -63,7 +59,7 @@ export function GlucoseSummaryCard({
           </View>
 
           <View className="flex-row flex-wrap items-center justify-between gap-sm">
-            <View className={`min-w-0 flex-1 ${stackReadout ? "basis-full" : "basis-1/3"}`}>
+            <View className="min-w-0 flex-1">
               <View className="mb-lg flex-row flex-wrap items-baseline gap-sm">
                 <Text variant="metric" constrained weight="black">
                   {formatMeasurementValue(latestMeasurement, preferredUnit)}
@@ -85,15 +81,15 @@ export function GlucoseSummaryCard({
               accessibilityLabel="View glucose history"
               accessibilityRole="button"
               onPress={onViewHistory}
-              className={`min-h-touch min-w-0 flex-1 flex-row items-center gap-xs ${stackReadout ? "basis-full" : "basis-1/2"}`}
+              className="size-touch shrink-0 items-center justify-center"
             >
-              <View className="min-w-0 flex-1 items-end">
-                <GlucoseTrendChart measurements={measurements} />
-              </View>
               <View className="size-icon-xl shrink-0 items-center justify-center rounded-full bg-surface-muted">
                 <CaretRightIcon size={sizing["icon-md"]} color={colors.textMuted} />
               </View>
             </Pressable>
+          </View>
+          <View className="mt-lg">
+            <GlucoseTrendChart measurements={measurements} />
           </View>
         </>
       ) : !loading && !error ? (

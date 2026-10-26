@@ -1,10 +1,11 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Dimensions, StyleSheet, Text as NativeText, View } from "react-native";
+import { Dimensions, ScrollView, StyleSheet, Text as NativeText } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { colors } from "../../../constants/tokens";
 import type { GlucoseMeasurement, GlucoseTarget, GlucoseUnit } from "../types";
 import { GlucoseSummaryCard } from "./GlucoseSummaryCard";
 import { GlucoseTrendChart } from "./GlucoseTrendChart";
+import { TimePreferencesContext } from "../../../providers/TimePreferencesProvider";
 
 let mockUnit: GlucoseUnit = "mg/dL";
 const mockTarget: GlucoseTarget = { low: 70, high: 180, unit: "mg/dL" };
@@ -26,70 +27,133 @@ function measurement(id: string, value: number, hour: string): GlucoseMeasuremen
 }
 const readings = [measurement("latest", 120, "12"), measurement("high", 220, "10"), measurement("old", 90, "09")];
 
-describe("glucose summary responsive migration", () => {
+describe("glucose summary and rolling chart", () => {
   let renderer: ReactTestRenderer;
   let window: ReturnType<typeof Dimensions.get>;
-  beforeEach(() => { mockUnit = "mg/dL"; window = Dimensions.get("window"); });
-  afterEach(() => act(() => { renderer?.unmount(); Dimensions.set({ window }); }));
+  beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date("2026-10-01T12:00:00Z")); mockUnit = "mg/dL"; window = Dimensions.get("window"); });
+  afterEach(() => { act(() => { renderer?.unmount(); Dimensions.set({ window }); }); jest.useRealTimers(); });
   const texts = () => renderer.root.findAllByType(NativeText);
+  const measureParent = (width = 320) => act(() => renderer.root.findByProps({ testID: "glucose-trend-viewport" }).props.onLayout({ nativeEvent: { layout: { width } } }));
 
-  it("keeps the same time-weighted data, status colors and target lines", () => {
-    act(() => { renderer = create(<GlucoseTrendChart measurements={readings} />); });
+  it("plots all recent points against the complete 8-hour UTC axis and labels every point", () => {
+    const measurements = [...readings, measurement("expired", 110, "08"), ...Array.from({ length: 7 }, (_, index) => measurement(`extra-${index}`, 100 + index, String(index + 1).padStart(2, "0")))];
+    measurements[3] = { ...measurements[3], measuredAt: "2026-09-30T12:00:00Z" };
+    act(() => { renderer = create(<GlucoseTrendChart measurements={measurements} />); });
+    measureParent();
     const circles = renderer.root.findAllByType(Circle);
-    expect(circles.map((node) => node.props.fill)).toEqual([colors.accent, colors.danger, colors.accent]);
-    expect(circles[0].props.cx).toBe(7);
-    expect(circles[2].props.cx).toBe(149);
-    expect((circles[1].props.cx - circles[0].props.cx) / (circles[2].props.cx - circles[0].props.cx)).toBeCloseTo(1 / 3);
+    expect(circles).toHaveLength(6);
+    const valueLabels = texts().filter((node) => node.props.testID?.startsWith("glucose-chart-value-"));
+    const timeLabels = texts().filter((node) => node.props.testID?.startsWith("glucose-chart-tick-"));
+    expect(valueLabels).toHaveLength(6);
+    expect(timeLabels.length).toBeGreaterThanOrEqual(4);
+    expect(timeLabels.length).toBeLessThanOrEqual(5);
+    for (const label of timeLabels) {
+      expect(label.props.children).toMatch(/^\d{2}:00$/);
+      expect(Number(label.props.children.slice(0, 2)) % 2).toBe(0);
+    }
+    expect(valueLabels.map((node) => node.props.children)).toEqual(expect.arrayContaining(["90", "220", "120"]));
+    expect(circles.at(-2)?.props.fill).toBe(colors.danger);
+    const plotWidth = renderer.root.findByType(Svg).props.width as number;
+    // The axis runs from 04:00 to noon; 05:00 is one hour into the window.
+    expect(circles[0].props.cx).toBeCloseTo(12 + (plotWidth - 24) / 8);
+    expect(circles.at(-1)?.props.cx).toBeCloseTo(plotWidth - 12);
     expect(renderer.root.findAllByType(Path)).toHaveLength(1);
     expect(renderer.root.findAllByType(Line).filter((node) => node.props.strokeDasharray)).toHaveLength(2);
-    expect(texts().map((node) => node.props.children)).toEqual(expect.arrayContaining(["70", "180", "09:00", "12:00"]));
     for (const circle of circles) {
       expect(circle.props.cx).toBeGreaterThanOrEqual(circle.props.r + circle.props.strokeWidth / 2);
-      expect(circle.props.cx).toBeLessThanOrEqual(156 - circle.props.r - circle.props.strokeWidth / 2);
-      expect(circle.props.cy).toBeGreaterThanOrEqual(12);
-      expect(circle.props.cy).toBeLessThanOrEqual(92);
+      expect(circle.props.cx).toBeLessThanOrEqual(plotWidth - circle.props.r - circle.props.strokeWidth / 2);
+      expect(Number.isFinite(circle.props.cy)).toBe(true);
     }
   });
 
-  it("positions native labels from actual parent layout on resize and lets font measurements shrink again", () => {
+  it("fits labels to measured native text, grows for large fonts and shrinks again on resize", () => {
     act(() => { renderer = create(<GlucoseTrendChart measurements={readings} />); });
-    const targets = () => texts().filter((node) => typeof node.props.onLayout === "function");
-    const layoutText = (width: number, height: number) => act(() => {
-      targets().forEach((node) => node.props.onLayout({ nativeEvent: { layout: { width, height } } }));
+    measureParent();
+    const measure = (width: number, height: number) => act(() => {
+      texts().filter((node) => node.props.testID?.startsWith("glucose-chart-measure-"))
+        .forEach((node) => node.props.onLayout({ nativeEvent: { layout: { width, height } } }));
     });
-    for (const plotHeight of [70, 104, 52, 104]) {
-      act(() => renderer.root.findByProps({ testID: "glucose-trend-plot" }).props.onLayout({ nativeEvent: { layout: { height: plotHeight } } }));
-      const bounds = targets().map((node) => StyleSheet.flatten(node.props.style).top as number);
-      expect(bounds[0]).toBeLessThan(bounds[1]);
-      for (const top of bounds) expect(top).toBeLessThan(plotHeight);
-      expect(renderer.root.findByType(Svg).props.viewBox).toBe("0 0 156 104");
+    measure(47.5, 16.5);
+    for (const width of [320, 360, 412, 600, 840, 1024, 320]) {
+      act(() => renderer.root.findByProps({ testID: "glucose-trend-viewport" }).props.onLayout({ nativeEvent: { layout: { width } } }));
+      const plotWidth = renderer.root.findByType(Svg).props.width as number;
+      const labels = texts().filter((node) => /glucose-chart-(value|tick)-/.test(node.props.testID ?? ""));
+      for (const label of labels) {
+        const style = StyleSheet.flatten(label.props.style);
+        expect(style.left).toBeGreaterThanOrEqual(0);
+        expect(style.left + style.width).toBeLessThanOrEqual(plotWidth);
+        expect(style.width).toBe(48);
+        expect(style.top).toBeGreaterThanOrEqual(0);
+        expect(label.props.allowFontScaling).toBe(true);
+        expect(label.props.maxFontSizeMultiplier).toBe(2);
+      }
     }
-    layoutText(48, 34);
-    expect(renderer.root.findAllByType(View).some((node) => StyleSheet.flatten(node.props.style)?.paddingVertical === 17)).toBe(true);
-    layoutText(24, 17);
-    expect(renderer.root.findAllByType(View).some((node) => StyleSheet.flatten(node.props.style)?.paddingVertical === 8.5)).toBe(true);
-    for (const label of targets()) {
-      expect(label.props.allowFontScaling).toBe(true);
-      expect(label.props.maxFontSizeMultiplier).toBe(2);
-    }
+    const height = () => StyleSheet.flatten(renderer.root.findByProps({ testID: "glucose-trend-plot" }).props.style).height as number;
+    act(() => Dimensions.set({ window: { ...window, fontScale: 2 } }));
+    measure(96, 34);
+    const enlarged = height();
+    act(() => Dimensions.set({ window: { ...window, fontScale: 1 } }));
+    measure(48, 17);
+    expect(height()).toBeLessThan(enlarged);
   });
 
-  it("handles empty, single and equal-timestamp readings without invalid plot coordinates", () => {
-    act(() => { renderer = create(<GlucoseTrendChart measurements={[]} />); });
+  it("shows no stale/future points and keeps single or coincident timestamps finite", () => {
+    act(() => { renderer = create(<GlucoseTrendChart measurements={[{ ...readings[0], measuredAt: "2026-09-30T12:00:00Z" }, { ...readings[1], measuredAt: "2026-10-01T12:01:00Z" }]} />); });
+    measureParent();
     expect(renderer.root.findAllByType(Circle)).toHaveLength(0);
+    expect(texts().filter((node) => node.props.testID?.startsWith("glucose-chart-tick-")).length).toBeGreaterThanOrEqual(4);
+    expect(texts().some((node) => node.props.children === "No measurements in the last 8 hours.")).toBe(true);
     for (const measurements of [[readings[0]], [readings[0], { ...readings[1], measuredAt: readings[0].measuredAt }]]) {
       act(() => renderer.update(<GlucoseTrendChart measurements={measurements} />));
-      for (const point of renderer.root.findAllByType(Circle)) {
-        expect(point.props.cx).toBe(78);
-        expect(Number.isFinite(point.props.cy)).toBe(true);
-      }
+      const points = renderer.root.findAllByType(Circle);
+      expect(points).toHaveLength(measurements.length);
+      expect(new Set(points.map((point) => point.props.cx)).size).toBe(1);
+      points.forEach((point) => expect(Number.isFinite(point.props.cy)).toBe(true));
     }
     mockUnit = "mmol/L";
     act(() => renderer.update(<GlucoseTrendChart measurements={readings} />));
-    expect(texts().map((node) => node.props.children)).toEqual(expect.arrayContaining(["3.9", "10.0"]));
+    expect(texts().find((node) => node.props.testID === "glucose-chart-value-latest")?.props.children).toBe("6.7");
+    expect(texts().filter((node) => node.props.testID?.startsWith("glucose-chart-target-")).map((node) => node.props.children)).toEqual(["10.0", "3.9"]);
   });
 
-  it("stacks live for larger system text, preserves the card and history action across window widths", () => {
+  it("fits dense data to the parent's width without a scroll container or omitted labels", () => {
+    const measurements = Array.from({ length: 30 }, (_, i) => ({
+      ...readings[0], id: `dense-${i}`, measuredAt: new Date(Date.parse(readings[0].measuredAt) - i * 60_000).toISOString()
+    }));
+    act(() => { renderer = create(<GlucoseTrendChart measurements={measurements} />); });
+    for (const width of [240, 320, 600, 1024, 240]) {
+      measureParent(width);
+      expect(renderer.root.findAllByType(ScrollView)).toHaveLength(0);
+      expect(StyleSheet.flatten(renderer.root.findByProps({ testID: "glucose-trend-plot" }).props.style).width).toBe(width);
+      expect(renderer.root.findAllByType(Circle)).toHaveLength(30);
+      const plotWidth = renderer.root.findByType(Svg).props.width as number;
+      const labels = texts().filter((node) => /glucose-chart-(value|tick)-/.test(node.props.testID ?? ""));
+      expect(labels.filter((node) => node.props.testID.startsWith("glucose-chart-value-"))).toHaveLength(30);
+      expect(labels.filter((node) => node.props.testID.startsWith("glucose-chart-tick-")).length).toBeGreaterThanOrEqual(4);
+      for (const label of labels) {
+        const style = StyleSheet.flatten(label.props.style);
+        expect(style.left).toBeGreaterThanOrEqual(0);
+        expect(style.left + style.width).toBeLessThanOrEqual(plotWidth);
+      }
+    }
+  });
+
+  it("updates axis and accessible point times when the display preference changes", () => {
+    const chart = (timeFormat: "12h" | "24h") => <TimePreferencesContext.Provider value={{ timeFormat, setTimeFormat: jest.fn(), error: null }}>
+      <GlucoseTrendChart measurements={readings} />
+    </TimePreferencesContext.Provider>;
+    act(() => { renderer = create(chart("24h")); });
+    measureParent();
+    const positions = renderer.root.findAllByType(Circle).map((point) => point.props.cx);
+    act(() => renderer.update(chart("12h")));
+    const labels = texts().filter((node) => node.props.testID?.startsWith("glucose-chart-tick-"));
+    expect(labels.every((label) => /[AP]M/.test(label.props.children))).toBe(true);
+    expect(texts().find((node) => node.props.testID === "glucose-chart-value-latest")?.props.accessibilityLabel).toMatch(/[AP]M/);
+    expect(renderer.root.findAllByType(Circle).map((point) => point.props.cx)).toEqual(positions);
+    expect(renderer.root.findAllByType(ScrollView)).toHaveLength(0);
+  });
+
+  it("keeps a full-width chart outside the history button and preserves the card across resizing", () => {
     const history = jest.fn();
     const props = { glucoseStatus: "In range", latestMeasurement: readings[0], measurements: readings,
       onAddGlucose: jest.fn(), onViewHistory: history, preferredUnit: "mg/dL" as const, statusColor: colors.accent, target: mockTarget };
@@ -101,15 +165,15 @@ describe("glucose summary responsive migration", () => {
     const action = () => renderer.root.find((node) => node.props.accessibilityLabel === "View glucose history" && typeof node.props.onPress === "function");
     for (const width of [320, 360, 412, 600, 840, 1024, 320]) {
       act(() => Dimensions.set({ window: { ...window, width, fontScale: 1 } }));
-      expect(action().props.className).toContain("basis-1/2");
+      expect(action().props.className).toContain("size-touch");
       expect(renderer.root.findByType(GlucoseTrendChart)).toBe(chart);
     }
     act(() => Dimensions.set({ window: { ...window, width: 320, fontScale: 2 } }));
-    expect(action().props.className).toContain("basis-full");
+    expect(action().findAllByType(GlucoseTrendChart)).toHaveLength(0);
     act(() => action().props.onPress());
     expect(history).toHaveBeenCalledTimes(1);
     act(() => Dimensions.set({ window: { ...window, width: 320, fontScale: 1 } }));
-    expect(action().props.className).toContain("basis-1/2");
+    expect(action().props.className).toContain("size-touch");
     expect(renderer.root.findByType(GlucoseTrendChart)).toBe(chart);
   });
 
