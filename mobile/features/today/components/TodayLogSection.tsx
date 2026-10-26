@@ -16,7 +16,7 @@ interface TodayLogSectionProps {
 export function TodayLogSection({ measurements, onOpenHistory }: TodayLogSectionProps) {
   return (
     <>
-      <View className="mb-md flex-row flex-wrap items-center justify-between gap-sm px-sm">
+      <View className="mt-md mb-md flex-row flex-wrap items-baseline justify-between gap-sm">
         <Text variant="section-title" weight="black" className="max-w-full shrink">Today log</Text>
         <Pressable
           accessibilityLabel="See all glucose history"
