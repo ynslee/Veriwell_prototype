@@ -1,6 +1,6 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Dimensions, ScrollView, StyleSheet, Text as NativeText } from "react-native";
-import Svg, { Circle, Line, Path } from "react-native-svg";
+import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { colors } from "../../../constants/tokens";
 import type { GlucoseMeasurement, GlucoseTarget, GlucoseUnit } from "../types";
 import { GlucoseSummaryCard } from "./GlucoseSummaryCard";
@@ -8,6 +8,10 @@ import { GlucoseTrendChart } from "./GlucoseTrendChart";
 import { TimePreferencesContext } from "../../../providers/TimePreferencesProvider";
 
 const mockPush = jest.fn();
+let mockIsMedicalDevice = false;
+jest.mock("../../../constants/appConfig", () => ({
+  appConfig: { get isMedicalDevice() { return mockIsMedicalDevice; } }
+}));
 let mockUnit: GlucoseUnit = "mg/dL";
 const mockTarget: GlucoseTarget = { low: 70, high: 180, unit: "mg/dL" };
 jest.mock("../hooks/GlucoseProvider", () => ({ useGlucose: () => ({ preferredUnit: mockUnit, target: mockTarget }) }));
@@ -32,10 +36,39 @@ const readings = [measurement("latest", 120, "12"), measurement("high", 220, "10
 describe("glucose summary and rolling chart", () => {
   let renderer: ReactTestRenderer;
   let window: ReturnType<typeof Dimensions.get>;
-  beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date("2026-10-01T12:00:00Z")); mockUnit = "mg/dL"; mockPush.mockClear(); window = Dimensions.get("window"); });
+  beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date("2026-10-01T12:00:00Z")); mockIsMedicalDevice = false; mockUnit = "mg/dL"; mockPush.mockClear(); window = Dimensions.get("window"); });
   afterEach(() => { act(() => { renderer?.unmount(); Dimensions.set({ window }); }); jest.useRealTimers(); });
   const texts = () => renderer.root.findAllByType(NativeText);
   const measureParent = (width = 320) => act(() => renderer.root.findByProps({ testID: "glucose-trend-viewport" }).props.onLayout({ nativeEvent: { layout: { width } } }));
+
+  it.each([false, true])("gates measurement colours when isMedicalDevice is %s", (isMedicalDevice) => {
+    mockIsMedicalDevice = isMedicalDevice;
+    const measurements = [...readings, measurement("low", 60, "11")];
+    act(() => { renderer = create(<GlucoseTrendChart measurements={measurements} />); });
+    measureParent();
+    const expectedColors = isMedicalDevice
+      ? [colors.accent, colors.danger, colors.danger, colors.accent]
+      : measurements.map(() => colors.textMuted);
+    expect(renderer.root.findAllByType(Circle).map((dot) => dot.props.fill)).toEqual(expectedColors);
+    const labels = texts().filter((node) => node.props.testID?.startsWith("glucose-chart-value-"));
+    expect(labels.map((node) => StyleSheet.flatten(node.props.style).color)).toEqual(expectedColors);
+    const leaders = renderer.root.findAllByType(Line).filter((line) => line.props.opacity === 0.5 && line.props.stroke !== colors.border);
+    expect(leaders.map((line) => line.props.stroke)).toEqual(expectedColors);
+    // Input is newest-first; each chronological segment follows its right-hand reading.
+    expect(renderer.root.findAllByType(Path).map((segment) => segment.props.stroke)).toEqual(expectedColors.slice(1));
+    const boundaries = renderer.root.findAllByType(Line).filter((line) => line.props.strokeDasharray);
+    expect(boundaries.map((line) => line.props.stroke)).toEqual(Array(2).fill(isMedicalDevice ? colors.accent : colors.textMuted));
+    const rangeFill = renderer.root.findAllByType(Rect);
+    expect(rangeFill).toHaveLength(isMedicalDevice ? 1 : 0);
+    if (isMedicalDevice) {
+      expect(rangeFill[0].props.fill).toBe(colors.accent);
+      expect(rangeFill[0].props.fillOpacity).toBeGreaterThan(0);
+      expect(rangeFill[0].props.fillOpacity).toBeLessThan(1);
+    }
+    const point = renderer.root.findByProps({ testID: "glucose-chart-point-low" });
+    act(() => point.props.onPress());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/glucose/[id]", params: { id: "low" } });
+  });
 
   it("plots all recent points against the complete 8-hour UTC axis and labels every point", () => {
     const measurements = [...readings, measurement("expired", 110, "08"), ...Array.from({ length: 7 }, (_, index) => measurement(`extra-${index}`, 100 + index, String(index + 1).padStart(2, "0")))];
@@ -54,12 +87,12 @@ describe("glucose summary and rolling chart", () => {
       expect(Number(label.props.children.slice(0, 2)) % 2).toBe(0);
     }
     expect(valueLabels.map((node) => node.props.children)).toEqual(expect.arrayContaining(["90", "220", "120"]));
-    expect(circles.at(-2)?.props.fill).toBe(colors.danger);
+    expect(circles.every((circle) => circle.props.fill === colors.textMuted)).toBe(true);
     const plotWidth = renderer.root.findByType(Svg).props.width as number;
     // The axis runs from 04:00 to noon; 05:00 is one hour into the window.
     expect(circles[0].props.cx).toBeCloseTo(12 + (plotWidth - 24) / 8);
     expect(circles.at(-1)?.props.cx).toBeCloseTo(plotWidth - 12);
-    expect(renderer.root.findAllByType(Path)).toHaveLength(1);
+    expect(renderer.root.findAllByType(Path)).toHaveLength(circles.length - 1);
     expect(renderer.root.findAllByType(Line).filter((node) => node.props.strokeDasharray)).toHaveLength(2);
     for (const circle of circles) {
       expect(circle.props.cx).toBeGreaterThanOrEqual(circle.props.r + circle.props.strokeWidth / 2);
@@ -84,10 +117,12 @@ describe("glucose summary and rolling chart", () => {
         const style = StyleSheet.flatten(label.props.style);
         expect(style.left).toBeGreaterThanOrEqual(0);
         expect(style.left + style.width).toBeLessThanOrEqual(plotWidth);
-        expect(style.width).toBe(48);
+        // Include breathing room beyond the rounded native text measurement.
+        expect(style.width).toBeGreaterThan(48);
         expect(style.top).toBeGreaterThanOrEqual(0);
         expect(label.props.allowFontScaling).toBe(true);
         expect(label.props.maxFontSizeMultiplier).toBe(2);
+        expect(label.props.numberOfLines).toBe(1);
       }
     }
     const height = () => StyleSheet.flatten(renderer.root.findByProps({ testID: "glucose-trend-plot" }).props.style).height as number;
@@ -109,6 +144,7 @@ describe("glucose summary and rolling chart", () => {
       act(() => renderer.update(<GlucoseTrendChart measurements={measurements} />));
       const points = renderer.root.findAllByType(Circle);
       expect(points).toHaveLength(measurements.length);
+      expect(renderer.root.findAllByType(Path)).toHaveLength(measurements.length - 1);
       expect(new Set(points.map((point) => point.props.cx)).size).toBe(1);
       points.forEach((point) => expect(Number.isFinite(point.props.cy)).toBe(true));
     }

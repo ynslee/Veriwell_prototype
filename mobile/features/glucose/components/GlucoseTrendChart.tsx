@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
-import Svg, { Circle, Line, Path } from "react-native-svg";
+import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 
 import { Text } from "../../../components/ui/Text";
+import { appConfig } from "../../../constants/appConfig";
 import { colors, fontScaling, sizing, spacing, typography } from "../../../constants/tokens";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { positionChartLabels } from "../../../utils/chartLabels";
@@ -34,8 +35,8 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
   const valueLabels = values.map((value) => formatGlucose(value, preferredUnit));
   const targetLabels = [formatGlucose(target.high, preferredUnit), formatGlucose(target.low, preferredUnit)];
   const strings = [...new Set([...valueLabels, ...window.ticks.map((tick) => tick.label), ...targetLabels])];
-  // Native text measurements keep both labels and layout in step with font scaling.
-  const measuredWidthOf = (text: string) => sizes[text]?.width ?? text.length * typography.caption.size * scale;
+  // Allow for native glyph/layout rounding so a final digit never wraps or clips.
+  const measuredWidthOf = (text: string) => (sizes[text]?.width ?? text.length * typography.caption.size * scale) + spacing.xs;
   const canvasWidth = parentWidth;
   const targetWidth = Math.min(canvasWidth, Math.max(...targetLabels.map(measuredWidthOf)));
   const plotWidth = Math.max(0, canvasWidth - targetWidth - spacing.sm);
@@ -54,14 +55,14 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
     readOnly: isRemote && measurement.source !== "manual",
     x: xFor(Date.parse(measurement.measuredAt)),
     y: yFor(values[index]),
-    color: getGlucoseStatus(measurement, savedTarget) === "In range" ? colors.accent : colors.danger
+    color: !appConfig.isMedicalDevice ? colors.textMuted
+      : getGlucoseStatus(measurement, savedTarget) === "In range" ? colors.accent : colors.danger
   })) : [];
   const valueBoxes = positionChartLabels(points.map((point) => ({ ...point, y: point.y - labelHeight - spacing.sm })), valueWidth, labelHeight, plotWidth, spacing.xs, "up");
   const timeBoxes = positionChartLabels(window.ticks.map((tick) => ({ id: String(tick.timestamp), x: xFor(tick.timestamp), y: 0 })), timeWidth, labelHeight, plotWidth, spacing.xs, "down");
   const plotTop = Math.max(labelHeight / 2, ...valueBoxes.map((box) => -box.top)) + spacing.xs;
   const timeTop = plotTop + plotHeight + spacing.sm;
   const canvasHeight = timeTop + Math.max(labelHeight, ...timeBoxes.map((box) => box.top + box.height));
-  const path = points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${plotTop + point.y}`).join(" ");
   const touchSize = sizing["touch-compact"];
   const pointTarget = (point: typeof points[number]) => ({
     left: Math.max(0, Math.min(point.x - touchSize / 2, canvasWidth - touchSize)),
@@ -92,7 +93,7 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
       </View>
       {parentWidth > 0 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
         style={{ pointerEvents: "none" }} className="absolute left-0 right-0 top-0 items-start opacity-0">
-        {strings.map((text) => <Text key={text} testID={`glucose-chart-measure-${text}`} variant="caption" weight="bold" constrained style={{ maxWidth: plotWidth }}
+        {strings.map((text) => <Text key={text} testID={`glucose-chart-measure-${text}`} variant="caption" weight="bold" constrained numberOfLines={1} style={{ maxWidth: plotWidth }}
           onLayout={({ nativeEvent: { layout } }) => {
             // Round up fractional native measurements so a fitted label cannot wrap by a pixel.
             const width = Math.ceil(layout.width);
@@ -107,6 +108,8 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
           <Svg accessible={Platform.OS === "web" ? undefined : false}
             aria-hidden={Platform.OS === "web" ? true : undefined}
             width={plotWidth} height={canvasHeight} viewBox={`0 0 ${plotWidth} ${canvasHeight}`}>
+            {appConfig.isMedicalDevice ? <Rect x={0} y={plotTop + yFor(target.high)} width={plotWidth}
+              height={yFor(target.low) - yFor(target.high)} fill={colors.accent} fillOpacity={0.08} /> : null}
             {window.ticks.map((tick) => <Line key={tick.timestamp}
               x1={xFor(tick.timestamp)} x2={xFor(tick.timestamp)}
               y1={plotTop} y2={plotTop + plotHeight} stroke={colors.border} opacity={0.5}
@@ -114,31 +117,33 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
               strokeWidth={1} />)}
             {[target.high, target.low].map((value, index) => <Line key={`target-${index}`}
               x1={0} x2={plotWidth} y1={plotTop + yFor(value)} y2={plotTop + yFor(value)}
-              stroke={colors.accent} strokeDasharray="3 3" />)}
+              stroke={appConfig.isMedicalDevice ? colors.accent : colors.textMuted} strokeDasharray="3 3" />)}
             {points.map((point, index) => <Line key={`value-${point.id}`}
               x1={point.x} y1={plotTop + point.y} x2={valueBoxes[index].left + valueWidth / 2}
               y2={plotTop + valueBoxes[index].top + labelHeight} stroke={point.color} opacity={0.5} />)}
             {window.ticks.map((tick, index) => <Line key={`time-${tick.timestamp}`}
               x1={xFor(tick.timestamp)} y1={plotTop + plotHeight} x2={timeBoxes[index].left + timeWidth / 2}
               y2={timeTop + timeBoxes[index].top} stroke={colors.border} />)}
-            {points.length > 1 ? <Path d={path} fill="none" stroke={colors.accent} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /> : null}
+            {points.slice(1).map((point, index) => <Path key={`segment-${point.id}`}
+              d={`M ${points[index].x} ${plotTop + points[index].y} L ${point.x} ${plotTop + point.y}`}
+              fill="none" stroke={point.color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />)}
             {points.map((point) => <Circle key={point.id} cx={point.x} cy={plotTop + point.y} r={dotRadius}
               fill={point.color} stroke={colors.surface} strokeWidth={markerOutline} />)}
           </Svg>
           {points.map((point, index) => <Text key={`value-${point.id}`} testID={`glucose-chart-value-${point.id}`}
             accessible={false}
-            variant="caption" weight="bold" constrained className="absolute text-center"
+            variant="caption" weight="bold" constrained numberOfLines={1} className="absolute text-center"
             style={{ color: point.color, left: valueBoxes[index].left, top: plotTop + valueBoxes[index].top, width: valueWidth }}>
             {valueLabels[index]}
           </Text>)}
           {window.ticks.map((tick, index) => <Text key={`time-${tick.timestamp}`} testID={`glucose-chart-tick-${tick.timestamp}`}
-            accessible={false} variant="caption" weight="bold" tone="muted" constrained className="absolute text-center"
+            accessible={false} variant="caption" weight="bold" tone="muted" constrained numberOfLines={1} className="absolute text-center"
             style={{ left: timeBoxes[index].left, top: timeTop + timeBoxes[index].top, width: timeWidth }}>
             {tick.label}
           </Text>)}
           {targetLabels.map((label, index) => <Text key={`target-${index}`} testID={`glucose-chart-target-${index}`}
-            variant="caption" weight="bold" constrained className="absolute"
-            style={{ color: index === 0 ? colors.danger : colors.accent, left: plotWidth + spacing.sm, top: plotTop + yFor(index === 0 ? target.high : target.low) - labelHeight / 2 }}>
+            variant="caption" weight="bold" constrained numberOfLines={1} className="absolute"
+            style={{ color: colors.textMuted, width: targetWidth, left: plotWidth + spacing.sm, top: plotTop + yFor(index === 0 ? target.high : target.low) - labelHeight / 2 }}>
             {label}
           </Text>)}
           {points.map((point, index) => <Pressable key={`point-${point.id}`} testID={`glucose-chart-point-${point.id}`}
