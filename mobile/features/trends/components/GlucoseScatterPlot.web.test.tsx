@@ -14,7 +14,8 @@ webTest("renders selectable scatter points on web without leaking native SVG pro
   const point = { id: "manual-reading", value: 108, timestamp: new Date(2026, 9, 19, 10).getTime(), dateTime: "19 Oct 2026, 10:00", contextLabel: "Fasting" };
   const model = {
     bounds: { start: new Date(2026, 9, 19).getTime(), end: new Date(2026, 9, 20).getTime(), days: 1 },
-    summary: { count: 1, points: [point], average: 108 }, unit: "mg/dL", selected: null,
+    summary: { count: 1, points: [point], average: 108, recordedDays: 1 },
+    comparison: { previous: { count: 0 }, level: 0 }, unit: "mg/dL", selected: null,
     selectPoint, previousPoint: jest.fn(), nextPoint: jest.fn(),
     formatValue: (value: number) => `${Math.round(value)} mg/dL`,
     formatNumber: (value: number) => String(Math.round(value))
@@ -25,7 +26,7 @@ webTest("renders selectable scatter points on web without leaking native SVG pro
   const errors = jest.spyOn(console, "error").mockImplementation(() => {});
   function InteractiveChart() {
     const [selected, setSelected] = useState<typeof point | null>(null);
-    return <GlucoseScatterPlot model={{ ...model, selected, selectedIndex: 0, selectPoint: (id) => { selectPoint(id); setSelected(point); } }} />;
+    return <GlucoseScatterPlot model={{ ...model, selected, selectedIndex: 0, clearSelection: () => setSelected(null), selectPoint: (id) => { selectPoint(id); setSelected((previous) => previous ? null : point); } }} />;
   }
   try {
     act(() => root.render(<InteractiveChart />));
@@ -43,6 +44,11 @@ webTest("renders selectable scatter points on web without leaking native SVG pro
     expect(selectPoint).toHaveBeenCalledWith("manual-reading");
     expect(container.querySelector('[data-testid="scatter-tooltip"]')?.textContent).toContain("108 mg/dL");
     expect(container.querySelector('[data-testid="scatter-tooltip"]')?.textContent).toContain("Fasting");
+    act(() => button.click());
+    expect(container.querySelector('[data-testid="scatter-tooltip"]')).toBeNull();
+    act(() => button.click());
+    act(() => (container.querySelector('[data-testid="scatter-background"]') as HTMLElement).click());
+    expect(container.querySelector('[data-testid="scatter-tooltip"]')).toBeNull();
     expect(errors.mock.calls.flat().join(" ")).not.toMatch(/non-boolean attribute|Unknown event handler property|onResponder|onStartShouldSetResponder/);
   } finally {
     act(() => root.unmount());

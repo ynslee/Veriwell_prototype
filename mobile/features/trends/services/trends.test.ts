@@ -1,4 +1,5 @@
 import { findScatterPointAt, getScatterLayout, getScatterTooltipPosition, getTrendsBounds, summarizeTrends, getTrendsDemoMeasurements } from "./trends";
+import { formatDateTime, formatTime } from "../../../utils/time";
 import type { TrendsHelpers, TrendsMeasurement, TrendsRange } from "../types";
 
 const now = new Date(2026, 9, 19, 12);
@@ -48,16 +49,17 @@ describe("Trends local calculations", () => {
     const before = JSON.stringify(inputs);
     const result = summarize(inputs);
     expect(result).toMatchObject({ average: 126, minimum: 108, maximum: 144, count: 2, recordedDays: 2 });
-    expect(result.contexts.find((row) => row.label === "Fasting")).toMatchObject({ average: 126, count: 2, fraction: 1 });
+    expect(result.contexts.find((row) => row.label === "Fasting")).toMatchObject({ average: 126, count: 2 });
     expect(summarize(inputs, { kind: "Last 7 days" }, "mmol/L")).toMatchObject({ average: 7, minimum: 6, maximum: 8 });
     expect(JSON.stringify(inputs)).toBe(before);
   });
-  it("uses a common context scale, preserves missing contexts only in overall statistics, and handles empty groups", () => {
+  it("shows only populated primary contexts and retains all readings in the overall average", () => {
     const data = summarize([record("a", 0, 100, "fasting"), record("b", 0, 200, "after_meal"), record("c", 0, 300), record("d", 0, 300, "unknown")]);
     expect(data.count).toBe(4); expect(data.recordedDays).toBe(1);
-    expect(data.contexts.find((row) => row.label === "Fasting")?.fraction).toBe(0.5);
-    expect(data.contexts.find((row) => row.label === "After meal")?.fraction).toBe(1);
-    expect(data.contexts.find((row) => row.label === "Before meal")).toMatchObject({ count: 0, fraction: 0 });
+    expect(data.contexts.find((row) => row.label === "Fasting")?.average).toBe(100);
+    expect(data.average).toBe(225);
+    expect(data.contexts.find((row) => row.label === "After meal")?.average).toBe(200);
+    expect(data.contexts.find((row) => row.label === "Before meal")).toBeUndefined();
     expect(data.contexts.reduce((count, row) => count + row.count, 0)).toBe(2);
   });
   it("excludes invalid numeric values, dates, units, and conversion overflow", () => {
@@ -104,14 +106,24 @@ describe("Trends local calculations", () => {
     const single = getScatterLayout(summarize([records[0]]).points, getTrendsBounds({ kind: "Last 7 days" }, now)!, 280);
     expect(Number.isFinite(single.points[0].y)).toBe(true);
   });
-  it("selects the nearest dot when touch targets overlap and cycles coincident readings", () => {
+  it.each(["12h", "24h"] as const)("keeps %s time labels with the mmol/L chart scale", (timeFormat) => {
+    const bounds = getTrendsBounds({ kind: "Custom range", start: "19-10-2026", end: "19-10-2026" }, now)!;
+    const reading = record("formatted", 0);
+    const summary = summarizeTrends([reading], "mmol/L", bounds, helpers, timeFormat);
+    expect(summary.points[0].dateTime).toBe(formatDateTime(reading.measuredAt, timeFormat));
+    const layout = getScatterLayout(summary.points, bounds, 360, "mmol/L", timeFormat);
+    expect(layout.scale.step).toBe(1);
+    expect(layout.scale.maximum).toBeLessThan(20);
+    for (const tick of layout.xTicks) expect(tick.label).toBe(formatTime(tick.timestamp, timeFormat));
+  });
+  it("selects the nearest dot when touch targets overlap and retains independent coincident targets", () => {
     const point = summarize([record("a", 0)]).points[0];
     const points = [{ ...point, id: "a", x: 100, y: 100 }, { ...point, id: "b", x: 110, y: 110 }];
     expect(findScatterPointAt(points, 100, 100, null, "b")).toBe("a");
     expect(findScatterPointAt(points, 110, 110, "a", "a")).toBe("b");
     const duplicates = [points[0], { ...points[0], id: "duplicate" }];
     expect(findScatterPointAt(duplicates, 100, 100, null, "a")).toBe("a");
-    expect(findScatterPointAt(duplicates, 100, 100, "a", "a")).toBe("duplicate");
+    expect(findScatterPointAt(duplicates, 100, 100, "a", "duplicate")).toBe("duplicate");
     expect(findScatterPointAt(duplicates, 100, 100, "duplicate", "a")).toBe("a");
   });
   it("keeps tooltips within the parent using their measured height", () => {

@@ -20,9 +20,10 @@ export interface TrendPoint {
   timestamp: number;
   dateTime: string;
   contextLabel: string | null;
+  contextKey?: string | null;
 }
 export interface TrendsBounds { start: number; end: number; days: number }
-export interface ContextSummary { label: string; average: number; count: number; fraction: number }
+export interface ContextSummary { label: string; average: number; count: number }
 export interface TrendsSummary {
   points: TrendPoint[];
   average: number | null;

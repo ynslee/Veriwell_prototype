@@ -22,10 +22,11 @@ export function GlucoseScatterPlot({ model }: { model: TrendsView }) {
 }
 
 function ScatterContent({ model, bounds }: { model: TrendsView; bounds: NonNullable<TrendsView["bounds"]> }) {
-  const { width, layout, onLayout, pointForPress, tooltipStyle, onTooltipLayout } = useScatterPlot(model.summary.points, bounds, model.selected?.id ?? null);
+  const { width, layout, onLayout, pointForPress, tooltipStyle, onTooltipLayout } = useScatterPlot(model.summary.points, bounds, model.selected?.id ?? null, model.unit);
   return <>
     <Text accessibilityRole="summary" variant="small" tone="muted" className="mb-md">Blood Glucose Trends · {model.unit}</Text>
     <View testID="scatter-viewport" onLayout={onLayout} className="w-full min-w-0" style={{ position: "relative", height: layout.height }}>
+      <Pressable testID="scatter-background" accessible={false} onPress={model.clearSelection} className="absolute inset-0" />
       {width > 0 ? <>
         <View style={{ pointerEvents: "none" }}>
           <Svg accessible={Platform.OS === "web" ? undefined : false} aria-hidden={Platform.OS === "web" ? true : undefined} width={width} height={layout.height} viewBox={`0 0 ${width} ${layout.height}`} testID="glucose-scatter-plot">
@@ -42,7 +43,7 @@ function ScatterContent({ model, bounds }: { model: TrendsView; bounds: NonNulla
           accessibilityRole="button"
           accessibilityLabel={`Reading ${model.formatValue(point.value)}, ${point.dateTime}${point.contextLabel ? `, ${point.contextLabel}` : ""}`}
           accessibilityState={{ selected: model.selected?.id === point.id }}
-          onPress={(event) => model.selectPoint(pointForPress(point.id, event))}
+          onPress={(event) => { event?.stopPropagation?.(); model.selectPoint(pointForPress(point.id, event)); }}
           style={{ position: "absolute", width: sizing["touch-compact"], height: sizing["touch-compact"], borderRadius: radii.pill, left: point.x - sizing["touch-compact"] / 2, top: point.y - sizing["touch-compact"] / 2, zIndex: 1 }}
         />)}
         {model.selected && tooltipStyle ? <View testID="scatter-tooltip" onLayout={onTooltipLayout} accessibilityLiveRegion="polite" className="rounded-md border border-border bg-surface p-md" style={{ pointerEvents: "none", position: "absolute", zIndex: 2, ...tooltipStyle }}>
@@ -53,6 +54,8 @@ function ScatterContent({ model, bounds }: { model: TrendsView; bounds: NonNulla
       </> : null}
     </View>
     <Text variant="caption" tone="muted" className="text-center">Measurement date and time</Text>
+    <Text testID="trends-scale-caption" variant="caption" tone="muted" className="mt-sm">Glucose scale: {model.formatNumber(layout.scale.minimum)}–{model.formatNumber(layout.scale.maximum)} {model.unit}</Text>
+    {model.scaleAdjusted ? <Text accessibilityLiveRegion="polite" variant="caption" tone="muted" className="mt-sm">Chart scale adjusted to fit readings</Text> : null}
     <View className="mt-md flex-row items-center justify-between gap-sm">
       <Pressable accessibilityRole="button" accessibilityLabel="Previous glucose point" onPress={model.previousPoint} className="min-h-touch-compact min-w-touch-compact items-center justify-center rounded-md bg-surface-muted"><CaretLeftIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
       <Text variant="small" tone="muted" className="min-w-0 shrink text-center">{model.selected ? `Reading ${model.selectedIndex + 1} of ${model.summary.count}` : "Browse all readings"}</Text>

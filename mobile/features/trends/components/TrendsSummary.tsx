@@ -1,39 +1,51 @@
-import { View } from "react-native";
+import { TrendsInfo } from "./TrendsInfo";
+import { CheckCircleIcon, CircleIcon, InfoIcon } from "phosphor-react-native";
+import { colors, fontWeights, sizing, typography } from "../../../constants/tokens";
+import { TrendsContextComparison } from "./TrendsContextComparison";
+import { Pressable, View } from "react-native";
 import { Text } from "../../../components/ui/Text";
-import { useBreakpoint } from "../../../hooks/useBreakpoint";
-import { fontWeights, typography } from "../../../constants/tokens";
 import { SectionCard } from "../../../components/SectionCard";
 import type { TrendsView } from "../hooks/useTrends";
 
 export function TrendsStatistics({ model }: { model: TrendsView }) {
-  const { fontScale } = useBreakpoint();
   return <View className="mb-lg flex-row flex-wrap gap-md">
     {[
       { label: "Lowest recorded", accessibilityLabel: "Lowest", value: model.summary.minimum },
       { label: "Highest recorded", accessibilityLabel: "Highest", value: model.summary.maximum }
-    ].map(({ label, accessibilityLabel, value }) => <View key={label} className={`min-w-0 flex-1 rounded-md border border-border bg-surface p-lg ${fontScale > 1 ? "basis-full" : "basis-1/3"}`}>
-      <Text variant="body" weight="semibold" tone="muted">{label}</Text>
-      <Text accessibilityLabel={`${accessibilityLabel}: ${model.formatValue(value)}`} variant="page-title" weight="semibold" className="mt-md">{model.formatNumber(value)}</Text>
+    ].map(({ label, accessibilityLabel, value }) => <View key={label} className="flex-1 rounded-md border border-border bg-surface p-lg">
+      <Text variant="body" tone="muted">{label}</Text>
+      <Text accessibilityLabel={`${accessibilityLabel}: ${model.formatValue(value)}`} variant="page-title" className="mt-md">{model.formatNumber(value)}</Text>
       <Text variant="body-lg" tone="muted" className="mt-xs">{model.unit}</Text>
     </View>)}
   </View>;
 }
 
 export function TrendsContexts({ model }: { model: TrendsView }) {
-  return <SectionCard title="Glucose by Context" titleStyle={sectionTitleStyle}>
-    <Text variant="body-lg" tone="muted" className="mb-lg">Compare readings recorded at different times.</Text>
-    {model.summary.contexts.map((row) => <View key={row.label} className="mb-lg">
-      <View className="flex-row flex-wrap items-baseline justify-between gap-sm">
-        <Text variant="body-lg" weight="semibold" className="max-w-full shrink">{row.label}</Text>
-        <Text variant="body-lg" weight="semibold" className="max-w-full shrink">{row.count ? model.formatValue(row.average) : "—"}</Text>
-      </View>
-      <View className="mb-xs mt-sm h-sm overflow-hidden rounded-pill bg-surface-muted">
-        <View className="h-sm rounded-pill bg-primary" style={{ width: `${row.fraction * 100}%` }} />
-      </View>
-      <Text variant="caption" tone="muted" className="mt-xs">{row.count} {row.count === 1 ? "measurement" : "measurements"}</Text>
-    </View>)}
-    <Text variant="small" tone="muted">Averages share the same scale. Readings without a known context are included in the overall summary only.</Text>
-  </SectionCard>;
+  return <View className="mb-lg rounded-dialog border border-border bg-surface p-xl">
+    <View className="mb-sm flex-row items-center justify-between gap-md">
+      <Text accessibilityRole="header" variant="title" weight="semibold" className="min-w-0 flex-1">Glucose by Context</Text>
+      <TrendsInfo iconOnly heading label="Glucose by Context" accessibilityLabel="About glucose context averages" explanation={model.contextAveragesExplanation} />
+    </View>
+    <Text variant="body-lg" tone="muted" className="mb-lg">Average glucose for each recorded context during the selected period.</Text>
+    <Pressable accessibilityRole="switch" accessibilityLabel="Compare context averages with previous period" accessibilityState={{ checked: model.contextComparisonEnabled }} onPress={() => model.setContextComparisonEnabled(!model.contextComparisonEnabled)} className="min-h-touch-compact flex-row items-center justify-between gap-md border-b border-border pb-lg">
+      <Text variant="body-lg" className="flex-1">Compare with previous period</Text>
+      {model.contextComparisonEnabled ? <CheckCircleIcon size={sizing["icon-md"]} color={colors.text} weight="fill" /> : <CircleIcon size={sizing["icon-md"]} color={colors.textMuted} />}
+    </Pressable>
+    {model.contextComparisonEnabled ? model.contextComparisons.length
+      ? model.contextComparisons.map((row) => <TrendsContextComparison key={`${row.key}-${model.dateLabel}`} row={row} model={model} />)
+      : <Text variant="body" tone="muted">No readings in the primary contexts in either period.</Text> : <>
+    {model.summary.contexts.length ? model.summary.contexts.map((row) => <View key={row.label} testID="trends-context-row" className="flex-row flex-wrap items-baseline justify-between gap-sm border-b border-border py-md">
+      <Text variant="body-lg" weight="semibold" className="grow">{row.label}</Text>
+      <Text variant="body-lg" weight="semibold">{model.formatValue(row.average)}</Text>
+      <Text variant="small" tone="muted">{row.count} {row.count === 1 ? "reading" : "readings"}</Text>
+    </View>) : <Text variant="body" tone="muted">No readings in the primary contexts during this period.</Text>}
+    </>}
+    {model.contextComparisonEnabled && model.contextComparisonSummary ? <View testID="context-comparison-summary" className="mt-md flex-row items-start gap-md">
+      <InfoIcon size={sizing["icon-sm"]} color={colors.textMuted} />
+      <Text variant="small" tone="muted" className="min-w-0 flex-1">{model.contextComparisonSummary.explanation}</Text>
+    </View> : null}
+  </View>;
+
 }
 
 export function RecordingActivity({ model }: { model: TrendsView }) {

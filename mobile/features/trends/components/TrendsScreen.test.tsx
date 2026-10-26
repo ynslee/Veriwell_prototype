@@ -36,15 +36,16 @@ const record = (id: string, daysAgo: number, value = 108): TrendsMeasurement => 
 describe("Review Trends", () => {
   let renderer: ReactTestRenderer;
   const press = (label: string) => act(() => renderer.root.findAll((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function")[0].props.onPress());
-  const text = (value: string) => renderer.root.findAllByType(Text).some((node) => node.props.children === value);
+  const text = (value: string) => renderer.root.findAllByType(Text).some((node) => (Array.isArray(node.props.children) ? node.props.children.join("") : node.props.children) === value);
   const input = (field: string, value: string) => act(() => renderer.root.findAllByType(TextInput).find((node) => node.props.accessibilityLabel === field)!.props.onChangeText(value));
   const hasLabel = (label: string) => renderer.root.findAll((node) => node.props.accessibilityLabel === label).length > 0;
   beforeEach(() => {
+    jest.useFakeTimers();
     mockMeasurements = [record("today", 0), record("duplicate", 0), record("twoWeeks", 10, 144), record("twoMonths", 60, 180)];
     act(() => { renderer = create(<TrendsScreen />); });
     act(() => renderer.root.findByProps({ testID: "scatter-viewport" }).props.onLayout({ nativeEvent: { layout: { width: 300 } } }));
   });
-  afterEach(() => act(() => renderer.unmount()));
+  afterEach(() => { act(() => renderer.unmount()); jest.useRealTimers(); });
 
   it("renders scatter points without connections and exposes every overlapping reading", () => {
     expect(text("Last 7 days")).toBe(true);
@@ -99,7 +100,7 @@ describe("Review Trends", () => {
     press("Next glucose point");
     expect(text("112 mg/dL")).toBe(true);
     expect(hasLabel(`Reading 112 mg/dL, ${formatDateTime(mockMeasurements[0].measuredAt, "24h")}, Fasting`)).toBe(true);
-    press("Use mmol/L for glucose");
+    act(() => mockChangeSettingsUnit("mmol/L"));
     expect(hasLabel("Average: 6.2 mmol/L")).toBe(true);
     expect(text("6.2 mmol/L")).toBe(true);
     expect(hasLabel("Lowest: 6.2 mmol/L")).toBe(true);
@@ -144,6 +145,191 @@ describe("Review Trends", () => {
     act(() => mockChangeSettingsUnit("mmol/L"));
     expect(hasLabel("Average: 7.5 mmol/L")).toBe(true);
     expect(text("10.0 mmol/L")).toBe(true);
+  });
+
+  it("toggles stable IDs, switches readings, dismisses on background and clears removed selections", () => {
+    const dot = (id: string) => renderer.root.findAll((node) => node.props.testID === `scatter-hit-${id}` && typeof node.props.onPress === "function")[0];
+    const tooltip = () => renderer.root.findAll((node) => node.props.testID === "scatter-tooltip").length > 0;
+    act(() => dot("today").props.onPress()); expect(tooltip()).toBe(true);
+    act(() => dot("today").props.onPress()); expect(tooltip()).toBe(false);
+    act(() => dot("today").props.onPress());
+    act(() => dot("duplicate").props.onPress()); expect(text("Reading 2 of 2")).toBe(true);
+    act(() => renderer.root.findAll((node) => node.props.testID === "scatter-background" && node.props.onPress)[0].props.onPress());
+    expect(tooltip()).toBe(false);
+    act(() => dot("today").props.onPress());
+    mockMeasurements = mockMeasurements.filter((p) => p.id !== "today");
+    act(() => renderer.update(<TrendsScreen />)); expect(tooltip()).toBe(false);
+    mockMeasurements = [...mockMeasurements, record("today", 0)];
+    act(() => renderer.update(<TrendsScreen />)); expect(tooltip()).toBe(false);
+    act(() => dot("today").props.onPress());
+    press("Trends date filter"); press("Last 14 days"); expect(tooltip()).toBe(false);
+  });
+
+  it("shows the actual scale and a temporary notice only after range-dependent scale changes", () => {
+    expect(text("Chart scale adjusted to fit readings")).toBe(false);
+    mockMeasurements = [record("today", 0, 110), record("old", 10, 350)];
+    act(() => renderer.update(<TrendsScreen />));
+    expect(text("Glucose scale: 80–140 mg/dL")).toBe(true);
+    expect(text("Chart scale adjusted to fit readings")).toBe(false);
+    press("Trends date filter"); press("Last 14 days");
+    expect(text("Chart scale adjusted to fit readings")).toBe(true);
+    act(() => jest.advanceTimersByTime(3000));
+    expect(text("Chart scale adjusted to fit readings")).toBe(false);
+    press("Trends date filter"); press("Last 30 days");
+    expect(text("Chart scale adjusted to fit readings")).toBe(false);
+    press("Trends date filter"); press("Last 7 days");
+    expect(text("Chart scale adjusted to fit readings")).toBe(true);
+    press("Trends date filter"); press("Last 14 days");
+    act(() => jest.advanceTimersByTime(3000));
+    expect(text("Chart scale adjusted to fit readings")).toBe(false);
+  });
+
+  it("shows primary context counts and limited-data copy without progress bars when comparisons are off", () => {
+    act(() => renderer.root.findAll((node) => node.props.accessibilityRole === "switch" && node.props.onPress)[0].props.onPress());
+    expect(text("Average glucose for each recorded context during the selected period.")).toBe(true);
+    expect(text("Few measurements are available for each context. These averages may not represent usual glucose patterns.")).toBe(false);
+    expect(renderer.root.findAll((node) => node.props.className?.includes("bg-primary") && node.props.style?.width)).toHaveLength(0);
+    mockMeasurements = [record("other", 0)]; mockMeasurements[0].context = "other";
+    act(() => renderer.update(<TrendsScreen />));
+    expect(text("No readings in the primary contexts during this period.")).toBe(true);
+    expect(hasLabel("Average: 108 mg/dL")).toBe(true);
+  });
+
+  it.each([[2, 5, false], [3, 3, true], [5, 5, true]] as const)("uses neutral comparison copy for %s and %s readings", (currentCount, previousCount, showDifference) => {
+    mockMeasurements = [
+      ...Array.from({ length: currentCount }, (_, i) => record(`current-${i}`, i % 3, 126)),
+      ...Array.from({ length: previousCount }, (_, i) => record(`previous-${i}`, 7 + i % 3, 144))
+    ];
+    act(() => renderer.update(<TrendsScreen />));
+    expect(text("18 mg/dL lower than previous period")).toBe(showDifference);
+    expect(text("The number or timing of readings differs between periods, so the averages may not be directly comparable.")).toBe(false);
+    expect(text("Few measurements are available for each context. These averages may not represent usual glucose patterns.")).toBe(false);
+    if (currentCount >= 3) {
+      mockMeasurements = mockMeasurements.map((reading) => ({ ...reading, value: 144 }));
+      act(() => renderer.update(<TrendsScreen />));
+      expect(text("No change from previous period")).toBe(true);
+      mockMeasurements = mockMeasurements.map((reading) => ({ ...reading, value: reading.id.startsWith("current") ? 162 : 144 }));
+      act(() => renderer.update(<TrendsScreen />));
+      expect(text("18 mg/dL higher than previous period")).toBe(true);
+    }
+  });
+
+  it("compares each context using its own data and hides comparison details when toggled off", () => {
+    const contextRecords = (context: string, count: number, days: number, previous = false) => Array.from({ length: count }, (_, i) => ({ ...record(`${context}-${previous}-${i}`, (previous ? 7 : 0) + i % days, previous ? 144 : 126), context }));
+    mockMeasurements = [
+      ...contextRecords("fasting", 7, 6), ...contextRecords("fasting", 6, 5, true),
+      ...contextRecords("before_meal", 8, 5), ...contextRecords("before_meal", 2, 2, true),
+      ...contextRecords("after_meal", 5, 4), ...contextRecords("after_meal", 4, 3, true),
+      ...contextRecords("bedtime", 3, 3), ...contextRecords("other", 20, 6)
+    ];
+    act(() => renderer.update(<TrendsScreen />));
+    const toggle = () => renderer.root.findAll((node) => node.props.accessibilityRole === "switch" && node.props.onPress)[0];
+    expect(toggle().props.accessibilityState.checked).toBe(true);
+    expect(text("Average glucose for each recorded context during the selected period.")).toBe(true);
+    const row = (key: string) => renderer.root.findAll((node) => node.props.testID === `context-comparison-${key}`)[0];
+    const change = (key: string) => row(key).findAll((node) => node.props.testID === `context-change-${key}`);
+    expect(change("fasting")[0].props.weight).toBe("semibold");
+    expect(change("fasting")[0].props.children).toBe("18 mg/dL lower");
+    expect(change("before_meal")).toHaveLength(0);
+    expect(change("after_meal")[0].props.weight).toBe("regular");
+    expect(change("bedtime")).toHaveLength(0);
+    expect(text("Limited comparison")).toBe(true);
+    expect(row("before_meal").findAllByType(Text).some((node) => node.props.children === "Limited comparison")).toBe(false);
+    expect(hasLabel("Fasting current average: 126 mg/dL")).toBe(true);
+    act(() => mockChangeSettingsUnit("mmol/L"));
+    expect(hasLabel("Fasting current average: 7.0 mmol/L")).toBe(true);
+    expect(hasLabel("Fasting previous average: 8.0 mmol/L")).toBe(true);
+    act(() => toggle().props.onPress());
+    expect(renderer.root.findAll((node) => node.props.testID === "context-comparison-fasting")).toHaveLength(0);
+    expect(text("Average glucose for each recorded context during the selected period.")).toBe(true);
+  });
+
+  it("shows one-day averages without a change indicator and retains previous-only context data", () => {
+    mockMeasurements = [
+      ...Array.from({ length: 5 }, (_, i) => record(`current-${i}`, 0, 126)),
+      ...Array.from({ length: 5 }, (_, i) => record(`previous-${i}`, 7 + i % 3, 144)),
+      { ...record("bedtime-previous", 8, 118), context: "bedtime" }
+    ];
+    act(() => renderer.update(<TrendsScreen />));
+    expect(renderer.root.findAll((node) => node.props.testID === "context-change-fasting")).toHaveLength(0);
+    expect(hasLabel("Fasting current average: 126 mg/dL")).toBe(true);
+    expect(hasLabel("Fasting previous average: 144 mg/dL")).toBe(true);
+    expect(text("Readings are concentrated on too few days. More recording days are needed for a preliminary comparison.")).toBe(false);
+    expect(text("Readings in one or more contexts were recorded across too few days to assess a consistent pattern.")).toBe(true);
+    expect(text("Limited comparison")).toBe(true);
+    expect(hasLabel("Bedtime previous average: 118 mg/dL")).toBe(true);
+    press("Trends date filter"); press("Last 14 days");
+    expect(renderer.root.findAll((node) => node.props.testID === "context-change-fasting")).toHaveLength(0);
+    expect(text("Limited comparison")).toBe(true);
+  });
+
+  it("shows the large average and a contextual limited-comparison information card", () => {
+    mockMeasurements = [
+      ...Array.from({ length: 6 }, (_, i) => record(`current-${i}`, i % 5, 125)),
+      record("previous-single", 8, 108)
+    ];
+    act(() => renderer.update(<TrendsScreen />));
+    expect(hasLabel("Average: 125 mg/dL")).toBe(true);
+    expect(text("6 readings across 5 recording days.")).toBe(true);
+    expect(text("Previous period: 108 mg/dL · 1 reading across 1 recording day.")).toBe(true);
+    const callout = renderer.root.findAll((node) => node.props.testID === "average-comparison-callout")[0];
+    const calloutText = callout.findAllByType(Text).map((node) => node.props.children);
+    expect(calloutText).toContain("Limited comparison");
+    expect(calloutText.join(" ")).not.toContain("The previous period has only one reading.");
+    press("About average glucose comparison");
+    const explanation = callout.findAllByType(Text).map((node) => node.props.children).join(" ");
+    expect(explanation).toContain("The previous period has only one reading, so there isn't enough data for a meaningful comparison.");
+    expect(explanation).not.toContain("The number or timing of readings differs between periods");
+    press("About average glucose comparison");
+    expect(callout.findAllByType(Text).map((node) => node.props.children).join(" ")).not.toContain("The previous period has only one reading.");
+    press("About average glucose comparison");
+    press("Dismiss About average glucose comparison");
+    expect(hasLabel("Dismiss About average glucose comparison")).toBe(false);
+    mockMeasurements = [
+      ...Array.from({ length: 6 }, (_, i) => record(`current-${i}`, i % 5, 125)),
+      ...Array.from({ length: 6 }, (_, i) => record(`previous-${i}`, 7 + i % 5, 125))
+    ];
+    act(() => renderer.update(<TrendsScreen />));
+    expect(renderer.root.findAll((node) => node.props.testID === "average-comparison-callout")).toHaveLength(0);
+  });
+
+  it("reveals general context guidance only on demand and keeps the comparison toggle independent", () => {
+    const guidance = "These averages describe recorded measurements, not overall glucose control. Comparisons may be less informative when few readings are available.";
+    expect(text(guidance)).toBe(false);
+    press("About glucose context averages");
+    expect(text(guidance)).toBe(true);
+    press("Close About glucose context averages");
+    expect(text(guidance)).toBe(false);
+    expect(text("Limited comparison")).toBe(true);
+    expect(renderer.root.findAllByType(Text).some((node) => typeof node.props.children === "string" && node.props.children.includes("Limited data for comparison. More readings across different days are needed to identify a consistent pattern."))).toBe(true);
+    act(() => renderer.root.findAll((node) => node.props.accessibilityRole === "switch" && node.props.onPress)[0].props.onPress());
+    expect(hasLabel("About context comparisons")).toBe(false);
+    expect(text("Limited data for comparison. More readings across different days are needed to identify a consistent pattern.")).toBe(false);
+  });
+
+  it("shows one shared limitation while retaining previous values and counts for sparse contexts", () => {
+    mockMeasurements = ["fasting", "before_meal", "after_meal", "bedtime"].flatMap((context, index) => [
+      { ...record(`${context}-current`, 0, 118), context },
+      ...(index < 3 ? [0, 1].map((day) => ({ ...record(`${context}-previous-${day}`, 7 + day, 125), context })) : [])
+    ]);
+    act(() => renderer.update(<TrendsScreen />));
+    const rows = renderer.root.findAll((node) => typeof node.type === "function" && node.props.row?.key);
+    for (const row of rows) {
+      expect(row.findAll((node) => node.props.accessibilityLabel?.startsWith("About "))).toHaveLength(0);
+      expect(row.findAll((node) => node.props.testID?.startsWith("context-change-"))).toHaveLength(0);
+    }
+    const summary = renderer.root.findAll((node) => node.props.testID === "context-comparison-summary" && typeof node.type === "string");
+    expect(summary).toHaveLength(1);
+    expect(summary[0].findAllByType(Text).filter((node) => node.props.children === "Limited data for comparison. More readings across different days are needed to identify a consistent pattern.")).toHaveLength(1);
+    expect(hasLabel("Fasting current average: 118 mg/dL")).toBe(true);
+    expect(hasLabel("Fasting previous average: 125 mg/dL")).toBe(true);
+    expect(text("· 2 readings")).toBe(true);
+    expect(text("No previous data")).toBe(true);
+    expect(text("Limited data for comparison. More readings across different days are needed to identify a consistent pattern.")).toBe(true);
+    act(() => renderer.root.findAll((node) => node.props.accessibilityRole === "switch" && node.props.onPress)[0].props.onPress());
+    expect(hasLabel("About context comparisons")).toBe(false);
+    expect(hasLabel("Fasting previous average: 125 mg/dL")).toBe(false);
+    expect(text("No previous data")).toBe(false);
   });
 
   it("validates custom dates, preserves the applied range on Cancel, and recovers from empty results", () => {

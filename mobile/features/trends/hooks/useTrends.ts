@@ -1,4 +1,7 @@
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
+import { contextAveragesExplanation, getComparisonInfo, getContextComparisonSummary } from "../services/trendsComparisonPresentation";
+import { compareTrends, compareTrendsContexts, getPreviousTrendsBounds } from "../services/trendsComparison";
+import { getTrendsScale } from "../services/trendsScale";
 import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
@@ -6,8 +9,9 @@ import { getTrendsBounds, summarizeTrends, trendsDateOptions } from "../services
 import { getTrendsDateRangeErrors, trendsDateRangeSchema } from "../schema/trendsDateRange";
 import type { TrendsDateRangeErrors, TrendsHelpers, TrendsMeasurement, TrendsRange, TrendsUnit } from "../types";
 
-  export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, helpers: TrendsHelpers) {
+export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, helpers: TrendsHelpers) {
   const { timeFormat } = useTimePreferences();
+  const [contextComparisonEnabled, setContextComparisonEnabled] = useState(true);
   const [range, setRange] = useState<TrendsRange>({ kind: "Last 7 days" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -26,13 +30,41 @@ import type { TrendsDateRangeErrors, TrendsHelpers, TrendsMeasurement, TrendsRan
   const bounds = useMemo(() => getTrendsBounds(range, new Date(year, month, day)), [range, year, month, day]);
   const { convertGlucose, formatGlucose, glucoseContextLabels } = helpers;
   const summary = useMemo(() => summarizeTrends(measurements, unit, bounds, { convertGlucose, formatGlucose, glucoseContextLabels }, timeFormat), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels, timeFormat]);
+  const previous = useMemo(() => summarizeTrends(measurements, unit, bounds ? getPreviousTrendsBounds(bounds) : null, { convertGlucose, formatGlucose, glucoseContextLabels }, timeFormat), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels, timeFormat]);
+  const comparison = useMemo(() => compareTrends(summary, previous), [summary, previous]);
+  const comparisonInfo = useMemo(() => getComparisonInfo(summary, comparison), [summary, comparison]);
+  const contextComparisons = useMemo(() => compareTrendsContexts(summary, previous), [summary, previous]);
+  const contextComparisonSummary = useMemo(() => getContextComparisonSummary(contextComparisons), [contextComparisons]);
+  const scale = useMemo(() => getTrendsScale(summary.points, unit), [summary.points, unit]);
+  const [scaleNotice, setScaleNotice] = useState({ start: bounds?.start, end: bounds?.end, unit, ...scale, visible: false });
+  if (scaleNotice.start !== bounds?.start || scaleNotice.end !== bounds?.end || scaleNotice.unit !== unit || scaleNotice.minimum !== scale.minimum || scaleNotice.maximum !== scale.maximum) {
+    const changedRange = scaleNotice.start !== bounds?.start || scaleNotice.end !== bounds?.end;
+    const changedScale = scaleNotice.minimum !== scale.minimum || scaleNotice.maximum !== scale.maximum;
+    setScaleNotice({ start: bounds?.start, end: bounds?.end, unit, ...scale, visible: changedRange && changedScale && scaleNotice.unit === unit });
+  }
+  useEffect(() => {
+    if (!scaleNotice.visible) return;
+    const timer = setTimeout(() => setScaleNotice((notice) => ({ ...notice, visible: false })), 3000);
+    return () => clearTimeout(timer);
+  }, [scaleNotice]);
   const selectedIndex = summary.points.findIndex((point) => point.id === selectedId);
   const selected = selectedIndex >= 0 ? summary.points[selectedIndex] : null;
+  // Reset during render so removed IDs cannot reopen if the reading returns later.
+  if (selectedId && selectedIndex < 0) setSelectedId(null);
   const changeDate = (field: "start" | "end", value: string) => { setDraft((previous) => ({ ...previous, [field]: value })); setErrors({}); };
   const selectRange = (next: TrendsRange) => { setRange(next); setSelectedId(null); };
+  function formatDifference(difference: number | null, includePeriod = true) {
+    if (difference === null) return null;
+    if (formatGlucose(Math.abs(difference), unit) === formatGlucose(0, unit)) return includePeriod ? "No change from previous period" : "No change";
+    return `${formatGlucose(Math.abs(difference), unit)} ${unit} ${difference < 0 ? "lower" : "higher"}${includePeriod ? " than previous period" : ""}`;
+  }
   return {
-    summary, bounds, unit, selected, selectedIndex,
-    selectPoint: setSelectedId,
+    summary, bounds, unit, selected, selectedIndex, comparison, contextComparisons, contextComparisonSummary, contextComparisonEnabled, setContextComparisonEnabled, scale, scaleAdjusted: scaleNotice.visible,
+    selectPoint: (id: string) => setSelectedId((previous) => previous === id ? null : id),
+    clearSelection: () => setSelectedId(null),
+    comparisonText: formatDifference(comparison.difference),
+    formatDifference, contextAveragesExplanation,
+    comparisonInfo,
     previousPoint: () => setSelectedId(summary.points[selectedIndex < 0 ? summary.points.length - 1 : (selectedIndex - 1 + summary.points.length) % summary.points.length]?.id ?? null),
     nextPoint: () => setSelectedId(summary.points[(selectedIndex + 1) % summary.points.length]?.id ?? null),
     formatValue: (value: number | null) => value === null ? "—" : `${formatGlucose(value, unit)} ${unit}`,

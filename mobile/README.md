@@ -339,6 +339,8 @@ Review → Trends is an offline demonstration in `features/trends/`:
   and the local demo snapshot.
 - `services/trends.ts` calculates date boundaries, normalized statistics,
   context averages, recording days, and chart geometry without React.
+  `services/trendsScale.ts` calculates padded, outward-rounded unit-specific display
+  bounds; `services/trendsComparison.ts` compares adjacent calendar-day periods.
 - `schema/` contains Zod validation for measurements and custom dates.
 - `api/mockTrends.ts` contains the small runtime demo dataset. History's former
   runtime mock is no longer present; test fixtures stay in `test-utils/`.
@@ -351,8 +353,63 @@ days. Apply commits the draft; Cancel keeps the applied dates.
 
 Each scatter point represents an individual reading at its actual timestamp;
 there are no connecting lines or hardcoded clinical bands. Tap a point for its
-value, local date/time, and context. Arrow controls allow selection of overlapping
-readings. All summaries use the same filtered records and exclude invalid data.
+value, local date/time, and context; tap it again to dismiss. Selecting another point
+switches the tooltip. Background taps and range changes dismiss it, and removed
+IDs are cleared. Arrow controls allow selection of overlapping readings.
+All summaries use the same filtered records and exclude invalid data. The overall
+average includes every context, while Glucose by Context shows only populated
+Fasting, Before meal, After meal, and Bedtime rows. Compact comparison-status
+labels expose provisional limitations through a tappable information disclosure.
+
+The scale includes every visible reading, pads the recorded range, clamps its lower
+bound to zero, and rounds outward to readable unit-specific steps. The caption
+shows the actual bounds. Range-dependent scale changes show a three-second notice.
+
+The average header uses a large readout and period counts. An information icon
+next to “Limited comparison” reveals one short, highest-priority explanation
+only when tapped. Tap the icon again, tap outside the compact dialog, use Close,
+or use the system back action to dismiss.
+
+The preceding comparison period has the same number of local calendar days, with
+exclusive end boundaries; elapsed hours may differ across DST. Both periods use
+the same validation and unit conversion. Fewer than three readings in either
+period suppresses the higher/lower indicator; three or more across at least two
+days in each period allows a preliminary comparison. One-day periods keep their
+averages and counts visible without a change indicator. Five readings across three days in each period and a similar context
+mix allows a more prominent numerical difference. Any context share differing by
+more than 20 percentage points flags a context-mix difference. The same threshold
+on six-hour local time buckets flags broad recording-time differences. Counts,
+context-mix differences, or timing differences trigger one neutral comparability
+message. These are provisional UX heuristics, not clinical standards, and do not
+verify meal intervals. Neither decreases nor increases are assigned clinical
+meaning or success/error colors.
+
+Glucose by Context shows period comparisons by default. The “Compare with previous
+period” circular check control can hide comparison details. Rows place the context
+name on the left and the current value, smaller unit label and neutral direction
+indicator on the right. The rounded context card has a heading information icon
+at the right edge, compact “Previous: average · count” details and subtle row
+dividers. Compact rows use token-based vertical spacing,
+with current counts and explicit previous averages/reading counts in the left
+column. “No previous data” appears when that context has no previous readings.
+Previous values remain visible even when sparse data suppresses a change arrow.
+One shared, secondary limited-data note sits below the rows when comparison
+limitations apply; individual rows do not repeat warning labels. The note
+disappears when comparisons are switched off. The heading information button
+reveals general guidance on demand, describing recorded averages rather than
+overall glucose control. Its compact dialog is dismissed by tapping outside, the
+icon, or Close. Overall glucose warning priority
+and all comparison calculations remain unchanged.
+Each primary context independently uses its own readings, averages and
+distinct recording days in both periods; total glucose counts never qualify a
+context row. No readings in either period makes that comparison unavailable;
+1–2 readings in either period shows averages/counts without a change indicator;
+3+ in both allows a preliminary difference across at least two days each. Five
+or more across at least three days each allows a prominent neutral difference.
+Five readings concentrated on fewer days remain preliminary; one-day data shows
+only the values and an explanation. Counts/timing warnings apply within each
+context. Contexts recorded only in the previous period remain visible when
+comparison is enabled. The overall average continues to include all contexts.
 Unit conversion reuses the established glucose conversion helper and rounds only
 for presentation. Trends uses the same saved display-unit preference as Settings;
 changing units in Settings updates Trends without changing stored readings.
