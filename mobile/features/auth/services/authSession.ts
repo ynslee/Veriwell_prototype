@@ -1,3 +1,6 @@
+import { mockUser } from "../../../fixtures/user";
+import { appConfig } from "../../../constants/appConfig";
+import { createMockAuthSession } from "../api/mockAuthSession";
 import { createAuthApi, type AuthApiOptions } from "../api/authApi";
 import { createRefreshTokenStore, type RefreshTokenStore } from "../api/refreshTokenStore";
 import { AuthApiError } from "../types";
@@ -111,3 +114,11 @@ export function createAuthSession({ tokenStore = createRefreshTokenStore(), ...a
     refreshAccessToken
   };
 }
+
+/** Select before constructing the real session, which initializes secure storage. */
+export function getAppAuthSession() {
+  if (appConfig.useMocks) return createMockAuthSession();
+  return appConfig.apiBaseUrl ? createAuthSession({ baseUrl: appConfig.apiBaseUrl }) : null;
+}
+
+export const getInitialAuthProfile = (): AccountProfile | null => appConfig.useMocks ? { ...mockUser } : null;

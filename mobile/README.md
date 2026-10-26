@@ -11,6 +11,50 @@ npm install
 npx expo start
 ```
 
+## Frontend mock and real modes
+
+```bash
+cd mobile
+npm run start:mock  # Fixture data; no backend or real login, even with .env.local
+npm run start:real  # Existing JWT login; configure EXPO_PUBLIC_API_BASE_URL
+```
+
+These scripts set `EXPO_PUBLIC_USE_MOCKS=true` or `false` and clear Metro's
+cache. They use inline environment variables supported by our Linux/macOS
+shells. Expo 57 loads standard env files, including `.env.local`; an existing
+process variable takes precedence. No `.env.mock` loader or dependency is needed.
+Stop Expo before switching modes and reload the app from the new process.
+
+For real mode, copy `.env.example` to `.env.local` and set a reachable API URL.
+You may also set `EXPO_PUBLIC_USE_MOCKS` in a standard env file. With plain
+`npm start`, a configured API URL selects real mode unless explicitly overridden;
+without a URL or flag, development defaults to mock mode. `start:real` requires
+an API URL for login/data; without one it retains the existing empty demo fallback.
+All runtime env reads live in `constants/appConfig.ts`. `__DEV__` forces mocks off
+in release bundles, regardless of the flag. A startup console message identifies
+mock mode.
+
+Mock auth starts authenticated as Alex Morgan with a dummy token. Sign-in,
+signup, and logout succeed and retain this identity; no auth requests, token
+refresh, or SecureStore operations occur. Logout retains session fixture edits.
+
+Typed fixtures live in `fixtures/`, organized by resource and exported through
+`fixtures/index.ts`. Edit those modules to update data; reuse the feature DTOs
+from `schemas/` or domain types from `types.ts`. Glucose timestamps are relative
+to startup so Today and History stay populated. Fixtures include low/high glucose,
+a device reading, null notes, long text, empty tag lists, and unused tags.
+Use a date range outside the fixtures or delete manual entries to inspect empty
+states. The glucose API pages at 20 entries to exercise loading more history.
+
+Glucose entry create/edit/delete, tag creation, and glucose settings are stored
+in memory until the JS session restarts. Medication dose marking keeps its
+existing in-memory behavior. Medications, Trends, and the default target now
+source their existing demo data from `fixtures/` in both modes; real-mode values
+and behavior are unchanged. Trends remains a separate demo dataset and does not
+track glucose edits. Tag rename/archive, medication CRUD persistence, network
+failure simulation, WebSockets, and push notifications are not implemented.
+Time-display preferences retain their existing local device storage behavior.
+
 ## Local Android development on Linux
 
 `npx expo prebuild` generates the native `android/` and `ios/` projects; it does

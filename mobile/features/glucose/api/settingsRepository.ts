@@ -1,3 +1,4 @@
+import { appConfig } from "../../../constants/appConfig";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { GlucoseSettings } from "../types";
 
@@ -39,8 +40,16 @@ export function createGlucoseSettingsApi(
   };
 }
 
+const mockSettings = new Map<string, string>();
+const mockStorage: SettingsStorage = {
+  getItem: async key => mockSettings.get(key) ?? null,
+  setItem: async (key, value) => { mockSettings.set(key, value); }
+};
+
 export function getGlucoseSettingsApi(
   sendToBackend?: GlucoseSettingsBackend
 ): GlucoseSettingsApi {
-  return createGlucoseSettingsApi(AsyncStorage, sendToBackend);
+  return appConfig.useMocks
+    ? createGlucoseSettingsApi(mockStorage)
+    : createGlucoseSettingsApi(AsyncStorage, sendToBackend);
 }

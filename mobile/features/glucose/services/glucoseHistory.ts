@@ -1,3 +1,5 @@
+import { appConfig } from "../../../constants/appConfig";
+import { createMockGlucoseEntriesApi } from "../api/mockGlucoseEntriesApi";
 import { createGlucoseEntriesApi, type GlucoseEntriesApiOptions, type GlucoseEntriesApi } from "../api/glucoseEntriesApi";
 import { createGlucoseSubmissionService } from "./glucoseSubmission";
 import type { GlucoseMeasurement, GlucoseMeasurementChanges, GlucoseTagOption, NewGlucoseMeasurement } from "../types";
@@ -70,7 +72,7 @@ export function createGlucoseHistoryService(api: GlucoseEntriesApi) {
 }
 
 export function createGlucoseBackend(options: GlucoseEntriesApiOptions) {
-  const api = createGlucoseEntriesApi(options);
+  const api = appConfig.useMocks ? createMockGlucoseEntriesApi() : createGlucoseEntriesApi(options);
   return createGlucoseHistoryService(api);
 }
 

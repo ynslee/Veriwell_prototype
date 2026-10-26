@@ -9,14 +9,16 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "eslint \"{app,components,features,hooks,constants,utils,providers,types,type-tests}/**/*.{js,jsx,ts,tsx}\" eslint/*.cjs eslint.config.cjs",
+    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests}/**/*.{js,jsx,ts,tsx}\" eslint/*.cjs eslint.config.cjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:design-system && npm run test:jest",
     "test:jest": "jest --runInBand",
     "test:e2e:build": "detox build -c android.attached.debug",
     "test:e2e": "detox test -c android.attached.debug",
     "test:design-system": "node --test eslint/design-system.test.cjs",
-    "typecheck:design-system": "tsc --project tsconfig.design-system.json --noEmit"
+    "typecheck:design-system": "tsc --project tsconfig.design-system.json --noEmit",
+    "start:mock": "EXPO_PUBLIC_USE_MOCKS=true expo start --clear",
+    "start:real": "EXPO_PUBLIC_USE_MOCKS=false expo start --clear"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.16",

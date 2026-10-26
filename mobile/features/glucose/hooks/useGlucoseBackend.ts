@@ -1,3 +1,4 @@
+import { appConfig } from "../../../constants/appConfig";
 import { useMemo } from "react";
 import { createGlucoseBackend, type GlucoseRemoteBackend } from "../services/glucoseHistory";
 
@@ -7,7 +8,7 @@ export function useGlucoseBackend(
   getAccessToken: () => Promise<string | null>,
   refreshAccessToken: () => Promise<string | null>
 ): GlucoseRemoteBackend | undefined {
-  const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+  const baseUrl = appConfig.useMocks ? "https://mock.invalid" : appConfig.apiBaseUrl;
   return useMemo(() => {
     if (!baseUrl || !accountId) return undefined;
     return { accountId, service: createGlucoseBackend({ baseUrl, getAccessToken, refreshAccessToken }) };

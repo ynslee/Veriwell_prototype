@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
-import { createAuthSession } from "../services/authSession";
+import { getAppAuthSession, getInitialAuthProfile } from "../services/authSession";
+import { appConfig } from "../../../constants/appConfig";
 import type { AccountProfile, RegistrationRequest, SignInRequest } from "../schemas/authApi";
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "demo";
@@ -18,12 +19,9 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: PropsWithChildren) {
-  const session = useMemo(() => {
-    const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
-    return baseUrl ? createAuthSession({ baseUrl }) : null;
-  }, []);
-  const [status, setStatus] = useState<AuthStatus>(session ? "loading" : "demo");
-  const [profile, setProfile] = useState<AccountProfile | null>(null);
+  const session = useMemo(() => getAppAuthSession(), []);
+  const [status, setStatus] = useState<AuthStatus>(appConfig.useMocks ? "authenticated" : session ? "loading" : "demo");
+  const [profile, setProfile] = useState<AccountProfile | null>(getInitialAuthProfile);
   const [error, setError] = useState<Error | null>(null);
   const revision = useRef(0);
 
@@ -66,8 +64,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const signOut = useCallback(async () => {
     setError(null);
     revision.current++;
-    setProfile(null);
-    setStatus(session ? "unauthenticated" : "demo");
+    setProfile(getInitialAuthProfile());
+    setStatus(appConfig.useMocks ? "authenticated" : session ? "unauthenticated" : "demo");
     try { await session?.signOut(); }
     catch (cause) { setError(cause instanceof Error ? cause : new Error("Could not complete sign-out.")); }
   }, [session]);

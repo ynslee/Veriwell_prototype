@@ -1,8 +1,2 @@
-import type { GlucoseRecommendation } from "../types";
-
-// Default suggestion for the optional target editor in Care settings.
-export const demoGlucoseRecommendation: GlucoseRecommendation = {
-  id: "prototype-default-v1",
-  target: { low: 70, high: 180, unit: "mg/dL" },
-  isDemo: true
-};
+// Existing demo API remains available in real mode with the same data.
+export { demoGlucoseRecommendation } from "../../../fixtures/settings";
