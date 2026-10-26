@@ -1,3 +1,4 @@
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { useState } from "react";
 import { Alert, Platform } from "react-native";
 
@@ -12,6 +13,7 @@ import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schema/glucoseF
 import type { GlucoseFormDraft, GlucoseFormErrors, GlucoseUnit } from "../types";
 
 export function useEditGlucoseForm(measurementId?: string) {
+  const { formatDateTime } = useTimePreferences();
   const router = useGlucoseNavigation();
   const validationScroll = useGlucoseValidationScroll();
   const { measurements, preferredUnit, updateMeasurement, deleteMeasurement, isRemote } = useGlucose();
@@ -56,8 +58,8 @@ export function useEditGlucoseForm(measurementId?: string) {
     showServerTrendAction: trendSuggestion.overridden && trendSuggestion.status !== "unavailable",
     useServerTrend: trendSuggestion.useServerTrend,
     sourceLabel: measurement?.source === "manual" ? "Manual entry" : "Device",
-    createdAtLabel: measurement ? new Date(measurement.createdAt).toLocaleString() : "",
-    updatedAtLabel: measurement ? new Date(measurement.updatedAt).toLocaleString() : "",
+    createdAtLabel: measurement ? formatDateTime(measurement.createdAt) : "",
+    updatedAtLabel: measurement ? formatDateTime(measurement.updatedAt) : "",
     saving,
     deleting,
     close,

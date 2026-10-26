@@ -49,7 +49,7 @@ export function createNewGlucoseFormSchema(now = new Date()) {
     }
 
     const validTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(data.timeInput.trim());
-    if (!validTime) issue("timeInput", "Enter the time as HH:MM using the 24-hour clock.");
+    if (!validTime) issue("timeInput", "Enter a valid time with hours and minutes.");
     if (validDate && validTime) {
       const measuredAt = buildMeasuredAt(date, data.timeInput);
       if (!measuredAt) {

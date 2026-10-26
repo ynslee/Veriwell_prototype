@@ -11,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { colors } from "../constants/theme";
 import { fontWeights, sizing, spacing } from "../constants/tokens";
 import { useGlucoseBackend, GlucoseProvider } from "../features/glucose";
+import { TimePreferencesProvider } from "../providers/TimePreferencesProvider";
 import { AppQueryProvider } from "../providers/AppQueryProvider";
 import { AuthProvider, useAuth } from "../features/auth";
 import { MedicationProvider } from "../features/medications/hooks/MedicationProvider";
@@ -18,7 +19,7 @@ import { MedicationProvider } from "../features/medications/hooks/MedicationProv
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AuthProvider><ApplicationProviders /></AuthProvider>
+      <TimePreferencesProvider><AuthProvider><ApplicationProviders /></AuthProvider></TimePreferencesProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { useRouter } from "expo-router";
 
 import {
@@ -18,9 +19,10 @@ import {
   parseGlucoseValue,
   parseGlucoseTargetInput
 } from "../services/glucose";
-import { buildMeasuredAt, formatDayLabel, formatTime, getCurrentTimeInput, getMeasurementDateTimeInputs } from "../../../utils/date";
+import { buildMeasuredAt, formatDayLabel, getCurrentTimeInput, getMeasurementDateTimeInputs } from "../../../utils/date";
 
 export function useGlucoseView() {
+  const { formatTime, formatDateTime } = useTimePreferences();
   return {
     buildMeasuredAt,
     getMeasurementDateTimeInputs,
@@ -31,6 +33,7 @@ export function useGlucoseView() {
     formatGlucoseTarget,
     formatMeasurementValue,
     formatTime,
+    formatDateTime,
     getCurrentTimeInput,
     getGlucoseStatus,
     getGlucoseTarget,

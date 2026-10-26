@@ -1,3 +1,4 @@
+import { TimeInput } from "../../../components/TimeInput";
 import type { Ref } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
@@ -71,7 +72,7 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
             <View ref={registerField?.("timeInput")} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
               <Text className="mb-sm text-small text-text-muted">Time</Text>
               <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
-                <TextInput accessibilityLabel="Measurement time" placeholder="HH:MM" onChangeText={form.changeTime} onBlur={onTimeBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.timeInput} />
+                <TimeInput accessibilityLabel="Measurement time" onChangeText={form.changeTime} onBlur={onTimeBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.timeInput} />
                 <Pressable accessibilityRole="button" accessibilityLabel="Open measurement clock" onPress={form.openClock} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
               </View>
               {fieldErrors.timeInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{fieldErrors.timeInput}</Text> : null}

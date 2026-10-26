@@ -7,6 +7,7 @@ import { CareSettingsSection } from "./CareSettingsSection";
 import { GlucoseUnitSelector } from "./GlucoseUnitSelector";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
+import { TimeFormatSetting } from "../../../components/TimeFormatSetting";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { Text } from "../../../components/ui/Text";
 import { colors, shadows, sizing } from "../../../constants/tokens";
@@ -64,6 +65,10 @@ export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
           subtitle="Default unit, glucose reminders, and manual entry preferences"
           tone="placeholder"
         />
+      </CareSettingsSection>
+
+      <CareSettingsSection title="Time format">
+        <TimeFormatSetting />
       </CareSettingsSection>
 
       <CareSettingsSection title="Glucose units">

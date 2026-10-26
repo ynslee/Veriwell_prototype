@@ -6,7 +6,7 @@ import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 
 export function RemoteGlucoseDetails({ measurementId }: { measurementId?: string }) {
   const { measurements, preferredUnit, historyLoading, historyError } = useGlucose();
-  const { formatMeasurementValue, glucoseContextLabels } = useGlucoseView();
+  const { formatDateTime, formatMeasurementValue, glucoseContextLabels } = useGlucoseView();
   const router = useGlucoseNavigation();
   const measurement = measurements.find(item => item.id === measurementId);
   return (
@@ -22,7 +22,7 @@ export function RemoteGlucoseDetails({ measurementId }: { measurementId?: string
         <View className="mb-lg gap-md rounded-md border border-border bg-surface p-lg">
           <Text variant="headline" constrained>{formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}</Text>
           <Text variant="small">{glucoseContextLabels[measurement.context]}</Text>
-          <Text variant="small">{new Date(measurement.measuredAt).toLocaleString()}</Text>
+          <Text variant="small">{formatDateTime(measurement.measuredAt)}</Text>
           {measurement.tags?.length ? <Text variant="small">Tags: {measurement.tags.join(", ")}</Text> : null}
           {measurement.note ? <Text variant="small">{measurement.note}</Text> : null}
           <Text variant="caption" tone="muted">Source: {measurement.source === "manual" ? "Manual entry" : "Device"}</Text>

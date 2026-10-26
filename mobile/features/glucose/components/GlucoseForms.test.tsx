@@ -7,6 +7,7 @@ import { GlucoseDetailsScreen } from "./GlucoseDetailsScreen";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { GlucoseTestProvider as GlucoseProvider } from "../../../test-utils/GlucoseTestProvider";
 import type { GlucoseMeasurement } from "../types";
+import { TimePreferencesContext } from "../../../providers/TimePreferencesProvider";
 
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
@@ -30,6 +31,27 @@ describe("glucose forms", () => {
   const input = (label: string) => renderer.root.findAllByType(TextInput)
     .find((node) => node.props.accessibilityLabel === label)!;
   const button = (label: string) => renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
+
+  it("saves 12-hour glucose input as the same local instant converted to UTC", async () => {
+    const submit = jest.fn(async (entry) => ({ ...entry, id: "twelve-hour", createdAt: entry.measuredAt, updatedAt: entry.measuredAt }));
+    await act(async () => {
+      renderer = create(<TimePreferencesContext.Provider value={{ timeFormat: "12h", setTimeFormat: jest.fn(), error: null }}>
+        <GlucoseProvider submitGlucoseEntry={submit}><Probe /><AddGlucoseScreen /></GlucoseProvider>
+      </TimePreferencesContext.Provider>);
+    });
+    act(() => {
+      input("Blood glucose value").props.onChangeText("6.4");
+      button("Fasting").props.onPress();
+      input("Measurement date").props.onChangeText("28-02-2025");
+      input("Measurement time").props.onChangeText("08:15");
+    });
+    // Explicitly choose PM regardless of the current clock used to seed the form.
+    const period = button("Measurement time AM/PM").findByType(Text).props.children;
+    if (period === "AM") act(() => button("Measurement time AM/PM").props.onPress());
+    await act(async () => button("Save glucose measurement").props.onPress());
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit.mock.calls[0][0].measuredAt).toBe(new Date(2025, 1, 28, 20, 15).toISOString());
+  });
 
   it("rechecks all errors on Save without losing input or navigating, then saves after correction", async () => {
     await act(async () => {
@@ -234,7 +256,7 @@ describe("glucose forms", () => {
     act(() => button("Save glucose changes").props.onPress());
     expect(message(unit === "mg/dL" ? "Use only number for mg/dL" : "Use no more than one decimal place for mmol/L.")).toBe(true);
     expect(message("Enter the date as DD-MM-YYYY (day-month-year).")).toBe(true);
-    expect(message("Enter the time as HH:MM using the 24-hour clock.")).toBe(true);
+    expect(message("Enter a valid time with hours and minutes.")).toBe(true);
     expect(input("Blood glucose value").props.value).toBe("6.44");
     expect(state.measurements.find((record) => record.id === id)).toBe(original);
     expect(mockBack).not.toHaveBeenCalled();

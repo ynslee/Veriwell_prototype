@@ -1,8 +1,4 @@
-const timeFormatter = new Intl.DateTimeFormat(undefined, {
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true
-});
+export { formatTime } from "./time";
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "short",
@@ -13,10 +9,6 @@ function startOfDay(date: Date): Date {
   const copy = new Date(date);
   copy.setHours(0, 0, 0, 0);
   return copy;
-}
-
-export function formatTime(isoDate: string): string {
-  return timeFormatter.format(new Date(isoDate));
 }
 
 export function formatDayLabel(isoDate: string): string {
