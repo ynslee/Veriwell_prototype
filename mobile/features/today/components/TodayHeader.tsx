@@ -7,12 +7,14 @@ import { colors, shadows, sizing } from "../../../constants/tokens";
 const dashboardMenuItems = ["Glucose", "Meal", "Medication", "Fasting", "Activity"];
 
 interface TodayHeaderProps {
+  greeting: string;
   isDashboardMenuOpen: boolean;
   onSelectDashboardMenuItem: (item: string) => void;
   onToggleDashboardMenu: () => void;
 }
 
 export function TodayHeader({
+  greeting,
   isDashboardMenuOpen,
   onSelectDashboardMenuItem,
   onToggleDashboardMenu
@@ -52,7 +54,7 @@ export function TodayHeader({
             </View>
           ) : null}
         </View>
-        <Text variant="page-title" weight="black" className="mb-sm">Good morning, Alex</Text>
+        <Text variant="page-title" weight="black" className="mb-sm">{greeting}</Text>
         <Text variant="body-lg" weight="bold" tone="muted">Here is your summary for today.</Text>
       </View>
 

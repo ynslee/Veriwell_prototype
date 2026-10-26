@@ -6,6 +6,7 @@ import { colors } from "../../../constants/theme";
 import { GlucoseSummaryCard } from "../../glucose/components/GlucoseSummaryCard";
 import { useGlucose } from "../../glucose/hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../../glucose/hooks/useGlucoseView";
+import { useTodayGreeting } from "../hooks/useTodayGreeting";
 import { DashboardMetricTile } from "./DashboardMetricTile";
 import { TodayHeader } from "./TodayHeader";
 import { TodayInsightCard } from "./TodayInsightCard";
@@ -13,6 +14,7 @@ import { TodayLogSection } from "./TodayLogSection";
 import { TodayNextUpCard } from "./TodayNextUpCard";
 
 export function TodayScreen() {
+  const greeting = useTodayGreeting();
   const { latestMeasurement, measurements, preferredUnit, target, isRemote, historyLoading, historyError, refreshHistory } = useGlucose();
   const router = useGlucoseNavigation();
   const {
@@ -48,6 +50,7 @@ export function TodayScreen() {
   return (
     <ScreenContainer maxWidth="dashboard">
       <TodayHeader
+        greeting={greeting}
         isDashboardMenuOpen={isDashboardMenuOpen}
         onSelectDashboardMenuItem={selectDashboardMenuItem}
         onToggleDashboardMenu={() => setIsDashboardMenuOpen((isOpen) => !isOpen)}

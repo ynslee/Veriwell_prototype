@@ -11,6 +11,7 @@ const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("../../../components/icons/AppIcon", () => ({ __esModule: true, default: () => null }));
+jest.mock("../../auth/hooks/AuthProvider", () => ({ useAuth: () => ({ profile: { displayName: "Dorian" } }) }));
 
 describe("Today supporting components", () => {
   let renderer: ReactTestRenderer;
@@ -25,6 +26,8 @@ describe("Today supporting components", () => {
     await act(async () => { renderer = create(<GlucoseTestProvider><TodayScreen /></GlucoseTestProvider>); });
     press("Open health area menu");
     const originalHeader = renderer.root.findByType(TodayHeader);
+    expect(originalHeader.props.greeting).toMatch(/^Good (morning|afternoon|evening), Dorian$/);
+    expect(originalHeader.findAllByType(Text).some((node) => node.props.children === originalHeader.props.greeting)).toBe(true);
     for (const width of [320, 360, 412, 600, 840, 1024, 320]) {
       act(() => Dimensions.set({ window: { ...initialWindow, width, height: 320, fontScale: 2 } }));
       expect(renderer.root.findByType(TodayHeader)).toBe(originalHeader);

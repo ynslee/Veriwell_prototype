@@ -15,6 +15,7 @@ jest.mock("../../glucose/hooks/useGlucoseView", () => ({
 }));
 jest.mock("../../glucose/components/GlucoseSummaryCard", () => ({ GlucoseSummaryCard: () => null }));
 jest.mock("./TodayHeader", () => ({ TodayHeader: () => null }));
+jest.mock("../hooks/useTodayGreeting", () => ({ useTodayGreeting: () => "Good morning" }));
 jest.mock("./TodayInsightCard", () => ({ TodayInsightCard: () => null }));
 jest.mock("./TodayLogSection", () => ({ TodayLogSection: () => null }));
 jest.mock("./TodayNextUpCard", () => ({ TodayNextUpCard: () => null }));
