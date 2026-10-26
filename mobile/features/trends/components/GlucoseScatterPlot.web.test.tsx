@@ -17,7 +17,7 @@ webTest("renders selectable scatter points on web without leaking native SVG pro
     summary: { count: 1, points: [point], average: 108 }, unit: "mg/dL", selected: null,
     selectPoint, previousPoint: jest.fn(), nextPoint: jest.fn(),
     formatValue: (value: number) => `${Math.round(value)} mg/dL`,
-    formatNumber: (value: number) => String(Math.round(value)), changeUnit: jest.fn()
+    formatNumber: (value: number) => String(Math.round(value))
   } as unknown as TrendsView;
   const container = document.createElement("div");
   document.body.appendChild(container);

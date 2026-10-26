@@ -355,7 +355,8 @@ value, local date/time, and context. Arrow controls allow selection of overlappi
 readings. All summaries use the same filtered records and exclude invalid data.
 Unit conversion reuses the established glucose conversion helper and rounds only
 for presentation. Trends uses the same saved display-unit preference as Settings;
-changing units in either place updates both without changing stored readings.
+changing units in Settings updates Trends without changing stored readings.
+Trends has no separate unit selector.
 
 The screen labels its values as example data. It does not access authenticated
 history, trigger requests, or change existing backend integration. Review uses

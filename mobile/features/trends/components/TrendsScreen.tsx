@@ -12,9 +12,9 @@ import { RecordingActivity, TrendsContexts, TrendsStatistics } from "./TrendsSum
 export function TrendsScreen() {
   const router = useRouter();
   const measurements = useTrendsData();
-  const { preferredUnit, setPreferredUnit } = useGlucose();
+  const { preferredUnit } = useGlucose();
   const helpers = useGlucoseView();
-  const model = useTrends(measurements, preferredUnit, helpers, setPreferredUnit);
+  const model = useTrends(measurements, preferredUnit, helpers);
   return <ScreenContainer>
     <ReviewHeader active="Trends" onSelect={(tab) => router.setParams({ view: tab === "Trends" ? "trends" : "history" })} />
     <TrendsDateFilter filters={model} />

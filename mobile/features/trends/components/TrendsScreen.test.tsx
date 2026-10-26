@@ -82,7 +82,7 @@ describe("Review Trends", () => {
     press("Trends date filter"); press("Last 90 days");
     expect(hasLabel("Measurements: 4")).toBe(true);
     expect(hasLabel("Average: 135 mg/dL")).toBe(true);
-    press("Use mmol/L for glucose");
+    act(() => mockChangeSettingsUnit("mmol/L"));
     expect(hasLabel("Average: 7.5 mmol/L")).toBe(true);
     expect(mockMeasurements[0].value).toBe(108);
     expect(mockMeasurements[0].unit).toBe("mg/dL");
@@ -129,8 +129,10 @@ describe("Review Trends", () => {
   it("follows Settings unit changes even after using the Trends unit controls", () => {
     press("Trends date filter"); press("Last 90 days");
     press("Next glucose point");
-    press("Use mmol/L for glucose");
-    expect(mockSavePreferredUnit).toHaveBeenLastCalledWith("mmol/L");
+    act(() => mockChangeSettingsUnit("mmol/L"));
+    expect(hasLabel("Use mg/dL for glucose")).toBe(false);
+    expect(hasLabel("Use mmol/L for glucose")).toBe(false);
+    expect(mockSavePreferredUnit).not.toHaveBeenCalled();
     expect(hasLabel("Average: 7.5 mmol/L")).toBe(true);
     act(() => mockChangeSettingsUnit("mg/dL"));
     expect(hasLabel("Average: 135 mg/dL")).toBe(true);

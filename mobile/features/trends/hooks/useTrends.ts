@@ -6,7 +6,7 @@ import { getTrendsBounds, summarizeTrends, trendsDateOptions } from "../services
 import { getTrendsDateRangeErrors, trendsDateRangeSchema } from "../schema/trendsDateRange";
 import type { TrendsDateRangeErrors, TrendsHelpers, TrendsMeasurement, TrendsRange, TrendsUnit } from "../types";
 
-export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, helpers: TrendsHelpers, changeUnit: (unit: TrendsUnit) => void) {
+  export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, helpers: TrendsHelpers) {
   const { timeFormat } = useTimePreferences();
   const [range, setRange] = useState<TrendsRange>({ kind: "Last 7 days" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, h
   const changeDate = (field: "start" | "end", value: string) => { setDraft((previous) => ({ ...previous, [field]: value })); setErrors({}); };
   const selectRange = (next: TrendsRange) => { setRange(next); setSelectedId(null); };
   return {
-    summary, bounds, unit, selected, selectedIndex, changeUnit,
+    summary, bounds, unit, selected, selectedIndex,
     selectPoint: setSelectedId,
     previousPoint: () => setSelectedId(summary.points[selectedIndex < 0 ? summary.points.length - 1 : (selectedIndex - 1 + summary.points.length) % summary.points.length]?.id ?? null),
     nextPoint: () => setSelectedId(summary.points[(selectedIndex + 1) % summary.points.length]?.id ?? null),
