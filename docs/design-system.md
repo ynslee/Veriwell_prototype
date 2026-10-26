@@ -480,6 +480,44 @@ After changing tokens or Tailwind config, restart Expo and reload the Tailwind
 language server if suggestions are stale. Keep complete class names in files
 covered by Tailwind's content paths (`app`, `components`, `features`).
 
+## Display and enter times
+
+Use `useTimePreferences()` from `mobile/hooks/useTimePreferences` for time text.
+The Settings → Time format choice applies across the app, defaults to 24-hour
+time, and persists on the device. Both formats use the device's current timezone.
+
+```tsx
+const { formatTime, formatDateTime, formatClockTime } = useTimePreferences();
+
+// A timestamp is an instant: convert it to device local time for display.
+<Text>{formatTime(measurement.measuredAt)}</Text>
+<Text>{formatDateTime(measurement.createdAt)}</Text>
+
+// A daily schedule is a wall-clock time, without a date to convert.
+<Text>{formatClockTime(dose.time)}</Text>
+```
+
+Use the shared `TimeInput` and `ClockPicker` from `mobile/components` for entry.
+Pass controlled `value`/`onChangeText` to `TimeInput`, and
+`value`/`onSelect`/`onClose` to `ClockPicker`. Values and successful selections
+are canonical `HH:mm`, even in 12-hour mode. `TimeInput` retains invalid or
+incomplete drafts for form validation; do not save them without validating.
+Use `editable={false}` for read-only times. Medication `FormField` supports
+`time` to include the shared input and clock button.
+
+Keep display formatting out of persistence. Measurement timestamps remain UTC
+ISO strings; the glucose form converts the entered local date and canonical time
+at submission. Changing the display preference must not change a draft's instant
+or a saved timestamp. For pure services, use `mobile/utils/time` and pass the
+current `timeFormat` explicitly. Avoid hard-coded AM/PM text and direct
+`toLocaleTimeString()`/`toLocaleString()` calls that bypass the preference.
+
+The Today chart shows eight elapsed hours, with ticks at even local hours. It
+omits skipped DST hours and adds UTC offsets when an hour repeats. Point values
+stay visible; point times are included in their accessibility labels. Tapping a
+dot opens that measurement. Use native `Pressable` targets above chart drawings,
+with at least 44dp touch targets and a label containing the value and time.
+
 ## Check a screen before review
 
 Run commands from `mobile/` using the Node version in `.node-version`:
