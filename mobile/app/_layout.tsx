@@ -1,4 +1,6 @@
+import { useTranslation } from "react-i18next";
 import "react-native-gesture-handler";
+import "../src/i18n";
 
 import "../global.css";
 
@@ -25,6 +27,7 @@ export default function RootLayout() {
 }
 
 function ApplicationProviders() {
+  const { t } = useTranslation(["common", "navigation"]);
   const { status, profile, getAccessToken, refreshAccessToken } = useAuth();
   const remote = useGlucoseBackend(profile?.id, getAccessToken, refreshAccessToken);
   return (
@@ -36,7 +39,7 @@ function ApplicationProviders() {
             screenOptions={{
               headerBackVisible: false,
               headerLeft: ({ canGoBack }) => canGoBack ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} hitSlop={spacing.sm} className="size-touch-compact items-center justify-center">
+                <Pressable accessibilityRole="button" accessibilityLabel={t("navigation:screens.backLabel")} onPress={() => router.back()} hitSlop={spacing.sm} className="size-touch-compact items-center justify-center">
                   <ArrowLeftIcon size={sizing["icon-md"]} color={colors.text} weight="regular" />
                 </Pressable>
               ) : null,
@@ -49,14 +52,14 @@ function ApplicationProviders() {
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Protected guard={status === "unauthenticated"}>
-              <Stack.Screen name="auth/login" options={{ title: "Sign in", headerShown: false }} />
-              <Stack.Screen name="auth/register" options={{ title: "Create account", headerShown: false }} />
+              <Stack.Screen name="auth/login" options={{ title: t("navigation:screens.loginTitle"), headerShown: false }} />
+              <Stack.Screen name="auth/register" options={{ title: t("navigation:screens.registerTitle"), headerShown: false }} />
             </Stack.Protected>
             <Stack.Protected guard={status === "authenticated" || status === "demo"}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="glucose/add" options={{ title: "Add glucose", presentation: "card" }} />
-              <Stack.Screen name="glucose/[id]" options={{ title: "Glucose reading" }} />
-              <Stack.Screen name="glucose/target" options={{ title: "Glucose target" }} />
+              <Stack.Screen name="glucose/add" options={{ title: t("navigation:screens.addGlucoseTitle"), presentation: "card" }} />
+              <Stack.Screen name="glucose/[id]" options={{ title: t("navigation:screens.glucoseDetailsTitle") }} />
+              <Stack.Screen name="glucose/target" options={{ title: t("navigation:screens.glucoseTargetTitle") }} />
               <Stack.Screen name="medications/add" options={{ headerShown: false }} />
               <Stack.Screen name="medications/search" options={{ headerShown: false, presentation: "modal" }} />
               <Stack.Screen name="medications/schedule" options={{ headerShown: false }} />

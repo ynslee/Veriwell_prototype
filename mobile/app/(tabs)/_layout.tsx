@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Tabs, router } from "expo-router";
 
 import { TabIcon } from "../../components/TabIcon";
@@ -8,6 +9,7 @@ import { colors } from "../../constants/theme";
 export const unstable_settings = { anchor: "today" };
 
 export default function TabsLayout() {
+  const { t } = useTranslation(["common", "navigation"]);
   return (
     <ScreenSafeAreaEdgesContext value={["top", "right", "left"]}>
       <Tabs
@@ -25,7 +27,7 @@ export default function TabsLayout() {
             tabBarIcon: ({ focused }) => (
               <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="home" />
             ),
-            title: "Home"
+            title: t("navigation:screens.homeTab")
           }}
         />
         <Tabs.Screen
@@ -34,19 +36,19 @@ export default function TabsLayout() {
             tabBarIcon: ({ focused }) => (
               <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="review" />
             ),
-            title: "Review"
+            title: t("navigation:screens.reviewTab")
           }}
         />
         <Tabs.Screen
           name="add"
           listeners={{ tabPress: (event) => { event.preventDefault(); router.push("/glucose/add"); } }}
           options={{
-            tabBarAccessibilityLabel: "Add",
+            tabBarAccessibilityLabel: t("navigation:screens.addTab"),
             tabBarIcon: ({ focused }) => (
               <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="add" />
             ),
             tabBarLabel: "",
-            title: "Add"
+            title: t("navigation:screens.addTab")
           }}
         />
         <Tabs.Screen
@@ -56,7 +58,7 @@ export default function TabsLayout() {
               <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="coach" />
             ),
             tabBarItemStyle: { opacity: 0.48 },
-            title: "Coach"
+            title: t("navigation:screens.coachTab")
           }}
         />
         <Tabs.Screen
@@ -65,14 +67,14 @@ export default function TabsLayout() {
             tabBarIcon: ({ focused }) => (
               <TabIcon color={focused ? colors.primary : colors.textMuted} focused={focused} name="care" />
             ),
-            title: "Care"
+            title: t("navigation:screens.careTab")
           }}
         />
         <Tabs.Screen
           name="medications"
           options={{
             href: null,
-            title: "Medications"
+            title: t("navigation:screens.medicationsTitle")
           }}
         />
       </Tabs>
