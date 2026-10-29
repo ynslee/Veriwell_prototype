@@ -1,5 +1,6 @@
+import { t } from "i18next";
 import { useState } from "react";
-import { getHistoryGroups, historyCategories, historyDateOptions } from "../services/history";
+import { getHistoryGroups, historyCategories, historyDateOptions, historyCategoryKeys, historyDateOptionKeys } from "../services/history";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
 import { historyDateRangeSchema } from "../schema/historyDateRange";
 import type { HistoryCategory, HistoryDateFilter, HistoryDateOption, HistoryRecord } from "../types";
@@ -17,9 +18,9 @@ export function useHistoryFilters<T extends HistoryRecord>(records: T[]) {
     setErrors({});
   };
   return {
-    category, categories: historyCategories, changeCategory: setCategory,
-    dateOptions: historyDateOptions, menuOpen, rangeOpen, draft, errors, calendarField,
-    dateLabel: dateFilter.kind === "Custom range" ? `${dateFilter.start} – ${dateFilter.end}` : dateFilter.kind,
+    category, categories: historyCategories.map((value) => ({ value, label: t(historyCategoryKeys[value]) })), changeCategory: setCategory,
+    dateOptions: historyDateOptions.map((value) => ({ value, label: t(historyDateOptionKeys[value]) })), menuOpen, rangeOpen, draft, errors, calendarField,
+    dateLabel: dateFilter.kind === "Custom range" ? t("history:filters.customRangeLabel", { start: dateFilter.start, end: dateFilter.end }) : t(historyDateOptionKeys[dateFilter.kind]),
     selectedDateOption: dateFilter.kind,
     groups: getHistoryGroups(records, category, dateFilter),
     openMenu: () => setMenuOpen(true), closeMenu: () => setMenuOpen(false),

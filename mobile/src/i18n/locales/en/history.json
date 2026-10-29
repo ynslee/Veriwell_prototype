@@ -1,1 +1,39 @@
-{}
+{
+  "screen": {
+    "title": "History",
+    "emptyMessage": "No records match these filters."
+  },
+  "filters": {
+    "dateLabel": "History date filter",
+    "dismissLabel": "Dismiss history date selection",
+    "customTitle": "Custom range",
+    "dateTitle": "Filter by date",
+    "closeLabel": "Close date filters",
+    "startLabel": "Start date",
+    "endLabel": "End date",
+    "startInputLabel": "History start date",
+    "endInputLabel": "History end date",
+    "startCalendarLabel": "Choose history start date",
+    "endCalendarLabel": "Choose history end date",
+    "cancelLabel": "Cancel custom range",
+    "applyLabel": "Apply custom range",
+    "dateHint": "Date format: DD-MM-YYYY",
+    "datePlaceholder": "DD-MM-YYYY",
+    "categoryLabel": "History category {{category}}",
+    "customRangeLabel": "{{start}} – {{end}}"
+  },
+  "categories": {
+    "allLabel": "All",
+    "glucoseLabel": "Glucose",
+    "mealsLabel": "Meals",
+    "medicationsLabel": "Meds",
+    "activityLabel": "Activity"
+  },
+  "dates": {
+    "todayLabel": "Today",
+    "yesterdayLabel": "Yesterday",
+    "sevenDaysLabel": "Last 7 days",
+    "thirtyDaysLabel": "Last 30 days",
+    "customLabel": "Custom range"
+  }
+}

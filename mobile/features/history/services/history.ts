@@ -1,8 +1,16 @@
+import { t } from "i18next";
 import type { HistoryRecord, HistoryCategory, HistoryDateFilter } from "../types";
 import { buildMeasuredAt, getMeasurementDateTimeInputs } from "../../../utils/date";
 
 export const historyCategories: HistoryCategory[] = ["All", "Glucose", "Meals", "Meds", "Activity"];
 export const historyDateOptions = ["Today", "Yesterday", "Last 7 days", "Last 30 days", "Custom range"] as const;
+
+export const historyCategoryKeys = {
+  All: "history:categories.allLabel", Glucose: "history:categories.glucoseLabel", Meals: "history:categories.mealsLabel", Meds: "history:categories.medicationsLabel", Activity: "history:categories.activityLabel"
+} as const;
+export const historyDateOptionKeys = {
+  Today: "history:dates.todayLabel", Yesterday: "history:dates.yesterdayLabel", "Last 7 days": "history:dates.sevenDaysLabel", "Last 30 days": "history:dates.thirtyDaysLabel", "Custom range": "history:dates.customLabel"
+} as const;
 
 export function getHistoryDateBounds(filter: HistoryDateFilter, now = new Date()) {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -42,7 +50,7 @@ export function getHistoryGroups<T extends HistoryRecord>(measurements: T[], cat
     const date = getMeasurementDateTimeInputs(measurement.measuredAt).date;
     let group = groups[groups.length - 1];
     if (!group || group.date !== date) {
-      group = { date, label: date === today ? "Today" : date === yesterday ? "Yesterday" : date, records: [] };
+      group = { date, label: date === today ? t("common:dates.todayLabel") : date === yesterday ? t("common:dates.yesterdayLabel") : date, records: [] };
       groups.push(group);
     }
     group.records.push(measurement);

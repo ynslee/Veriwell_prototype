@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 
@@ -12,6 +13,7 @@ import { HistoryDateFilter } from "./HistoryDateFilter";
 import { Text } from "../../../components/ui/Text";
 
 export function HistoryScreen() {
+  const { t } = useTranslation(["history"]);
   const records = useGlucoseHistoryRecords();
   const filters = useHistoryFilters(records);
   const router = useRouter();
@@ -23,17 +25,17 @@ export function HistoryScreen() {
       <HistoryDateFilter filters={filters} />
 
       <View className="mb-xl flex-row flex-wrap gap-sm">
-        {filters.categories.map((label) => (
+        {filters.categories.map(({ value, label }) => (
           <Pressable
-            key={label}
+            key={value}
             accessibilityRole="button"
-            accessibilityLabel={`History category ${label}`}
-            accessibilityState={{ selected: filters.category === label }}
-            onPress={() => filters.changeCategory(label)}
-            className={`min-h-touch-compact max-w-full justify-center rounded-full border px-lg py-sm ${filters.category === label ? "border-primary bg-primary" : "border-border bg-surface"}`}
+            accessibilityLabel={t("history:filters.categoryLabel", { category: label })}
+            accessibilityState={{ selected: filters.category === value }}
+            onPress={() => filters.changeCategory(value)}
+            className={`min-h-touch-compact max-w-full justify-center rounded-full border px-lg py-sm ${filters.category === value ? "border-primary bg-primary" : "border-border bg-surface"}`}
           >
             <Text
-              variant="small" weight="extrabold" tone={filters.category === label ? "inverse" : "muted"} constrained className="text-center"
+              variant="small" weight="extrabold" tone={filters.category === value ? "inverse" : "muted"} constrained className="text-center"
             >
               {label}
             </Text>
@@ -42,8 +44,8 @@ export function HistoryScreen() {
       </View>
 
       {filters.groups.length === 0 ? (
-        <SectionCard title="History">
-          <EmptyState title="No records match these filters." />
+        <SectionCard title={t("history:screen.title")}>
+          <EmptyState title={t("history:screen.emptyMessage")} />
         </SectionCard>
       ) : (
         <View className="overflow-hidden rounded-md border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>

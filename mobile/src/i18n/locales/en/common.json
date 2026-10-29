@@ -59,5 +59,11 @@
     "fridayLabel": "Fri",
     "saturdayLabel": "Sat",
     "sundayLabel": "Sun"
+  },
+  "dateValidation": {
+    "invalidDate": "Enter a valid date.",
+    "futureDate": "Future dates are not allowed.",
+    "reversedRange": "End date must be on or after start date.",
+    "rangeTooLong": "Choose a range of 100 days or fewer."
   }
 }
