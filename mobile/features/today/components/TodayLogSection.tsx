@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { Pressable, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
@@ -15,17 +16,18 @@ interface TodayLogSectionProps {
 }
 
 export function TodayLogSection({ measurements, onOpenHistory }: TodayLogSectionProps) {
+  const { t } = useTranslation(["today"]);
   return (
     <>
       <View className="mt-md mb-md flex-row flex-wrap items-baseline justify-between gap-sm">
-        <Text variant="section-title" weight="black" className="max-w-full shrink">Today log</Text>
+        <Text variant="section-title" weight="black" className="max-w-full shrink">{t("today:log.title")}</Text>
         <Pressable
-          accessibilityLabel="See all glucose history"
+          accessibilityLabel={t("today:log.historyLabel")}
           accessibilityRole="button"
           onPress={onOpenHistory}
           className="min-h-touch-compact max-w-full justify-center py-sm"
         >
-          <Text variant="body-lg" weight="black" tone="primary" constrained>See all</Text>
+          <Text variant="body-lg" weight="black" tone="primary" constrained>{t("today:log.historyButton")}</Text>
         </Pressable>
       </View>
 
@@ -47,14 +49,13 @@ function LogRow({
 }: {
   measurement: GlucoseMeasurement;
 }) {
+  const { t } = useTranslation(["today"]);
   const { preferredUnit } = useGlucose();
   const router = useGlucoseNavigation();
   const { formatMeasurementValue, formatTime, glucoseContextLabels } = useGlucoseView();
   return (
     <Pressable
-      accessibilityLabel={`Glucose measurement ${formatMeasurementValue(
-        measurement, preferredUnit
-      )} ${preferredUnit}`}
+      accessibilityLabel={t("today:log.readingLabel", { value: formatMeasurementValue(measurement, preferredUnit), unit: preferredUnit })}
       accessibilityRole="button"
       onPress={() => router.push({ pathname: "/glucose/[id]", params: { id: measurement.id } })}
       className="min-h-touch flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md"
@@ -67,7 +68,7 @@ function LogRow({
           {formatMeasurementValue(measurement, preferredUnit)} {preferredUnit}
         </Text>
         <Text variant="small" weight="semibold" tone="muted">
-          {formatTime(measurement.measuredAt)} - {glucoseContextLabels[measurement.context]}
+          {t("today:log.readingDescription", { time: formatTime(measurement.measuredAt), contextLabel: glucoseContextLabels[measurement.context] })}
         </Text>
       </View>
       <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} />
@@ -76,11 +77,12 @@ function LogRow({
 }
 
 function MealLogRow({ onOpenHistory }: { onOpenHistory: () => void }) {
+  const { t } = useTranslation(["today"]);
   const { formatClockTime } = useTimePreferences();
   const time = formatClockTime("07:15");
   return (
     <Pressable
-      accessibilityLabel={`Breakfast, ${time}, 45 grams carbs`}
+      accessibilityLabel={t("today:log.breakfastLabel", { time })}
       accessibilityRole="button"
       onPress={onOpenHistory}
       className="min-h-touch flex-row flex-wrap items-center gap-md border-b border-mock-border bg-mock-surface px-lg py-md opacity-mock"
@@ -89,8 +91,8 @@ function MealLogRow({ onOpenHistory }: { onOpenHistory: () => void }) {
         <AppIcon name="meal" size={sizing["icon-lg"]} color={colors.accent} />
       </View>
       <View className="min-w-0 flex-1 basis-1/2 gap-xs">
-        <Text variant="body-lg" weight="black">Breakfast</Text>
-        <Text variant="small" weight="semibold" tone="muted">{time} - 45g carbs</Text>
+        <Text variant="body-lg" weight="black">{t("today:log.breakfastTitle")}</Text>
+        <Text variant="small" weight="semibold" tone="muted">{t("today:log.breakfastDescription", { time })}</Text>
       </View>
       <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} />
     </Pressable>

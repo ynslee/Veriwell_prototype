@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import { isToday } from "../../../utils/date";
+import { formatNumber } from "../../../src/i18n/format";
 import { useMemo, useState } from "react";
 
 import { ScreenContainer } from "../../../components/ScreenContainer";
@@ -14,11 +17,11 @@ import { TodayLogSection } from "./TodayLogSection";
 import { TodayNextUpCard } from "./TodayNextUpCard";
 
 export function TodayScreen() {
+  const { t } = useTranslation(["today"]);
   const greeting = useTodayGreeting();
   const { latestMeasurement, measurements, preferredUnit, target, isRemote, historyLoading, historyError, refreshHistory } = useGlucose();
   const router = useGlucoseNavigation();
   const {
-    formatDayLabel,
     getGlucoseStatus,
     getReadingsInRange
   } = useGlucoseView();
@@ -29,9 +32,9 @@ export function TodayScreen() {
   const todayMeasurements = useMemo(
     () =>
       measurements.filter(
-        (measurement) => formatDayLabel(measurement.measuredAt) === "Today"
+        (measurement) => isToday(measurement.measuredAt)
       ),
-    [measurements, formatDayLabel]
+    [measurements]
   );
 
   const readingsInRange = getReadingsInRange(todayMeasurements, target);
@@ -73,26 +76,26 @@ export function TodayScreen() {
       <Grid cols={{ base: 2, md: 3 }} gap="md" className="mb-md">
         <DashboardMetricTile
           accentColor={colors.accent}
-          caption={isRemote ? "Loaded readings today" : "Goal: >70%"}
-          label={isRemote ? "Readings in range" : "Time in Range"}
+          caption={isRemote ? t("today:metrics.loadedCaption") : t("today:metrics.rangeGoalCaption")}
+          label={isRemote ? t("today:metrics.readingsLabel") : t("today:metrics.timeInRangeLabel")}
           progress={readingsInRange ?? 0}
-          value={timeInRange === null ? "—" : `${timeInRange}%`}
+          value={timeInRange === null ? "—" : formatNumber(timeInRange / 100, { style: "percent", maximumFractionDigits: 0 })}
         />
         <DashboardMetricTile
           accentColor={colors.primary}
-          caption="Goal: 8,000"
-          label="Steps"
+          caption={t("today:metrics.stepsGoalCaption", { goal: formatNumber(8000) })}
+          label={t("today:metrics.stepsLabel")}
           progress={0.68}
-          value="6,842"
+          value={formatNumber(6842)}
           tone="mock"
         />
         <DashboardMetricTile
           accentColor={colors.purple}
-          caption="On Board"
-          label="Active Insulin"
+          caption={t("today:metrics.insulinCaption")}
+          label={t("today:metrics.insulinLabel")}
           progress={0.52}
           unit="U"
-          value="1.2"
+          value={formatNumber(1.2, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
           tone="mock"
         />
       </Grid>

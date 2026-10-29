@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 
@@ -10,9 +11,10 @@ interface TodayNextUpCardProps {
 }
 
 export function TodayNextUpCard({ onPress }: TodayNextUpCardProps) {
+  const { t } = useTranslation(["today"]);
   return (
     <Pressable
-      accessibilityLabel="View lunch reminder"
+      accessibilityLabel={t("today:nextReminder.openLabel")}
       accessibilityRole="button"
       onPress={onPress}
       className="mb-md flex-row flex-wrap items-center gap-md rounded-md border border-mock-border bg-mock-surface p-md opacity-mock"
@@ -22,11 +24,11 @@ export function TodayNextUpCard({ onPress }: TodayNextUpCardProps) {
         <AppIcon name="reminder" size={sizing["icon-lg"]} color={colors.textMuted} />
       </View>
       <View className="min-w-0 flex-1 basis-1/3">
-        <Text variant="body-lg" weight="extrabold" className="mb-xs">Next up</Text>
-        <Text variant="small" weight="semibold" tone="muted">Lunch reminder</Text>
+        <Text variant="body-lg" weight="extrabold" className="mb-xs">{t("today:nextReminder.title")}</Text>
+        <Text variant="small" weight="semibold" tone="muted">{t("today:nextReminder.description")}</Text>
       </View>
       <View className="max-w-full flex-row items-center gap-xs">
-        <Text variant="small" weight="bold" tone="muted" constrained className="min-w-0 shrink">in 45 min</Text>
+        <Text variant="small" weight="bold" tone="muted" constrained className="min-w-0 shrink">{t("today:nextReminder.relativeTime")}</Text>
         <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} />
       </View>
     </Pressable>

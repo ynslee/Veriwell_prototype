@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { CaretRightIcon, SparkleIcon } from "phosphor-react-native";
 import { Text } from "../../../components/ui/Text";
@@ -9,24 +10,23 @@ interface TodayInsightCardProps {
 }
 
 export function TodayInsightCard({ onPress }: TodayInsightCardProps) {
+  const { t } = useTranslation(["today"]);
   return (
     <View
       className="flex-row flex-wrap items-center gap-md rounded-md border border-placeholder-border bg-placeholder-surface p-lg opacity-mock"
       style={cardShadow}
     >
       <View className="min-w-0 flex-1 basis-2/3">
-        <Text variant="section-title" weight="black" className="mb-md">AI Insight</Text>
+        <Text variant="section-title" weight="black" className="mb-md">{t("today:insight.title")}</Text>
         <Text variant="body-lg" weight="bold" className="mb-md">
-          Your glucose tends to rise after high-carb lunches. A 10-15 min walk
-          after eating may help.
-        </Text>
+          {t("today:insight.description")}</Text>
         <Pressable
-          accessibilityLabel="Open coach"
+          accessibilityLabel={t("today:insight.openLabel")}
           accessibilityRole="button"
           onPress={onPress}
           className="min-h-touch-compact max-w-full flex-row items-center gap-sm self-start rounded-full border border-border px-md py-sm"
         >
-          <Text variant="small" weight="extrabold" tone="primary" constrained className="min-w-0 shrink">View in Coach</Text>
+          <Text variant="small" weight="extrabold" tone="primary" constrained className="min-w-0 shrink">{t("today:insight.openButton")}</Text>
           <CaretRightIcon size={sizing["icon-sm"]} color={colors.primary} />
         </Pressable>
       </View>

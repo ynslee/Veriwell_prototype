@@ -13,6 +13,10 @@ function startOfDay(date: Date): Date {
   return copy;
 }
 
+export function isToday(isoDate: string): boolean {
+  return startOfDay(new Date(isoDate)).getTime() === startOfDay(new Date()).getTime();
+}
+
 export function formatDayLabel(isoDate: string): string {
   const date = startOfDay(new Date(isoDate));
   const today = startOfDay(new Date());

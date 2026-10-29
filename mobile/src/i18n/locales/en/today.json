@@ -1,1 +1,60 @@
-{}
+{
+  "header": {
+    "openMenuLabel": "Open health area menu",
+    "menuTitle": "Health areas",
+    "description": "Here is your summary for today.",
+    "notificationsLabel": "Notifications"
+  },
+  "insight": {
+    "title": "AI Insight",
+    "description": "Your glucose tends to rise after high-carb lunches. A 10-15 min walk after eating may help.",
+    "openLabel": "Open coach",
+    "openButton": "View in Coach"
+  },
+  "log": {
+    "title": "Today log",
+    "historyLabel": "See all glucose history",
+    "historyButton": "See all",
+    "breakfastTitle": "Breakfast",
+    "readingLabel": "Glucose measurement {{value}} {{unit}}",
+    "readingDescription": "{{time}} - {{contextLabel}}",
+    "breakfastLabel": "Breakfast, {{time}}, 45 grams carbs",
+    "breakfastDescription": "{{time}} - 45g carbs"
+  },
+  "nextReminder": {
+    "openLabel": "View lunch reminder",
+    "title": "Next up",
+    "description": "Lunch reminder",
+    "relativeTime": "in 45 min"
+  },
+  "metrics": {
+    "loadedCaption": "Loaded readings today",
+    "rangeGoalCaption": "Goal: >70%",
+    "readingsLabel": "Readings in range",
+    "timeInRangeLabel": "Time in Range",
+    "stepsLabel": "Steps",
+    "insulinCaption": "On Board",
+    "insulinLabel": "Active Insulin",
+    "stepsGoalCaption": "Goal: {{goal}}"
+  },
+  "areas": {
+    "glucoseLabel": "Glucose",
+    "mealLabel": "Meal",
+    "medicationLabel": "Medication",
+    "fastingLabel": "Fasting",
+    "activityLabel": "Activity",
+    "glucoseMenuLabel": "Health area Glucose",
+    "mealMenuLabel": "Health area Meal",
+    "medicationMenuLabel": "Health area Medication",
+    "fastingMenuLabel": "Health area Fasting",
+    "activityMenuLabel": "Health area Activity"
+  },
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening",
+    "morningNamed": "Good morning, {{name}}",
+    "afternoonNamed": "Good afternoon, {{name}}",
+    "eveningNamed": "Good evening, {{name}}"
+  }
+}
