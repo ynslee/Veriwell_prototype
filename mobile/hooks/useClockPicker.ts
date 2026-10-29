@@ -1,8 +1,13 @@
 import { t } from "i18next";
+import { formatNumber } from "../src/i18n/format";
 import { useRef, useState } from "react";
 import type { GestureResponderEvent, LayoutChangeEvent } from "react-native";
 import { clockDialGeometry, formatClockInput, getClockDialValueAtPoint, getClockInputParts, shiftClockMinute } from "../utils/datePicker";
 import { useTimePreferences } from "./useTimePreferences";
+
+function formatDialNumber(value: number, minimumIntegerDigits = 1) {
+  return formatNumber(value, { minimumIntegerDigits, maximumFractionDigits: 0, useGrouping: false });
+}
 
 export function useClockPicker(value: string) {
   const { timeFormat } = useTimePreferences();
@@ -20,8 +25,8 @@ export function useClockPicker(value: string) {
     is12Hour,
     period: hour >= 12 ? "PM" : "AM",
     setPeriod: (period: "AM" | "PM") => setHour(hour % 12 + (period === "PM" ? 12 : 0)),
-    hourLabel: String(is12Hour ? hour % 12 || 12 : hour).padStart(2, "0"),
-    minuteLabel: String(minute).padStart(2, "0"),
+    hourLabel: formatDialNumber(is12Hour ? hour % 12 || 12 : hour, 2),
+    minuteLabel: formatDialNumber(minute, 2),
     mode,
     time: formatClockInput(hour, minute),
     dialValue: mode === "hour" ? hour % 12 : minute / 5,
@@ -32,8 +37,8 @@ export function useClockPicker(value: string) {
         value,
         position: mode === "hour" ? index % 12 : index / 5,
         radius: mode === "hour" && index >= 12 ? clockDialGeometry.innerRadius : clockDialGeometry.outerRadius,
-        label: mode === "hour" && value !== 0 ? String(value) : String(value).padStart(2, "0"),
-        accessibilityLabel: mode === "hour" ? t("common:clock.hourValueLabel", { value }) : t("common:clock.minuteValueLabel", { value }),
+        label: formatDialNumber(value, mode === "hour" && value !== 0 ? 1 : 2),
+        accessibilityLabel: mode === "hour" ? t("common:clock.hourValueLabel", { value: formatDialNumber(value) }) : t("common:clock.minuteValueLabel", { value: formatDialNumber(value) }),
         selected: mode === "hour" ? (is12Hour ? hour % 12 === value % 12 : hour === value) : minute === value
       };
     }),

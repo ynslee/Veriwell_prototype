@@ -1,6 +1,7 @@
-import { useTranslation } from "react-i18next";
 import "react-native-gesture-handler";
 import "../src/i18n";
+
+import { useTranslation } from "react-i18next";
 
 import "../global.css";
 
@@ -27,7 +28,7 @@ export default function RootLayout() {
 }
 
 function ApplicationProviders() {
-  const { t } = useTranslation(["common", "navigation"]);
+  const { t } = useTranslation(["navigation"]);
   const { status, profile, getAccessToken, refreshAccessToken } = useAuth();
   const remote = useGlucoseBackend(profile?.id, getAccessToken, refreshAccessToken);
   return (

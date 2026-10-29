@@ -9,7 +9,7 @@ import { colors } from "../../constants/theme";
 export const unstable_settings = { anchor: "today" };
 
 export default function TabsLayout() {
-  const { t } = useTranslation(["common", "navigation"]);
+  const { t } = useTranslation(["navigation"]);
   return (
     <ScreenSafeAreaEdgesContext value={["top", "right", "left"]}>
       <Tabs

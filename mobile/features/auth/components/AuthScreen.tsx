@@ -8,7 +8,7 @@ import { Text } from "../../../components/ui/Text";
 import { fontScaling, typography } from "../../../constants/tokens";
 
 export function AuthScreen({ mode }: { mode: "login" | "register" }) {
-  const { t } = useTranslation(["common", "navigation", "auth", "glucose", "settings", "today", "history", "trends", "medications", "coach"]);
+  const { t } = useTranslation(["auth","common"]);
   const form = useAuthForm(mode);
   const isRegister = mode === "register";
   const errorFor = (name: string) => form.fieldErrors[name]?.join(" ");

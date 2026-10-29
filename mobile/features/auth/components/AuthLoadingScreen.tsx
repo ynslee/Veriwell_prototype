@@ -3,7 +3,7 @@ import { ActivityIndicator, View } from "react-native";
 import { Text } from "../../../components/ui/Text";
 
 export function AuthLoadingScreen() {
-  const { t } = useTranslation(["common", "navigation", "auth", "glucose", "settings", "today", "history", "trends", "medications", "coach"]);
+  const { t } = useTranslation(["auth"]);
   return (
     <View className="flex-1 items-center justify-center bg-background px-screen-x">
       <ActivityIndicator accessibilityLabel={t("auth:session.restoringLabel")} />

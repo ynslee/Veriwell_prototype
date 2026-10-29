@@ -9,7 +9,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src}/**/*.{js,jsx,ts,tsx}\" eslint/*.cjs eslint.config.cjs",
+    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src}/**/*.{js,jsx,ts,tsx}\" scripts/*.cjs eslint/*.cjs eslint.config.cjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:design-system && npm run test:jest",
     "test:jest": "jest --runInBand",
