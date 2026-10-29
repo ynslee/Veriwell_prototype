@@ -92,3 +92,26 @@ it("serializes overlapping choices in request order and rejects disabled languag
   expect(service.getActiveLanguage()).toBe("en");
   await expect(service.setLanguage("sv")).rejects.toThrow("Unsupported");
 });
+
+it("follows a changed device preference only in system mode without replacing the sentinel", async () => {
+  await service.initLanguage();
+  device.readDeviceLanguageCodes.mockReturnValue(["fi-FI"]);
+  await service.refreshSystemLanguage();
+  expect(service.getActiveLanguage()).toBe("fi");
+  expect(service.getLanguagePreference()).toBe("system");
+  expect(storage.writeLanguagePreference).not.toHaveBeenCalled();
+  await service.setLanguage("en");
+  device.readDeviceLanguageCodes.mockClear();
+  await service.refreshSystemLanguage();
+  expect(device.readDeviceLanguageCodes).not.toHaveBeenCalled();
+  expect(service.getActiveLanguage()).toBe("en");
+});
+
+it("keeps the current language when foreground resource loading fails", async () => {
+  await service.initLanguage();
+  device.readDeviceLanguageCodes.mockReturnValue(["fi"]);
+  loader.loadLanguage.mockRejectedValueOnce(new Error("load failed"));
+  await expect(service.refreshSystemLanguage()).rejects.toThrow("load failed");
+  expect(service.getActiveLanguage()).toBe("en");
+  expect(service.getLanguageSnapshot().error).toBe("refresh");
+});

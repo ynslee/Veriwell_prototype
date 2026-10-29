@@ -9,7 +9,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src}/**/*.{js,jsx,ts,tsx}\" scripts/*.cjs eslint/*.cjs eslint.config.cjs",
+    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src}/**/*.{js,jsx,ts,tsx}\" app.config.ts scripts/*.cjs eslint/*.cjs eslint.config.cjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:design-system && npm run test:jest",
     "test:jest": "jest --runInBand",
@@ -67,6 +67,7 @@
     "react-native-svg-transformer": "^1.5.3",
     "react-test-renderer": "19.3.0",
     "tailwindcss": "^3.4.19",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   },
   "engines": {

@@ -18,9 +18,11 @@ import { AppQueryProvider } from "../providers/AppQueryProvider";
 import { AuthProvider, useAuth } from "../features/auth";
 import { MedicationProvider } from "../features/medications/hooks/MedicationProvider";
 import { useLanguageBootstrap } from "../hooks/useLanguageBootstrap";
+import { useSystemLanguage } from "../hooks/useSystemLanguage";
 
 export default function RootLayout() {
   const { ready, onReadyLayout } = useLanguageBootstrap();
+  useSystemLanguage();
   if (!ready) return null;
   return (
     <View className="flex-1" onLayout={onReadyLayout}>

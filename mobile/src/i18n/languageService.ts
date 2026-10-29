@@ -23,7 +23,8 @@ function enqueue(operation: () => Promise<void>) {
   return result;
 }
 
-export const getAvailableLanguages = () => getEnabledLanguages();
+export const getAvailableLanguages = () => getEnabledLanguages(__DEV__);
+const supportedCodes = () => getSupportedLanguageCodes(__DEV__);
 export const getLanguageSnapshot = () => snapshot;
 export const getLanguagePreference = () => snapshot.preference;
 export const getActiveLanguage = () => i18n.language || defaultLanguage;
@@ -34,7 +35,7 @@ export function subscribeLanguage(listener: () => void) {
 }
 
 function detectLanguage() {
-  return resolveLanguage({ deviceLanguageCodes: readDeviceLanguageCodes(), supportedCodes: getSupportedLanguageCodes() });
+  return resolveLanguage({ deviceLanguageCodes: readDeviceLanguageCodes(), supportedCodes: supportedCodes() });
 }
 
 export function initLanguage(): Promise<void> {
@@ -43,7 +44,7 @@ export function initLanguage(): Promise<void> {
     let error: LanguageError = null;
     try {
       stored = await readLanguagePreference();
-      if (stored !== null && stored !== "system" && !getSupportedLanguageCodes().includes(stored)) {
+      if (stored !== null && stored !== "system" && !supportedCodes().includes(stored)) {
         stored = null;
         await clearLanguagePreference();
       }
@@ -53,7 +54,7 @@ export function initLanguage(): Promise<void> {
     }
     const preference = (stored ?? "system") as LanguagePreference;
     const detectedLanguage = detectLanguage();
-    const activeLanguage = resolveLanguage({ storedChoice: preference, deviceLanguageCodes: [detectedLanguage], supportedCodes: getSupportedLanguageCodes() });
+    const activeLanguage = resolveLanguage({ storedChoice: preference, deviceLanguageCodes: [detectedLanguage], supportedCodes: supportedCodes() });
     await loadLanguage(activeLanguage);
     await initializeI18n(activeLanguage);
     publish({ preference, detectedLanguage, activeLanguage, ready: true, error });
@@ -68,9 +69,9 @@ export async function setLanguage(preference: LanguagePreference): Promise<void>
   await initLanguage();
   return enqueue(async () => {
     try {
-      if (preference !== "system" && !getSupportedLanguageCodes().includes(preference)) throw new Error("Unsupported language preference");
+      if (preference !== "system" && !supportedCodes().includes(preference)) throw new Error("Unsupported language preference");
       const detectedLanguage = detectLanguage();
-      const activeLanguage = resolveLanguage({ storedChoice: preference, deviceLanguageCodes: [detectedLanguage], supportedCodes: getSupportedLanguageCodes() });
+      const activeLanguage = resolveLanguage({ storedChoice: preference, deviceLanguageCodes: [detectedLanguage], supportedCodes: supportedCodes() });
       await loadLanguage(activeLanguage);
       const previous = snapshot.preference;
       await writeLanguagePreference(preference);
@@ -83,6 +84,24 @@ export async function setLanguage(preference: LanguagePreference): Promise<void>
       publish({ preference, activeLanguage, detectedLanguage, error: null });
     } catch (error) {
       publish({ error: "save" });
+      throw error;
+    }
+  });
+}
+
+export async function refreshSystemLanguage(): Promise<void> {
+  await initLanguage();
+  return enqueue(async () => {
+    if (snapshot.preference !== "system") return;
+    try {
+      const detectedLanguage = detectLanguage();
+      if (detectedLanguage !== snapshot.activeLanguage) {
+        await loadLanguage(detectedLanguage);
+        await i18n.changeLanguage(detectedLanguage);
+      }
+      publish({ activeLanguage: detectedLanguage, detectedLanguage, error: null });
+    } catch (error) {
+      publish({ error: "refresh" });
       throw error;
     }
   });
