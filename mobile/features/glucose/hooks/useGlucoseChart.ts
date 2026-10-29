@@ -6,14 +6,14 @@ import type { GlucoseMeasurement } from "../types";
 import { useGlucose } from "./GlucoseProvider";
 
 export function useGlucoseChart(measurements: GlucoseMeasurement[]) {
-  const { timeFormat } = useTimePreferences();
+  const { timeFormat, language } = useTimePreferences();
   const [now, setNow] = useState(Date.now);
   const lastRequestedPage = useRef("");
   const { hasMoreHistory, historyLoadingMore, historyFetching, historyError, loadMoreHistory } = useGlucose();
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeZone = Intl.DateTimeFormat(language).resolvedOptions().timeZone;
   const recent = useMemo(() => getGlucoseChartMeasurements(measurements, now), [measurements, now]);
-  const timeLabels = useMemo(() => formatGlucoseChartTimes(recent, timeZone, timeFormat), [recent, timeFormat, timeZone]);
-  const ticks = useMemo(() => getGlucoseChartTicks(now, timeFormat, timeZone), [now, timeFormat, timeZone]);
+  const timeLabels = useMemo(() => formatGlucoseChartTimes(recent, timeZone, timeFormat, language), [recent, timeFormat, timeZone, language]);
+  const ticks = useMemo(() => getGlucoseChartTicks(now, timeFormat, timeZone, language), [now, timeFormat, timeZone, language]);
 
   useEffect(() => {
     // Move the axis each minute, and expire a reading at its exact window boundary.

@@ -17,9 +17,10 @@ export const resources = { common, navigation, auth, glucose, settings, today, h
 const initialResources: Record<string, Record<string, object>> = { [defaultLanguage]: resources };
 
 export function registerLanguageResources(code: string, namespaces: Record<string, object>) {
-  initialResources[code] = namespaces;
   if (i18n.isInitialized) {
     for (const [namespace, values] of Object.entries(namespaces)) i18n.addResourceBundle(code, namespace, values, true, true);
+  } else {
+    initialResources[code] = { ...initialResources[code], ...namespaces };
   }
 }
 

@@ -59,11 +59,40 @@ module.exports = [
   },
   {
     files: ["components/**/*.{js,jsx,ts,tsx}"],
+    ignores: ["**/*.{test,spec}.*"],
     rules: {
       "no-restricted-imports": restrictedImports([
         "../features/**",
-        "../app/**"
+        "../app/**",
+        "../src/i18n/api/**",
+        "../src/i18n/languageService",
+        "../src/i18n/loadLanguage"
       ])
+    }
+  },
+  {
+    files: ["hooks/useLanguage*.ts", "hooks/useSystemLanguage.ts"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../components/**", "../src/i18n/api/**", "../src/i18n/loadLanguage"
+      ], ["@react-native-async-storage/async-storage", "expo-localization"])
+    }
+  },
+  {
+    files: ["src/i18n/{languageService,loadLanguage,resolveLanguage,languages,index}.ts"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "./react", "../../hooks/**", "../../components/**"
+      ], ["react", "react-native", "react-i18next", "expo-router", "expo-localization", "@react-native-async-storage/async-storage"])
+    }
+  },
+  {
+    files: ["src/i18n/api/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": restrictedImports([
+        "../languageService", "../loadLanguage", "../react", "../../../hooks/**", "../../../components/**"
+      ], ["react", "react-native", "react-i18next", "expo-router"])
     }
   },
   {

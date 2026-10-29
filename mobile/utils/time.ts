@@ -1,3 +1,5 @@
+import { getFormattingLanguage } from "../src/i18n/format";
+
 export type TimeFormat = "12h" | "24h";
 export const defaultTimeFormat: TimeFormat = "24h";
 
@@ -5,12 +7,12 @@ export function timeOptions(format: TimeFormat, timeZone?: string): Intl.DateTim
   return { hour: format === "24h" ? "2-digit" : "numeric", minute: "2-digit", hourCycle: format === "24h" ? "h23" : "h12", timeZone };
 }
 
-export function formatTime(value: string | number | Date, format: TimeFormat = defaultTimeFormat, timeZone?: string) {
-  return new Intl.DateTimeFormat(undefined, timeOptions(format, timeZone)).format(new Date(value));
+export function formatTime(value: string | number | Date, format: TimeFormat = defaultTimeFormat, timeZone?: string, language = getFormattingLanguage()) {
+  return new Intl.DateTimeFormat(language, timeOptions(format, timeZone)).format(new Date(value));
 }
 
-export function formatDateTime(value: string | number | Date, format: TimeFormat = defaultTimeFormat) {
-  return new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", ...timeOptions(format) }).format(new Date(value));
+export function formatDateTime(value: string | number | Date, format: TimeFormat = defaultTimeFormat, language = getFormattingLanguage()) {
+  return new Intl.DateTimeFormat(language, { year: "numeric", month: "short", day: "numeric", ...timeOptions(format) }).format(new Date(value));
 }
 
 /** Clock values stay HH:mm internally, independently of their display format. */
@@ -29,11 +31,11 @@ export function canonicalClockTime(hour: number, minute: number) {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
-export function formatClockTime(value: string, format: TimeFormat = defaultTimeFormat) {
+export function formatClockTime(value: string, format: TimeFormat = defaultTimeFormat, language = getFormattingLanguage()) {
   const parts = parseClockTime(value);
   if (!parts) return value;
   // Scheduled wall-clock times have no date or timezone to convert.
-  return formatTime(new Date(2000, 0, 1, parts.hour, parts.minute), format);
+  return formatTime(new Date(2000, 0, 1, parts.hour, parts.minute), format, undefined, language);
 }
 
 export function clockInputParts(value: string, format: TimeFormat) {

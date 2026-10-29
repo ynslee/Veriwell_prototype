@@ -1,11 +1,7 @@
 import { t } from "i18next";
+import { getFormattingLanguage } from "../src/i18n/format";
 
 export { formatTime } from "./time";
-
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric"
-});
 
 function startOfDay(date: Date): Date {
   const copy = new Date(date);
@@ -31,7 +27,7 @@ export function formatDayLabel(isoDate: string): string {
     return t("common:dates.yesterdayLabel");
   }
 
-  return dateFormatter.format(date);
+  return new Intl.DateTimeFormat(getFormattingLanguage(), { month: "short", day: "numeric" }).format(date);
 }
 
 export function getCurrentTimeInput(): string {

@@ -11,7 +11,7 @@ import { getTrendsDateRangeErrors, trendsDateRangeSchema } from "../schema/trend
 import type { TrendsDateRangeErrors, TrendsHelpers, TrendsMeasurement, TrendsRange, TrendsUnit } from "../types";
 
 export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, helpers: TrendsHelpers) {
-  const { timeFormat } = useTimePreferences();
+  const { timeFormat, language } = useTimePreferences();
   const [contextComparisonEnabled, setContextComparisonEnabled] = useState(true);
   const [range, setRange] = useState<TrendsRange>({ kind: "Last 7 days" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -30,8 +30,8 @@ export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, h
   const year = now.getFullYear(), month = now.getMonth(), day = now.getDate();
   const bounds = useMemo(() => getTrendsBounds(range, new Date(year, month, day)), [range, year, month, day]);
   const { convertGlucose, formatGlucose, glucoseContextLabels } = helpers;
-  const summary = useMemo(() => summarizeTrends(measurements, unit, bounds, { convertGlucose, formatGlucose, glucoseContextLabels }, timeFormat), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels, timeFormat]);
-  const previous = useMemo(() => summarizeTrends(measurements, unit, bounds ? getPreviousTrendsBounds(bounds) : null, { convertGlucose, formatGlucose, glucoseContextLabels }, timeFormat), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels, timeFormat]);
+  const summary = useMemo(() => summarizeTrends(measurements, unit, bounds, { convertGlucose, formatGlucose, glucoseContextLabels }, timeFormat, language), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels, timeFormat, language]);
+  const previous = useMemo(() => summarizeTrends(measurements, unit, bounds ? getPreviousTrendsBounds(bounds) : null, { convertGlucose, formatGlucose, glucoseContextLabels }, timeFormat, language), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels, timeFormat, language]);
   const comparison = useMemo(() => compareTrends(summary, previous), [summary, previous]);
   const comparisonInfo = useMemo(() => getComparisonInfo(summary, comparison), [summary, comparison]);
   const contextComparisons = useMemo(() => compareTrendsContexts(summary, previous), [summary, previous]);

@@ -9,7 +9,7 @@ export function useLanguagePicker() {
   return {
     ...preferences, open, pending,
     visible: preferences.languages.length > 1,
-    show: () => setOpen(true),
+    show: () => { preferences.refreshDetectedLanguage(); setOpen(true); },
     close: () => { if (!pending) setOpen(false); },
     select: async (choice: LanguagePreference) => {
       if (pending) return;

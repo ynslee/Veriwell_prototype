@@ -115,3 +115,32 @@ it("keeps the current language when foreground resource loading fails", async ()
   expect(service.getActiveLanguage()).toBe("en");
   expect(service.getLanguageSnapshot().error).toBe("refresh");
 });
+
+it("refreshes the picker's detected name without changing an explicit choice", async () => {
+  await service.setLanguage("en");
+  device.readDeviceLanguageCodes.mockReturnValue(["fi-FI"]);
+  storage.writeLanguagePreference.mockClear();
+  service.refreshDetectedLanguage();
+  expect(service.getLanguageSnapshot().detectedLanguage).toBe("fi");
+  expect(service.getActiveLanguage()).toBe("en");
+  expect(service.getLanguagePreference()).toBe("en");
+  expect(storage.writeLanguagePreference).not.toHaveBeenCalled();
+});
+
+it("clears a saved development-only language in production", async () => {
+  const registry: typeof import("./languages") = jest.requireActual("./languages");
+  jest.mocked(registry.getSupportedLanguageCodes).mockRestore();
+  storage.readLanguagePreference.mockResolvedValue("fi");
+  device.readDeviceLanguageCodes.mockReturnValue(["fi-FI"]);
+  const development = __DEV__;
+  try {
+    Reflect.set(globalThis, "__DEV__", false);
+    await service.initLanguage();
+    expect(storage.clearLanguagePreference).toHaveBeenCalledTimes(1);
+    expect(service.getLanguagePreference()).toBe("system");
+    expect(service.getActiveLanguage()).toBe("en");
+    expect(service.getAvailableLanguages().map(({ nativeName }) => nativeName)).toEqual(["English"]);
+  } finally {
+    Reflect.set(globalThis, "__DEV__", development);
+  }
+});

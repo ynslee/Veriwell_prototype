@@ -1,4 +1,5 @@
 import { buildMeasuredAt, getMeasurementDateTimeInputs } from "./date";
+import { getFormattingLanguage } from "../src/i18n/format";
 
 // The existing clock's logical drawing space. Rendering and hit-testing share
 // these coordinates; they are geometry, not new theme sizing tokens.
@@ -19,7 +20,7 @@ export function getCalendarMonth(year: number, month: number, now = new Date()) 
   const count = new Date(year, month + 1, 0).getDate();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
   return {
-    label: first.toLocaleDateString(undefined, { month: "long", year: "numeric" }),
+    label: first.toLocaleDateString(getFormattingLanguage(), { month: "long", year: "numeric" }),
     days: Array.from({ length: Math.ceil((offset + count) / 7) * 7 }, (_, index) => {
       const day = index - offset + 1;
       if (day < 1 || day > count) return null;

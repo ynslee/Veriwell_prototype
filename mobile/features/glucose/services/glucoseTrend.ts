@@ -1,4 +1,5 @@
 import { t } from "i18next";
+import { getFormattingLanguage } from "../../../src/i18n/format";
 import type { GlucoseMeasurement, GlucoseTrendRequest, GlucoseTrendSuggestion } from "../types";
 import type { GlucoseTrendBackend } from "../api/glucoseMeasurements";
 import { glucoseTrendOptions, validateGlucoseMeasurement } from "./glucose";
@@ -18,7 +19,7 @@ export function buildGlucoseTrendRequest(
   dayStart.setHours(0, 0, 0, 0);
   return {
     ...reading, measurementId, dayStartAt: dayStart.toISOString(),
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    timeZone: Intl.DateTimeFormat(getFormattingLanguage()).resolvedOptions().timeZone
   };
 }
 

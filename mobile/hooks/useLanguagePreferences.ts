@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { getAvailableLanguages, getLanguageSnapshot, setLanguage, subscribeLanguage } from "../src/i18n/languageService";
+import { getAvailableLanguages, getLanguageSnapshot, refreshDetectedLanguage, setLanguage, subscribeLanguage } from "../src/i18n/languageService";
 import { getLanguage } from "../src/i18n/languages";
 
 export function useLanguagePreferences() {
@@ -9,6 +9,7 @@ export function useLanguagePreferences() {
     languages: getAvailableLanguages(),
     detectedNativeName: getLanguage(snapshot.detectedLanguage)!.nativeName,
     selectedNativeName: getLanguage(snapshot.activeLanguage)!.nativeName,
-    setLanguage
+    setLanguage,
+    refreshDetectedLanguage
   };
 }

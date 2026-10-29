@@ -40,7 +40,7 @@ function record(key, location) {
   if (defined.has(`${key}_one`) !== defined.has(`${key}_other`)) errors.push(`${location}: Incomplete plural forms for ${key}`);
 }
 
-for (const file of ["app", "components", "features", "hooks", "utils", "providers", "constants"].flatMap((dir) => files(path.join(root, dir)))) {
+for (const file of ["app", "components", "features", "hooks", "utils", "providers", "constants", "src"].flatMap((dir) => files(path.join(root, dir)))) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
   const location = (node) => `${path.relative(root, file)}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}`;
   const visit = (node) => {

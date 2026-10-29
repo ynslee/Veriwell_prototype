@@ -1,4 +1,5 @@
-import i18n, { t } from "i18next";
+import { t } from "i18next";
+import { getFormattingLanguage } from "../../../src/i18n/format";
 import type { compareTrends, compareTrendsContexts } from "./trendsComparison";
 
 type Comparison = ReturnType<typeof compareTrends>;
@@ -45,7 +46,7 @@ export function getContextAveragesExplanation() {
 
 /** A full sentence for each combination of reading and recording-day plurals. */
 export function getRecordingPeriodSummary(count: number, days: number, previousValue?: string) {
-  const singleDay = new Intl.PluralRules(i18n.resolvedLanguage ?? i18n.language ?? "en").select(days) === "one";
+  const singleDay = new Intl.PluralRules(getFormattingLanguage()).select(days) === "one";
   if (previousValue !== undefined) {
     return singleDay ? t("trends:average.previousOneDay", { count, days, value: previousValue })
       : t("trends:average.previousOtherDays", { count, days, value: previousValue });

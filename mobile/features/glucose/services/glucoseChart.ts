@@ -1,5 +1,6 @@
 import type { GlucoseMeasurement } from "../types";
 import { timeOptions, type TimeFormat } from "../../../utils/time";
+import { getFormattingLanguage } from "../../../src/i18n/format";
 
 export const glucoseChartWindowMs = 8 * 60 * 60 * 1000;
 
@@ -16,14 +17,14 @@ export function getGlucoseChartMeasurements(measurements: GlucoseMeasurement[], 
 }
 
 /** Format in the device timezone; distinguish repeated wall-clock times at fall-back. */
-export function formatGlucoseChartTimes(measurements: GlucoseMeasurement[], timeZone?: string, format: TimeFormat = "24h") {
-  return formatAxisTimes(measurements.map((measurement) => Date.parse(measurement.measuredAt)), format, timeZone);
+export function formatGlucoseChartTimes(measurements: GlucoseMeasurement[], timeZone?: string, format: TimeFormat = "24h", language = getFormattingLanguage()) {
+  return formatAxisTimes(measurements.map((measurement) => Date.parse(measurement.measuredAt)), format, language, timeZone);
 }
 
-function formatAxisTimes(timestamps: number[], format: TimeFormat, timeZone?: string) {
+function formatAxisTimes(timestamps: number[], format: TimeFormat, language: string, timeZone?: string) {
   const options = timeOptions(format, timeZone);
-  const clock = new Intl.DateTimeFormat(undefined, options);
-  const withOffset = new Intl.DateTimeFormat(undefined, { ...options, timeZoneName: "shortOffset" });
+  const clock = new Intl.DateTimeFormat(language, options);
+  const withOffset = new Intl.DateTimeFormat(language, { ...options, timeZoneName: "shortOffset" });
   const labels = timestamps.map((timestamp) => {
     const date = new Date(timestamp);
     return { clock: clock.format(date), offset: withOffset.format(date) };
@@ -38,9 +39,9 @@ function formatAxisTimes(timestamps: number[], format: TimeFormat, timeZone?: st
 }
 
 /** Even local hours, on the hour; UTC iteration handles skipped/repeated DST hours. */
-export function getGlucoseChartTicks(now: number, format: TimeFormat = "24h", timeZone?: string) {
+export function getGlucoseChartTicks(now: number, format: TimeFormat = "24h", timeZone?: string, language = getFormattingLanguage()) {
   const start = now - glucoseChartWindowMs;
-  const localClock = new Intl.DateTimeFormat("en-GB", { ...timeOptions("24h", timeZone), numberingSystem: "latn" });
+  const localClock = new Intl.DateTimeFormat(language, { ...timeOptions("24h", timeZone), numberingSystem: "latn" });
   const timestamps: number[] = [];
   // Minute steps also cover zones whose offsets are 30 or 45 minutes from UTC.
   const minute = 60_000;
@@ -50,6 +51,6 @@ export function getGlucoseChartTicks(now: number, format: TimeFormat = "24h", ti
     const minutes = Number(parts.find((part) => part.type === "minute")?.value);
     if (hour % 2 === 0 && minutes === 0) timestamps.push(time);
   }
-  const labels = formatAxisTimes(timestamps, format, timeZone);
+  const labels = formatAxisTimes(timestamps, format, language, timeZone);
   return timestamps.map((timestamp, index) => ({ timestamp, label: labels[index] }));
 }

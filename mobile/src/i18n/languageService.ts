@@ -38,6 +38,13 @@ function detectLanguage() {
   return resolveLanguage({ deviceLanguageCodes: readDeviceLanguageCodes(), supportedCodes: supportedCodes() });
 }
 
+export function refreshDetectedLanguage() {
+  // Opening the picker can refresh its system preview without changing an
+  // explicit active language or writing a preference.
+  try { publish({ detectedLanguage: detectLanguage() }); }
+  catch { publish({ error: "refresh" }); }
+}
+
 export function initLanguage(): Promise<void> {
   initialization ??= enqueue(async () => {
     let stored: string | null = null;

@@ -6,10 +6,10 @@ import type { TrendPoint, TrendsBounds, TrendsUnit } from "../types";
 import { findScatterPointAt, getScatterLayout, getScatterTooltipPosition } from "../services/trends";
 
 export function useScatterPlot(points: TrendPoint[], bounds: TrendsBounds, selectedId: string | null = null, unit: TrendsUnit = "mg/dL") {
-  const { timeFormat } = useTimePreferences();
+  const { timeFormat, language } = useTimePreferences();
   const [width, setWidth] = useState(0);
   const [tooltipHeight, setTooltipHeight] = useState(0);
-  const layout = useMemo(() => getScatterLayout(points, bounds, width, unit, timeFormat), [points, bounds, width, unit, timeFormat]);
+  const layout = useMemo(() => getScatterLayout(points, bounds, width, unit, timeFormat, language), [points, bounds, width, unit, timeFormat, language]);
   const selected = layout.points.find((point) => point.id === selectedId);
   return {
     width,
