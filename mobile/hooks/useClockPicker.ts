@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { useRef, useState } from "react";
 import type { GestureResponderEvent, LayoutChangeEvent } from "react-native";
 import { clockDialGeometry, formatClockInput, getClockDialValueAtPoint, getClockInputParts, shiftClockMinute } from "../utils/datePicker";
@@ -32,7 +33,7 @@ export function useClockPicker(value: string) {
         position: mode === "hour" ? index % 12 : index / 5,
         radius: mode === "hour" && index >= 12 ? clockDialGeometry.innerRadius : clockDialGeometry.outerRadius,
         label: mode === "hour" && value !== 0 ? String(value) : String(value).padStart(2, "0"),
-        accessibilityLabel: mode === "hour" ? `Hour ${value}` : `Minute ${value}`,
+        accessibilityLabel: mode === "hour" ? t("common:clock.hourValueLabel", { value }) : t("common:clock.minuteValueLabel", { value }),
         selected: mode === "hour" ? (is12Hour ? hour % 12 === value % 12 : hour === value) : minute === value
       };
     }),

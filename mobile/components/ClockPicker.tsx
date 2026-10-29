@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Platform, Pressable, View } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { MinusIcon, PlusIcon } from "phosphor-react-native";
@@ -10,25 +11,26 @@ import { useClockGesture, useClockPicker } from "../hooks/useClockPicker";
 const center = dial.diameter / 2;
 
 export function ClockPicker({ value, onSelect, onClose }: { value: string; onSelect: (time: string) => void; onClose: () => void }) {
+  const { t } = useTranslation(["common", "navigation"]);
   const clock = useClockPicker(value);
   const { diameter, scale, onContainerLayout, ...dialGesture } = useClockGesture(clock);
   return (
-    <PickerDialog title="Choose time" onClose={onClose}>
+    <PickerDialog title={t("common:clock.pickerTitle")} onClose={onClose}>
       <View className="mb-md flex-row items-stretch gap-sm">
         <View className="min-w-0 flex-1 flex-row items-center gap-xs">
-          <Pressable accessibilityRole="button" accessibilityLabel="Choose hours" accessibilityState={{ selected: clock.mode === "hour" }} onPress={clock.chooseHours} className="min-h-touch-compact min-w-0 flex-1 self-stretch items-center justify-center rounded-md bg-surface-muted px-xs"><Text variant="reading" weight="bold" tone={clock.mode === "hour" ? "primary" : "muted"} constrained adjustsFontSizeToFit numberOfLines={1} className="w-full text-center" style={{ includeFontPadding: false }}>{clock.hourLabel}</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common:clock.chooseHoursLabel")} accessibilityState={{ selected: clock.mode === "hour" }} onPress={clock.chooseHours} className="min-h-touch-compact min-w-0 flex-1 self-stretch items-center justify-center rounded-md bg-surface-muted px-xs"><Text variant="reading" weight="bold" tone={clock.mode === "hour" ? "primary" : "muted"} constrained adjustsFontSizeToFit numberOfLines={1} className="w-full text-center" style={{ includeFontPadding: false }}>{clock.hourLabel}</Text></Pressable>
           <Text variant="metric" constrained>:</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Choose minutes" accessibilityState={{ selected: clock.mode === "minute" }} onPress={clock.chooseMinutes} className="min-h-touch-compact min-w-0 flex-1 self-stretch items-center justify-center rounded-md bg-surface-muted px-xs"><Text variant="reading" weight="bold" tone={clock.mode === "minute" ? "primary" : "muted"} constrained adjustsFontSizeToFit numberOfLines={1} className="w-full text-center" style={{ includeFontPadding: false }}>{clock.minuteLabel}</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common:clock.chooseMinutesLabel")} accessibilityState={{ selected: clock.mode === "minute" }} onPress={clock.chooseMinutes} className="min-h-touch-compact min-w-0 flex-1 self-stretch items-center justify-center rounded-md bg-surface-muted px-xs"><Text variant="reading" weight="bold" tone={clock.mode === "minute" ? "primary" : "muted"} constrained adjustsFontSizeToFit numberOfLines={1} className="w-full text-center" style={{ includeFontPadding: false }}>{clock.minuteLabel}</Text></Pressable>
         </View>
         <View className="shrink-0 gap-xs">
-          <Pressable accessibilityRole="button" accessibilityLabel={`Add one ${clock.mode}`} onPress={clock.increment} className="min-h-touch-compact w-touch-compact flex-1 items-center justify-center rounded-md bg-surface-muted"><PlusIcon size={sizing["icon-xs"]} color={colors.primary} /></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Subtract one ${clock.mode}`} onPress={clock.decrement} className="min-h-touch-compact w-touch-compact flex-1 items-center justify-center rounded-md bg-surface-muted"><MinusIcon size={sizing["icon-xs"]} color={colors.primary} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={clock.mode === "hour" ? t("common:clock.addHourLabel") : t("common:clock.addMinuteLabel")} onPress={clock.increment} className="min-h-touch-compact w-touch-compact flex-1 items-center justify-center rounded-md bg-surface-muted"><PlusIcon size={sizing["icon-xs"]} color={colors.primary} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={clock.mode === "hour" ? t("common:clock.subtractHourLabel") : t("common:clock.subtractMinuteLabel")} onPress={clock.decrement} className="min-h-touch-compact w-touch-compact flex-1 items-center justify-center rounded-md bg-surface-muted"><MinusIcon size={sizing["icon-xs"]} color={colors.primary} /></Pressable>
         </View>
       </View>
       {clock.is12Hour ? <View className="mb-md flex-row justify-center gap-sm">
-        {(["AM", "PM"] as const).map((period) => <Pressable key={period} accessibilityRole="radio" accessibilityLabel={period} accessibilityState={{ checked: clock.period === period }} onPress={() => clock.setPeriod(period)} className={`min-h-touch-compact justify-center rounded-md px-lg ${clock.period === period ? "bg-primary" : "bg-surface-muted"}`}><Text variant="small" weight="bold" tone={clock.period === period ? "inverse" : "default"}>{period}</Text></Pressable>)}
+        {(["AM", "PM"] as const).map((period) => <Pressable key={period} accessibilityRole="radio" accessibilityLabel={period === "AM" ? t("common:clock.amLabel") : t("common:clock.pmLabel")} accessibilityState={{ checked: clock.period === period }} onPress={() => clock.setPeriod(period)} className={`min-h-touch-compact justify-center rounded-md px-lg ${clock.period === period ? "bg-primary" : "bg-surface-muted"}`}><Text variant="small" weight="bold" tone={clock.period === period ? "inverse" : "default"}>{period === "AM" ? t("common:clock.amLabel") : t("common:clock.pmLabel")}</Text></Pressable>)}
       </View> : null}
-      <Text variant="caption" tone="muted" className="mb-sm text-center">{clock.mode === "hour" ? "Select an hour" : "Select minutes"}</Text>
+      <Text variant="caption" tone="muted" className="mb-sm text-center">{clock.mode === "hour" ? t("common:clock.hourPrompt") : t("common:clock.minutePrompt")}</Text>
       <View testID="clock-dial-container" className="w-full items-center" onLayout={onContainerLayout}>
         <View {...dialGesture} testID="glucose-clock-dial" accessible={false} style={{ width: diameter, height: diameter, pointerEvents: "box-only" }}>
           {/* One square native hit surface and SVG circle share the same coordinates. */}
@@ -66,7 +68,7 @@ export function ClockPicker({ value, onSelect, onClose }: { value: string; onSel
           })}
         </View>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Confirm time" onPress={() => { onSelect(clock.time); onClose(); }} className="mt-md min-h-touch items-center justify-center rounded-md bg-primary"><Text variant="small" weight="bold" tone="inverse" constrained>Use time</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("common:clock.confirmLabel")} onPress={() => { onSelect(clock.time); onClose(); }} className="mt-md min-h-touch items-center justify-center rounded-md bg-primary"><Text variant="small" weight="bold" tone="inverse" constrained>{t("common:clock.confirmButton")}</Text></Pressable>
     </PickerDialog>
   );
 }

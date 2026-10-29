@@ -9,7 +9,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests}/**/*.{js,jsx,ts,tsx}\" eslint/*.cjs eslint.config.cjs",
+    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src}/**/*.{js,jsx,ts,tsx}\" eslint/*.cjs eslint.config.cjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:design-system && npm run test:jest",
     "test:jest": "jest --runInBand",
@@ -18,7 +18,8 @@
     "test:design-system": "node --test eslint/design-system.test.cjs",
     "typecheck:design-system": "tsc --project tsconfig.design-system.json --noEmit",
     "start:mock": "EXPO_PUBLIC_USE_MOCKS=true expo start --clear",
-    "start:real": "EXPO_PUBLIC_USE_MOCKS=false expo start --clear"
+    "start:real": "EXPO_PUBLIC_USE_MOCKS=false expo start --clear",
+    "check:i18n": "node scripts/check-i18n.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
@@ -31,10 +32,12 @@
     "expo-secure-store": "~58.0.2",
     "expo-status-bar": "~58.0.4",
     "expo-system-ui": "~58.0.7",
+    "i18next": "^26.5.11",
     "nativewind": "^4.2.7",
     "phosphor-react-native": "^3.0.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-i18next": "^17.1.9",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.7.1",

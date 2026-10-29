@@ -1,3 +1,5 @@
+import { t } from "i18next";
+
 export { formatTime } from "./time";
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -18,11 +20,11 @@ export function formatDayLabel(isoDate: string): string {
   yesterday.setDate(today.getDate() - 1);
 
   if (date.getTime() === today.getTime()) {
-    return "Today";
+    return t("common:dates.todayLabel");
   }
 
   if (date.getTime() === yesterday.getTime()) {
-    return "Yesterday";
+    return t("common:dates.yesterdayLabel");
   }
 
   return dateFormatter.format(date);

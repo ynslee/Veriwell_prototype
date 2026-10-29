@@ -1,0 +1,46 @@
+{
+  "actions": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "back": "Back",
+    "retry": "Retry",
+    "apply": "Apply",
+    "next": "Next",
+    "close": "Close",
+    "continue": "Continue",
+    "delete": "Delete",
+    "done": "Done"
+  },
+  "clock": {
+    "pickerTitle": "Choose time",
+    "chooseHoursLabel": "Choose hours",
+    "chooseMinutesLabel": "Choose minutes",
+    "hourPrompt": "Select an hour",
+    "minutePrompt": "Select minutes",
+    "confirmLabel": "Confirm time",
+    "confirmButton": "Use time",
+    "twelveHourHint": "12-hour time, hours and minutes. Choose AM or PM.",
+    "twentyFourHourHint": "24-hour time, hours and minutes.",
+    "inputLabel": "Time",
+    "togglePeriodHint": "Switch between AM and PM",
+    "addHourLabel": "Add one hour",
+    "addMinuteLabel": "Add one minute",
+    "subtractHourLabel": "Subtract one hour",
+    "subtractMinuteLabel": "Subtract one minute",
+    "hourValueLabel": "Hour {{value}}",
+    "minuteValueLabel": "Minute {{value}}",
+    "periodLabel": "{{label}} AM/PM",
+    "amLabel": "AM",
+    "pmLabel": "PM",
+    "twelveHourPlaceholder": "hh:mm",
+    "twentyFourHourPlaceholder": "HH:mm"
+  },
+  "picker": {
+    "dismissLabel": "Dismiss picker",
+    "closeLabel": "Close picker"
+  },
+  "dates": {
+    "todayLabel": "Today",
+    "yesterdayLabel": "Yesterday"
+  }
+}
