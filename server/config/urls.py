@@ -14,6 +14,7 @@ docs_view = transaction.non_atomic_requests(
 )
 
 urlpatterns = [
+    path("", include("translations.urls")),
     path("admin/", admin.site.urls),
     path("health/", include("common.urls")),
     path("api/v1/", include("accounts.urls")),

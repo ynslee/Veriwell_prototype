@@ -4,6 +4,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from corsheaders.defaults import default_headers
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -41,6 +43,7 @@ INSTALLED_APPS = [
     "accounts",
     "glucose",
     "common",
+    "translations",
 ]
 
 MIDDLEWARE = [
@@ -57,6 +60,13 @@ MIDDLEWARE = [
 # Browser-based Expo web development only. Native clients are not governed by CORS.
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = False
+
+CORS_ALLOW_HEADERS = [*default_headers, "if-none-match"]
+CORS_EXPOSE_HEADERS = ["ETag"]
+I18N_TRANSLATIONS_ROOT = Path(
+    os.environ.get("I18N_TRANSLATIONS_ROOT", BASE_DIR / "translation-assets")
+)
+I18N_RELEASE_UPLOAD_TOKEN = os.environ.get("I18N_RELEASE_UPLOAD_TOKEN", "")
 
 ROOT_URLCONF = "config.urls"
 

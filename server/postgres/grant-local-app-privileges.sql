@@ -37,3 +37,9 @@ GRANT USAGE ON SEQUENCE
     token_blacklist_outstandingtoken_id_seq,
     glucose_entry_tags_id_seq
 TO veriwell_app;
+
+-- Translation release metadata is public app content, isolated from health data.
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+    i18n_keys, i18n_releases, i18n_release_keys
+TO veriwell_app;
+GRANT USAGE ON SEQUENCE i18n_release_keys_id_seq TO veriwell_app;
