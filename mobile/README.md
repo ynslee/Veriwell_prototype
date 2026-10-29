@@ -5,6 +5,11 @@ and local demo features. Editing and deleting server records are not yet connect
 
 ## Commands
 
+This app uses Expo SDK 58 and React Native 0.88. Use Node 22.13+, 24.3+,
+or 26+ (matching the `engines` range in `package.json`). After upgrading SDKs,
+rebuild your native development app with `npm run android` or `npm run ios`;
+reloading JavaScript alone does not update the native runtime.
+
 ```bash
 cd mobile
 npm install
@@ -21,7 +26,7 @@ npm run start:real  # Existing JWT login; configure EXPO_PUBLIC_API_BASE_URL
 
 These scripts set `EXPO_PUBLIC_USE_MOCKS=true` or `false` and clear Metro's
 cache. They use inline environment variables supported by our Linux/macOS
-shells. Expo 57 loads standard env files, including `.env.local`; an existing
+shells. Expo 58 loads standard env files, including `.env.local`; an existing
 process variable takes precedence. No `.env.mock` loader or dependency is needed.
 Stop Expo before switching modes and reload the app from the new process.
 
