@@ -21,7 +21,10 @@
     "start:mock": "EXPO_PUBLIC_USE_MOCKS=true expo start --clear",
     "start:real": "EXPO_PUBLIC_USE_MOCKS=false expo start --clear",
     "check:i18n": "tsx scripts/check-i18n.ts && tsx scripts/check-i18n-usage.ts",
-    "i18n:manifest": "tsx scripts/extract-i18n-keys.ts"
+    "i18n:manifest": "tsx scripts/extract-i18n-keys.ts",
+    "i18n:upload": "tsx scripts/upload-i18n-manifest.ts",
+    "i18n:release": "npm run check:i18n && npm run i18n:manifest && npm run i18n:upload",
+    "i18n:server-assets": "tsx scripts/package-i18n-server.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",

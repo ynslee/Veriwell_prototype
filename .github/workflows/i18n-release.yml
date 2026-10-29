@@ -1,0 +1,87 @@
+name: Register release translation keys
+on:
+  workflow_call:
+    inputs:
+      gitRef:
+        required: true
+        type: string
+      appVersion:
+        required: true
+        type: string
+      runtimeVersion:
+        required: true
+        type: string
+      buildNumber:
+        required: true
+        type: string
+      releaseKind:
+        required: true
+        type: string
+      updateId:
+        required: false
+        type: string
+        default: ""
+    secrets:
+      I18N_RELEASE_UPLOAD_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      gitRef:
+        description: Exact commit used to build or publish this release
+        required: true
+        type: string
+      appVersion:
+        required: true
+        type: string
+      runtimeVersion:
+        required: true
+        type: string
+      buildNumber:
+        required: true
+        type: string
+      releaseKind:
+        required: true
+        type: choice
+        options: [build, update]
+      updateId:
+        description: Actual OTA update identifier; required for update releases
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      I18N_APP_VERSION: ${{ inputs.appVersion }}
+      I18N_RUNTIME_VERSION: ${{ inputs.runtimeVersion }}
+      I18N_BUILD_NUMBER: ${{ inputs.buildNumber }}
+      I18N_RELEASE_KIND: ${{ inputs.releaseKind }}
+      I18N_UPDATE_ID: ${{ inputs.updateId }}
+      I18N_RELEASES_BASE_URL: ${{ vars.I18N_RELEASES_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.gitRef }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run check:i18n
+      - run: npm run test:scripts
+      - run: npm run i18n:manifest
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: i18n-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: mobile/artifacts/i18n-release.json
+          if-no-files-found: error
+      - name: Register immutable release manifest
+        env:
+          I18N_RELEASE_UPLOAD_TOKEN: ${{ secrets.I18N_RELEASE_UPLOAD_TOKEN }}
+        run: npm run i18n:upload
