@@ -14,7 +14,7 @@ beforeEach(() => {
   device = jest.requireMock("./api/deviceLocales");
   loader = jest.requireMock("./loadLanguage");
   const registry: typeof import("./languages") = jest.requireActual("./languages");
-  jest.spyOn(registry, "getSupportedLanguageCodes").mockReturnValue(registry.languages.filter((language) => language.enabled || language.developmentFixture).map(({ code }) => code));
+  jest.spyOn(registry, "getSupportedLanguageCodes").mockReturnValue(registry.languages.filter((language) => language.enabled).map(({ code }) => code));
   storage.readLanguagePreference.mockResolvedValue(null);
   storage.writeLanguagePreference.mockResolvedValue();
   storage.clearLanguagePreference.mockResolvedValue();
@@ -91,7 +91,7 @@ it("commits only the latest overlapping choice and rejects disabled languages", 
   await Promise.all([service.setLanguage("fi"), service.setLanguage("en")]);
   expect(storage.writeLanguagePreference.mock.calls).toEqual([["en"]]);
   expect(service.getActiveLanguage()).toBe("en");
-  await expect(service.setLanguage("sv")).rejects.toThrow("Unsupported");
+  await expect(service.setLanguage("de")).rejects.toThrow("Unsupported");
 });
 
 it("follows a changed device preference only in system mode without replacing the sentinel", async () => {
@@ -128,22 +128,13 @@ it("refreshes the picker's detected name without changing an explicit choice", a
   expect(storage.writeLanguagePreference).not.toHaveBeenCalled();
 });
 
-it("clears a saved development-only language in production", async () => {
-  const registry: typeof import("./languages") = jest.requireActual("./languages");
-  jest.mocked(registry.getSupportedLanguageCodes).mockRestore();
-  storage.readLanguagePreference.mockResolvedValue("fi");
-  device.readDeviceLanguageCodes.mockReturnValue(["fi-FI"]);
-  const development = __DEV__;
-  try {
-    Reflect.set(globalThis, "__DEV__", false);
-    await service.initLanguage();
-    expect(storage.clearLanguagePreference).toHaveBeenCalledTimes(1);
-    expect(service.getLanguagePreference()).toBe("system");
-    expect(service.getActiveLanguage()).toBe("en");
-    expect(service.getAvailableLanguages().map(({ nativeName }) => nativeName)).toEqual(["English"]);
-  } finally {
-    Reflect.set(globalThis, "__DEV__", development);
-  }
+it("clears a saved disabled language", async () => {
+  storage.readLanguagePreference.mockResolvedValue("de");
+  device.readDeviceLanguageCodes.mockReturnValue(["de-DE"]);
+  await service.initLanguage();
+  expect(storage.clearLanguagePreference).toHaveBeenCalledTimes(1);
+  expect(service.getLanguagePreference()).toBe("system");
+  expect(service.getActiveLanguage()).toBe("en");
 });
 
 

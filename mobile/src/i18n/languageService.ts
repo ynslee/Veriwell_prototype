@@ -22,8 +22,8 @@ function enqueue(operation: () => Promise<void>) {
   operations = result.catch(() => undefined);
   return result;
 }
-export const getAvailableLanguages = () => getEnabledLanguages(__DEV__);
-const supportedCodes = () => getSupportedLanguageCodes(__DEV__);
+export const getAvailableLanguages = () => getEnabledLanguages();
+const supportedCodes = () => getSupportedLanguageCodes();
 export const getLanguageSnapshot = () => snapshot;
 export const getLanguagePreference = () => snapshot.preference;
 export const getActiveLanguage = () => i18n.language || defaultLanguage;

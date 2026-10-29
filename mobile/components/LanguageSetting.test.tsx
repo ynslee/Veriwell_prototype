@@ -11,8 +11,8 @@ jest.mock("../src/i18n/api/deviceLocales", () => ({ readDeviceLanguageCodes: () 
 
 let renderer: ReactTestRenderer;
 beforeEach(async () => {
-  jest.spyOn(service, "getAvailableLanguages").mockReturnValue(registry.getEnabledLanguages(true));
-  jest.spyOn(registry, "getSupportedLanguageCodes").mockReturnValue(registry.getEnabledLanguages(true).map(({ code }) => code));
+  jest.spyOn(service, "getAvailableLanguages").mockReturnValue(registry.getEnabledLanguages());
+  jest.spyOn(registry, "getSupportedLanguageCodes").mockReturnValue(registry.getEnabledLanguages().map(({ code }) => code));
   await service.setLanguage("system");
 });
 afterEach(async () => {
@@ -23,7 +23,7 @@ afterEach(async () => {
 const button = (label: string) => renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
 
 it("hides the setting when production has just one enabled language", () => {
-  jest.mocked(service.getAvailableLanguages).mockReturnValue(registry.getEnabledLanguages());
+  jest.mocked(service.getAvailableLanguages).mockReturnValue(registry.getEnabledLanguages().filter(({ code }) => code === registry.defaultLanguage));
   act(() => { renderer = create(<LanguageSetting />); });
   expect(renderer.toJSON()).toBeNull();
 });
@@ -32,7 +32,7 @@ it("offers system first, native names, a checkmark and selected radio state", as
   act(() => { renderer = create(<LanguageSetting />); });
   act(() => button("Language, System default (English)").props.onPress());
   const radios = () => renderer.root.findAll((node) => node.props.accessibilityRole === "radio" && typeof node.props.onPress === "function");
-  expect(radios().map((node) => node.props.accessibilityLabel)).toEqual(["System default (English)", ...registry.getEnabledLanguages(true).map(({ nativeName }) => nativeName)]);
+  expect(radios().map((node) => node.props.accessibilityLabel)).toEqual(["System default (English)", ...registry.getEnabledLanguages().map(({ nativeName }) => nativeName)]);
   expect(radios()[0].props.accessibilityState.selected).toBe(true);
   expect(renderer.root.findAllByType(CheckIcon)).toHaveLength(1);
   await act(async () => { button("English").props.onPress(); });

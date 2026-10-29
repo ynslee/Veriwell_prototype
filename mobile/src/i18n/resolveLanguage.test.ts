@@ -5,9 +5,9 @@ const supportedCodes = languages.slice(0, 3).map(({ code }) => code);
 const resolve = (storedChoice: string | undefined, deviceLanguageCodes: string[]) =>
   resolveLanguage({ storedChoice, deviceLanguageCodes, supportedCodes });
 
-it("uses only production-enabled languages unless development is requested", () => {
-  expect(getEnabledLanguages().map(({ nativeName }) => nativeName)).toEqual(["English"]);
-  expect(getSupportedLanguageCodes(true)).toEqual(languages.filter((language) => language.enabled || language.developmentFixture).map(({ code }) => code));
+it("derives enabled languages from the registry", () => {
+  expect(getEnabledLanguages().map(({ nativeName }) => nativeName)).toEqual(languages.filter(({ enabled }) => enabled).map(({ nativeName }) => nativeName));
+  expect(getSupportedLanguageCodes()).toEqual(languages.filter((language) => language.enabled).map(({ code }) => code));
 });
 
 it.each([

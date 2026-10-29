@@ -1,0 +1,22 @@
+{
+  "screens": {
+    "loginTitle": "Sign in",
+    "registerTitle": "Create account",
+    "addGlucoseTitle": "Add glucose",
+    "glucoseDetailsTitle": "Glucose reading",
+    "glucoseTargetTitle": "Glucose target",
+    "homeTab": "Home",
+    "reviewTab": "Review",
+    "addTab": "Add",
+    "coachTab": "Coach",
+    "careTab": "Care",
+    "medicationsTitle": "Medications",
+    "backLabel": "Go back",
+    "historyTab": "History",
+    "trendsTab": "Trends",
+    "reportsTab": "Reports",
+    "reportsLabel": "Review Reports",
+    "historyLabel": "Review History",
+    "trendsLabel": "Review Trends"
+  }
+}

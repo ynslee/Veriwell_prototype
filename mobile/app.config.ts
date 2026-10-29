@@ -3,8 +3,7 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 import { getSupportedLanguageCodes } from "./src/i18n/languages";
 
 export default function appConfig({ config }: ConfigContext): ExpoConfig {
-  // Native settings advertise live translations only. The temporary JS fixture
-  // is deliberately absent from OS language settings until Phase 3 ships it.
+  // Availability is shared with the remote loader and language picker.
   const supportedLocales = getSupportedLanguageCodes();
   return {
     ...config,
