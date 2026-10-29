@@ -9,7 +9,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src,scripts}/**/*.{js,jsx,ts,tsx}\" app.config.ts scripts/*.cjs eslint/*.cjs eslint.config.cjs",
+    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src,scripts}/**/*.{js,jsx,ts,tsx}\" app.config.ts eslint/*.cjs eslint.config.cjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run check:i18n && npm run test:scripts && npm run test:design-system && npm run test:jest",
     "test:scripts": "tsx --test scripts/*.test.ts",
@@ -20,7 +20,8 @@
     "typecheck:design-system": "tsc --project tsconfig.design-system.json --noEmit",
     "start:mock": "EXPO_PUBLIC_USE_MOCKS=true expo start --clear",
     "start:real": "EXPO_PUBLIC_USE_MOCKS=false expo start --clear",
-    "check:i18n": "tsx scripts/check-i18n.ts && node scripts/check-i18n.cjs"
+    "check:i18n": "tsx scripts/check-i18n.ts && tsx scripts/check-i18n-usage.ts",
+    "i18n:manifest": "tsx scripts/extract-i18n-keys.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
@@ -58,6 +59,7 @@
   },
   "devDependencies": {
     "@types/jest": "30.0.0",
+    "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
     "@types/react-test-renderer": "^19.3.0",
     "detox": "^20.51.4",

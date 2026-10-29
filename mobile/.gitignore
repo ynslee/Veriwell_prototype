@@ -12,6 +12,7 @@ android/
 ios/
 **/ios
 web-build/
+artifacts/
 
 # Created by https://www.toptal.com/developers/gitignore/api/react,reactnative,visualstudiocode
 # Edit at https://www.toptal.com/developers/gitignore?templates=react,reactnative,visualstudiocode
