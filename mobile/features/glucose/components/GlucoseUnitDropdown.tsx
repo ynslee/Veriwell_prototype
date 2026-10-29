@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { CaretDownIcon, CaretUpIcon, CheckIcon } from "phosphor-react-native";
 
@@ -10,12 +11,13 @@ export function GlucoseUnitDropdown({ value, onChange }: {
   value: GlucoseUnit;
   onChange: (unit: GlucoseUnit) => void;
 }) {
+  const { t } = useTranslation(["glucose"]);
   const { open, options, toggle, select } = useGlucoseUnitDropdown(value, onChange);
   return (
     <View className="relative max-w-full">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Glucose unit"
+        accessibilityLabel={t("glucose:units.selectorLabel")}
         accessibilityValue={{ text: value }}
         accessibilityState={{ expanded: open }}
         onPress={toggle}
@@ -28,7 +30,7 @@ export function GlucoseUnitDropdown({ value, onChange }: {
         {options.map(({ unit, selected }) => <Pressable
           key={unit}
           accessibilityRole="menuitem"
-          accessibilityLabel={`Use ${unit} for glucose`}
+          accessibilityLabel={t("glucose:units.chooseLabel", { unit })}
           accessibilityState={{ selected }}
           onPress={() => select(unit)}
           className={`min-h-touch flex-row items-center justify-between gap-xs px-md py-sm ${selected ? "bg-surface-muted" : "bg-surface"}`}

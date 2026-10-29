@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { GlucoseApiError, type GlucoseEntriesApi } from "../api/glucoseEntriesApi";
 import { glucoseEntryCreateRequestSchema } from "../schemas/glucoseApi";
 import type { GlucoseMeasurement, GlucoseMeasurementChanges, NewGlucoseMeasurement } from "../types";
@@ -26,7 +27,7 @@ async function resolveTagIds(api: GlucoseEntriesApi, tagNames: string[]) {
       availableTags = [...availableTags.filter((item) => item.id !== tag?.id), tag];
     }
     if (tag.archived_at !== null) {
-      throw new Error(`The tag “${name}” is archived. Restore it before using it again.`);
+      throw new Error(t("glucose:errors.archivedTag", { name }));
     }
     tagIds.push(tag.id);
     resolvedNames.push(tag.name);
@@ -55,7 +56,7 @@ export function createGlucoseSubmissionService(api: GlucoseEntriesApi) {
   return {
     async submit(measurement: NewGlucoseMeasurement): Promise<GlucoseMeasurement> {
       if (measurement.context === "before_sleep" || measurement.context === "random") {
-        throw new Error("This glucose context is no longer supported. Choose another context.");
+        throw new Error(t("glucose:errors.unsupportedContext"));
       }
       // Reject invalid measurements before creating any reusable tags remotely.
       const entryRequest = glucoseEntryCreateRequestSchema.parse({
@@ -72,10 +73,10 @@ export function createGlucoseSubmissionService(api: GlucoseEntriesApi) {
       return mapSavedEntry(measurement, saved, resolvedNames);
     },
     async update(measurement: GlucoseMeasurement, changes: GlucoseMeasurementChanges): Promise<GlucoseMeasurement> {
-      if (measurement.source !== "manual") throw new Error("Device-sourced glucose readings cannot be edited.");
+      if (measurement.source !== "manual") throw new Error(t("glucose:errors.deviceEdit"));
       const next = { ...measurement, ...changes };
       if (next.context === "before_sleep" || next.context === "random") {
-        throw new Error("This glucose context is no longer supported. Choose another context.");
+        throw new Error(t("glucose:errors.unsupportedContext"));
       }
       const entryRequest = glucoseEntryCreateRequestSchema.parse({
         value: next.value,
@@ -91,7 +92,7 @@ export function createGlucoseSubmissionService(api: GlucoseEntriesApi) {
       return mapSavedEntry(next, saved, resolvedNames);
     },
     async remove(measurement: GlucoseMeasurement): Promise<void> {
-      if (measurement.source !== "manual") throw new Error("Device-sourced glucose readings cannot be deleted.");
+      if (measurement.source !== "manual") throw new Error(t("glucose:errors.deviceDelete"));
       await api.deleteEntry(measurement.id);
     }
   };

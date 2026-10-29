@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import type { GlucoseRecommendation, GlucoseSettings, GlucoseTarget } from "../types";
 import { demoGlucoseRecommendation as apiDemoGlucoseRecommendation } from "../api/mockGlucoseSettings.ts";
 import { getGlucoseSettingsApi } from "../api/settingsRepository.ts";
@@ -20,7 +21,7 @@ export function createInitialGlucoseSettings(
   recommendation: GlucoseRecommendation = demoGlucoseRecommendation
 ): GlucoseSettings {
   if (!recommendation.id || !isValidGlucoseTarget(recommendation.target)) {
-    throw new Error("Invalid glucose recommendation.");
+    throw new Error(t("glucose:errors.invalidRecommendation"));
   }
   return {
     version: 1,
@@ -56,7 +57,7 @@ export function createGlucoseSettingsRepository(
       const raw = await api.loadSavedSettings();
       if (raw !== null) {
         const settings: unknown = JSON.parse(raw);
-        if (!isGlucoseSettings(settings)) throw new Error("Invalid saved glucose settings.");
+        if (!isGlucoseSettings(settings)) throw new Error(t("glucose:errors.invalidSavedSettings"));
         // Ignore retired onboarding fields in previously saved settings.
         return {
           version: settings.version,
@@ -73,7 +74,7 @@ export function createGlucoseSettingsRepository(
         : initial;
     },
     async save(settings: GlucoseSettings): Promise<SettingsSyncStatus> {
-      if (!isGlucoseSettings(settings)) throw new Error("Invalid glucose settings.");
+      if (!isGlucoseSettings(settings)) throw new Error(t("glucose:errors.invalidSettings"));
       return api.save(settings);
     }
   };

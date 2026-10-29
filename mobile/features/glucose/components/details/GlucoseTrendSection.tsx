@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon, TrendDownIcon, TrendUpIcon } from "phosphor-react-native";
 
@@ -22,9 +23,10 @@ interface GlucoseTrendSectionProps {
 }
 
 export function GlucoseTrendSection({ options, label, help, onSelect, onUseServerSuggestion }: GlucoseTrendSectionProps) {
+  const { t } = useTranslation(["glucose"]);
   return (
     <View className="mb-lg rounded-dialog border border-border bg-surface p-lg">
-      <Text accessibilityRole="header" variant="small" tone="muted" className="mb-md text-center">Trend (optional)</Text>
+      <Text accessibilityRole="header" variant="small" tone="muted" className="mb-md text-center">{t("glucose:trend.heading")}</Text>
       <View className="flex-row flex-wrap justify-center gap-xs">
         {options.map(({ value, label: optionLabel, selected }) => {
           const Icon = trendIcons[value];
@@ -39,9 +41,9 @@ export function GlucoseTrendSection({ options, label, help, onSelect, onUseServe
       </View>
       <Text accessibilityLiveRegion="polite" variant="caption" tone="muted" className="mt-sm text-center">{label}</Text>
       <Text accessibilityLiveRegion="polite" variant="caption" tone="muted" className="mt-sm text-center">{help}</Text>
-      {onUseServerSuggestion ? <Pressable accessibilityRole="button" accessibilityLabel="Use server trend suggestion"
+      {onUseServerSuggestion ? <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:trend.serverActionLabel")}
         onPress={onUseServerSuggestion} className="mt-sm min-h-touch-compact items-center justify-center">
-        <Text variant="caption" weight="bold" tone="primary" constrained className="text-center">Use server suggestion</Text>
+        <Text variant="caption" weight="bold" tone="primary" constrained className="text-center">{t("glucose:trend.serverActionButton")}</Text>
       </Pressable> : null}
     </View>
   );

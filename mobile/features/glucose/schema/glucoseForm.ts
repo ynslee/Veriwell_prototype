@@ -1,15 +1,16 @@
+import { t } from "i18next";
 import { z } from "zod";
 
 import type { GlucoseContext, GlucoseFormDraft, GlucoseFormErrors } from "../types";
 import { buildMeasuredAt, getMeasurementDateTimeInputs } from "../../../utils/date";
-import { convertGlucose, glucoseContextLabels, parseGlucoseValue } from "../services/glucose";
+import { convertGlucose, getGlucoseContextLabels, parseGlucoseValue } from "../services/glucose";
 
 /** Validate local form inputs together so Save can report every invalid field. */
 export function createNewGlucoseFormSchema(now = new Date()) {
   return z.object({
     valueInput: z.string(),
     unit: z.enum(["mg/dL", "mmol/L"]),
-    context: z.enum(Object.keys(glucoseContextLabels) as [GlucoseContext, ...GlucoseContext[]]).nullable(),
+    context: z.enum(Object.keys(getGlucoseContextLabels()) as [GlucoseContext, ...GlucoseContext[]]).nullable(),
     dateInput: z.string(),
     timeInput: z.string(),
     noteInput: z.string(),
@@ -20,43 +21,43 @@ export function createNewGlucoseFormSchema(now = new Date()) {
     const value = parseGlucoseValue(data.valueInput);
     const input = data.valueInput.trim();
     if (!input) {
-      issue("valueInput", "Enter a finite glucose value greater than zero.");
+      issue("valueInput", t("glucose:errors.positiveValue"));
     } else if (data.unit === "mg/dL" && !/^\d+$/.test(input)) {
-      issue("valueInput", "Use only number for mg/dL");
+      issue("valueInput", t("glucose:errors.integerValue"));
     } else if (data.unit === "mmol/L" && /[^\d.,]/.test(input)) {
-      issue("valueInput", "Use only number or . for mmol/L");
+      issue("valueInput", t("glucose:errors.decimalValue"));
     } else if (data.unit === "mmol/L" && !/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(input)) {
-      issue("valueInput", "Not a valid format");
+      issue("valueInput", t("glucose:errors.invalidValueFormat"));
     } else if (Number(input.replace(",", ".")) === 0) {
-      issue("valueInput", `${data.unit} value needs to be greater than 0`);
+      issue("valueInput", t("glucose:errors.zeroValue", { unit: data.unit }));
     } else if (value === null || !Number.isFinite(convertGlucose(value, data.unit, data.unit === "mg/dL" ? "mmol/L" : "mg/dL"))) {
-      issue("valueInput", "Enter a finite glucose value greater than zero.");
+      issue("valueInput", t("glucose:errors.positiveValue"));
     } else if (data.unit === "mmol/L" && !/^(?:\d+(?:[.,]\d)?|[.,]\d)$/.test(input)) {
-      issue("valueInput", "Use no more than one decimal place for mmol/L.");
+      issue("valueInput", t("glucose:errors.singleDecimal"));
     }
-    if (!data.context) issue("context", "Choose a glucose context.");
+    if (!data.context) issue("context", t("glucose:errors.requiredContext"));
 
     const date = data.dateInput.trim();
     let validDate = false;
     if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) {
-      issue("dateInput", "Enter the date as DD-MM-YYYY (day-month-year).");
+      issue("dateInput", t("glucose:errors.dateFormat"));
     } else if (Number(date.slice(6)) > now.getFullYear()) {
-      issue("dateInput", "The year cannot be later than the current year.");
+      issue("dateInput", t("glucose:errors.futureYear"));
     } else if (!buildMeasuredAt(date, "12:00")) {
-      issue("dateInput", "Enter a real calendar date with a valid month and day.");
+      issue("dateInput", t("glucose:errors.invalidDate"));
     } else {
       validDate = true;
     }
 
     const validTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(data.timeInput.trim());
-    if (!validTime) issue("timeInput", "Enter a valid time with hours and minutes.");
+    if (!validTime) issue("timeInput", t("glucose:errors.invalidTime"));
     if (validDate && validTime) {
       const measuredAt = buildMeasuredAt(date, data.timeInput);
       if (!measuredAt) {
-        issue("timeInput", "Enter a valid local time for this date.");
+        issue("timeInput", t("glucose:errors.invalidLocalTime"));
       } else if (new Date(measuredAt).getTime() > now.getTime()) {
         const today = getMeasurementDateTimeInputs(now.toISOString()).date;
-        issue(date === today ? "timeInput" : "dateInput", "Measurement time cannot be in the future.");
+        issue(date === today ? "timeInput" : "dateInput", t("glucose:errors.futureMeasurement"));
       }
     }
   });

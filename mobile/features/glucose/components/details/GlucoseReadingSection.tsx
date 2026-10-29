@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type Ref } from "react";
-import { Platform, TextInput, View, type TextInputInstance, type ViewInstance } from "react-native";
-import { useNavigation } from "expo-router";
-import type { NativeStackNavigationProp } from "expo-router/native-stack";
+import { useTranslation } from "react-i18next";
+import type { Ref } from "react";
+import { TextInput, View, type ViewInstance } from "react-native";
 
 import { Text } from "../../../../components/ui/Text";
 import { colors, fontScaling, fontWeights, typography } from "../../../../constants/tokens";
 import type { GlucoseUnit } from "../../types";
+import { useGlucoseReadingFocus } from "../../hooks/useGlucoseReadingFocus";
 import { GlucoseUnitDropdown } from "../GlucoseUnitDropdown";
 
 interface GlucoseReadingSectionProps {
@@ -20,36 +20,16 @@ interface GlucoseReadingSectionProps {
 }
 
 export function GlucoseReadingSection({ value, unit, equivalentText, error, fieldRef, onChangeValue, onChangeUnit, onBlur }: GlucoseReadingSectionProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const inputRef = useRef<TextInputInstance>(null);
-  const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
-
-  useEffect(() => {
-    if (Platform.OS === "web") return;
-
-    const focusReading = () => {
-      if (navigation.isFocused()) inputRef.current?.focus();
-    };
-    // Native screens can finish mounting before their opening transition ends.
-    const unsubscribe = navigation.addListener("transitionEnd", ({ data }) => {
-      if (!data.closing) focusReading();
-    });
-    // Also covers screens opened without an animated transition.
-    const frame = requestAnimationFrame(focusReading);
-    return () => {
-      cancelAnimationFrame(frame);
-      unsubscribe();
-    };
-  }, [navigation]);
-
+  const { t } = useTranslation(["glucose"]);
+  const { inputRef, isEditing, onFocus, onBlur: handleBlur } = useGlucoseReadingFocus(onBlur);
   return (
     <View ref={fieldRef} collapsable={false} className="z-20 mb-lg rounded-dialog border border-border bg-surface px-lg py-xl">
-      <Text variant="caption" weight="bold" tone="muted" className="text-center">Blood glucose value</Text>
+      <Text variant="caption" weight="bold" tone="muted" className="text-center">{t("glucose:entry.valueLabel")}</Text>
       <TextInput
         ref={inputRef}
         autoFocus
-        accessibilityLabel="Blood glucose value"
-        accessibilityHint="Tap to edit your glucose reading"
+        accessibilityLabel={t("glucose:entry.valueLabel")}
+        accessibilityHint={t("glucose:entry.valueEditHint")}
         keyboardType={unit === "mg/dL" ? "number-pad" : "decimal-pad"}
         inputMode={unit === "mg/dL" ? "numeric" : "decimal"}
         showSoftInputOnFocus
@@ -57,11 +37,8 @@ export function GlucoseReadingSection({ value, unit, equivalentText, error, fiel
         cursorColor={colors.primary}
         underlineColorAndroid="transparent"
         onChangeText={onChangeValue}
-        onFocus={() => setIsEditing(true)}
-        onBlur={() => {
-          setIsEditing(false);
-          onBlur();
-        }}
+        onFocus={onFocus}
+        onBlur={handleBlur}
         allowFontScaling
         maxFontSizeMultiplier={fontScaling.constrainedMax}
         className="min-h-input py-md text-center text-text web:outline-none"
@@ -77,7 +54,7 @@ export function GlucoseReadingSection({ value, unit, equivalentText, error, fiel
       <View className="z-30 max-w-full self-center">
         <GlucoseUnitDropdown value={unit} onChange={onChangeUnit} />
       </View>
-      <Text accessibilityLabel="Equivalent glucose value" variant="caption" tone="muted" className="mt-sm text-center">
+      <Text accessibilityLabel={t("glucose:details.equivalentLabel")} variant="caption" tone="muted" className="mt-sm text-center">
         {equivalentText}
       </Text>
     </View>

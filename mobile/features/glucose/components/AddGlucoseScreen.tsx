@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
 import { Text } from "../../../components/ui/Text";
 
@@ -9,6 +10,7 @@ import { colors, fontScaling, typography } from "../../../constants/tokens";
 import { useAddGlucoseForm } from "../hooks/useAddGlucoseForm";
 
 export function AddGlucoseScreen() {
+  const { t } = useTranslation(["glucose"]);
   const form = useAddGlucoseForm();
   const { fields } = form;
   return (
@@ -18,22 +20,22 @@ export function AddGlucoseScreen() {
     >
       <ScreenContainer maxWidth="form" edges={["right", "bottom", "left"]} scrollViewRef={form.validationScroll.scrollViewRef} contentRef={form.validationScroll.contentRef}>
         <View className="mb-xl">
-          <Text variant="headline" weight="extrabold" className="mb-sm">Blood glucose</Text>
-          <Text variant="small" tone="muted">Record a manual glucose measurement.</Text>
+          <Text variant="headline" weight="extrabold" className="mb-sm">{t("glucose:entry.title")}</Text>
+          <Text variant="small" tone="muted">{t("glucose:entry.description")}</Text>
         </View>
 
         <View ref={form.validationScroll.registerField("valueInput")} collapsable={false} className="z-20 mb-lg rounded-dialog border border-border bg-surface p-lg">
-          <Text variant="small" weight="bold" className="mb-sm">Blood glucose value</Text>
+          <Text variant="small" weight="bold" className="mb-sm">{t("glucose:entry.valueLabel")}</Text>
           <View className="flex-row flex-wrap items-start gap-md">
             <View className="min-w-0 flex-1 basis-1/2">
               <TextInput
-                accessibilityLabel="Blood glucose value"
+                accessibilityLabel={t("glucose:entry.valueLabel")}
                 inputMode={fields.draft.unit === "mg/dL" ? "numeric" : "decimal"}
                 keyboardType={fields.draft.unit === "mg/dL" ? "number-pad" : "decimal-pad"}
                 showSoftInputOnFocus
                 onChangeText={fields.changeValue}
                 onBlur={() => form.blurField("valueInput")}
-                placeholder={fields.draft.unit === "mmol/L" ? "6.4" : "115"}
+                placeholder={fields.draft.unit === "mmol/L" ? t("glucose:entry.decimalPlaceholder") : t("glucose:entry.integerPlaceholder")}
                 placeholderTextColor={colors.disabled}
                 allowFontScaling
                 maxFontSizeMultiplier={fontScaling.constrainedMax}
@@ -51,7 +53,7 @@ export function AddGlucoseScreen() {
 
         <GlucoseFormFields registerField={form.validationScroll.registerField} form={fields} requiredContext wrapWhen fieldErrors={fields.fieldErrors} onDateBlur={() => form.blurField("dateInput")} onTimeBlur={() => form.blurField("timeInput")} />
 
-        <Text variant="small" tone="muted" className="mb-lg">Source: Manual entry</Text>
+        <Text variant="small" tone="muted" className="mb-lg">{t("glucose:entry.manualSource")}</Text>
         {form.statusText ? <Text accessibilityLiveRegion="polite" variant="small" tone="muted" className="mb-lg">
           {form.statusText}
         </Text> : null}
@@ -63,8 +65,8 @@ export function AddGlucoseScreen() {
         ) : null}
 
         <PrimaryButton
-          accessibilityLabel="Save glucose measurement"
-          label={form.isSaving ? "Saving…" : "Save measurement"}
+          accessibilityLabel={t("glucose:entry.saveLabel")}
+          label={form.isSaving ? t("glucose:entry.savingButton") : t("glucose:entry.saveButton")}
           onPress={form.save}
           disabled={form.isSaving}
           className="mt-sm"

@@ -24,6 +24,7 @@ jest.mock("../hooks/useGlucoseView", () => ({
     formatTime: (value: string) => value.slice(11, 16),
     formatMeasurementValue: (measurement: GlucoseMeasurement) => String(measurement.value),
     getGlucoseTarget: (unit: string, target: GlucoseTarget) => unit === "mg/dL" ? target : { low: target.low / 18, high: target.high / 18 },
+    getGlucoseStatusLabel: (status: string | null) => status,
     getGlucoseStatus: (measurement: GlucoseMeasurement) => measurement.value >= 70 && measurement.value <= 180 ? "In range" : "High"
   })
 }));

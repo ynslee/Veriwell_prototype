@@ -1,10 +1,11 @@
+import { t } from "i18next";
 import type { GlucoseMeasurement, GlucoseTag, GlucoseTagOption } from "../types";
 import { glucoseTagNameSchema } from "../schema/glucoseTag";
-import { glucoseTagSuggestions, normalizeGlucoseTags } from "./glucose";
+import { getGlucoseTagSuggestions, normalizeGlucoseTags } from "./glucose";
 
 export function getGlucoseTagCatalog(measurements: GlucoseMeasurement[], selectedTags: string[]): string[] {
   return normalizeGlucoseTags([
-    ...glucoseTagSuggestions,
+    ...getGlucoseTagSuggestions(),
     ...measurements.flatMap((measurement) => measurement.tags ?? []),
     ...selectedTags
   ]);
@@ -28,7 +29,7 @@ export function validateGlucoseTagName(name: string, tags: GlucoseTag[], exceptI
   const result = glucoseTagNameSchema.safeParse(cleaned);
   if (!result.success) throw new Error(result.error.issues[0].message);
   if (tags.some((tag) => tag.id !== exceptId && glucoseTagKey(tag.name) === glucoseTagKey(cleaned))) {
-    throw new Error("You already have a tag with that name.");
+    throw new Error(t("glucose:tags.duplicateError"));
   }
   return cleaned;
 }
@@ -78,7 +79,7 @@ export function filterGlucoseTagOptions(tags: GlucoseTagOption[], query: string)
 
 export function renameLocalGlucoseTag(tags: GlucoseTag[], measurements: GlucoseMeasurement[], id: string, name: string, now = new Date()) {
   const original = tags.find((tag) => tag.id === id);
-  if (!original) throw new Error("This tag is no longer available.");
+  if (!original) throw new Error(t("glucose:tags.missingError"));
   const cleaned = validateGlucoseTagName(name, tags, id);
   const updated = { ...original, name: cleaned };
   return {
@@ -94,8 +95,8 @@ export function renameLocalGlucoseTag(tags: GlucoseTag[], measurements: GlucoseM
 
 export function deleteLocalGlucoseTag(tags: GlucoseTag[], measurements: GlucoseMeasurement[], id: string) {
   const original = tags.find((tag) => tag.id === id);
-  if (!original) throw new Error("This tag is no longer available.");
+  if (!original) throw new Error(t("glucose:tags.missingError"));
   const count = getGlucoseTagUsage(original.name, measurements);
-  if (count > 0) throw new Error(`This tag is used in ${count} saved ${count === 1 ? "reading" : "readings"}. Remove those associations before deleting it.`);
+  if (count > 0) throw new Error(t("glucose:tags.inUseError", { count }));
   return tags.filter((tag) => tag.id !== id);
 }

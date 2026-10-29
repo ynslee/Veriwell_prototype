@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { GlucoseHistoryPage, GlucoseRemoteBackend } from "../services/glucoseHistory";
@@ -16,7 +17,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     queryKey: ["glucose", remote?.accountId ?? "demo", "tags"],
     enabled: Boolean(remote),
     queryFn: ({ signal }) => {
-      if (!remote) throw new Error("Sign in to load tags.");
+      if (!remote) throw new Error(t("glucose:errors.signInTags"));
       return remote.service.listTags(signal);
     },
     retry: false
@@ -26,7 +27,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     enabled: Boolean(remote),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) => {
-      if (!remote) throw new Error("Sign in to load glucose history.");
+      if (!remote) throw new Error(t("glucose:errors.signInHistory"));
       return remote.service.listPage(pageParam, signal);
     },
     getNextPageParam: page => page.nextCursor ?? undefined,
@@ -34,7 +35,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
   });
 
   const submit = useCallback(async (measurement: Parameters<GlucoseRemoteBackend["service"]["submit"]>[0]) => {
-    if (!remote) throw new Error("Sign in to save glucose readings.");
+    if (!remote) throw new Error(t("glucose:errors.signInSave"));
     const created = await remote.service.submit(measurement);
     if (!active.current) return created;
     const key = ["glucose", remote.accountId, "history"] as const;
@@ -59,7 +60,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
   }, [remote, client]);
 
   const update = useCallback(async (measurement: GlucoseMeasurement, changes: GlucoseMeasurementChanges) => {
-    if (!remote) throw new Error("Sign in to update glucose readings.");
+    if (!remote) throw new Error(t("glucose:errors.signInUpdate"));
     const updated = await remote.service.update(measurement, changes);
     if (!active.current) return updated;
     const key = ["glucose", remote.accountId, "history"] as const;
@@ -76,7 +77,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
   }, [remote, client]);
 
   const remove = useCallback(async (measurement: GlucoseMeasurement) => {
-    if (!remote) throw new Error("Sign in to delete glucose readings.");
+    if (!remote) throw new Error(t("glucose:errors.signInDelete"));
     await remote.service.remove(measurement);
     if (!active.current) return;
     const key = ["glucose", remote.accountId, "history"] as const;

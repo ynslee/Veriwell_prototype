@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform } from "react-native";
 
 import { ScreenContainer } from "../../../../components/ScreenContainer";
@@ -12,6 +13,7 @@ import { GlucoseTrendSection } from "./GlucoseTrendSection";
 
 
 export function EditableGlucoseDetails({ measurementId }: { measurementId?: string }) {
+  const { t } = useTranslation(["glucose"]);
   const form = useEditGlucoseForm(measurementId);
   const { fields, validationScroll } = form;
   const showTrendSection = false; // TODO: implement trend section for editable readings
@@ -19,8 +21,8 @@ export function EditableGlucoseDetails({ measurementId }: { measurementId?: stri
     return (
       <ScreenContainer maxWidth="form" edges={["right", "bottom", "left"]}
         scrollViewRef={validationScroll.scrollViewRef} contentRef={validationScroll.contentRef}>
-        <Text variant="dialog-title" weight="black" className="mb-lg">Glucose reading</Text>
-        <Text variant="small" tone="muted">This reading is no longer available.</Text>
+        <Text variant="dialog-title" weight="black" className="mb-lg">{t("glucose:details.title")}</Text>
+        <Text variant="small" tone="muted">{t("glucose:details.missingMessage")}</Text>
       </ScreenContainer>
     );
   }

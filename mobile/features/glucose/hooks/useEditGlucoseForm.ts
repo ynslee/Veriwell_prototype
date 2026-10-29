@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { useState } from "react";
 import { Alert, Platform } from "react-native";
@@ -8,7 +9,7 @@ import { useGlucoseValidationScroll } from "./useGlucoseValidationScroll";
 import { useGlucoseFormFields } from "./useGlucoseFormFields";
 import { useGlucoseTrendSuggestion } from "./useGlucoseTrendSuggestion";
 import { changeGlucoseDraftUnit, createGlucoseFormDraft, getGlucoseDraftEquivalent, getGlucoseDraftReading, prepareGlucoseMeasurementChanges } from "../services/glucoseForm";
-import { glucoseTrendLabels, glucoseTrendOptions } from "../services/glucose";
+import { getGlucoseTrendLabels, glucoseTrendOptions } from "../services/glucose";
 import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schema/glucoseForm";
 import type { GlucoseFormDraft, GlucoseFormErrors, GlucoseUnit } from "../types";
 
@@ -33,13 +34,13 @@ export function useEditGlucoseForm(measurementId?: string) {
   const otherUnit: GlucoseUnit = fields.draft.unit === "mmol/L" ? "mg/dL" : "mmol/L";
   const equivalent = getGlucoseDraftEquivalent(fields.draft, fields.initial, measurement, otherUnit);
   const trendHelp = trendSuggestion.overridden
-    ? (trendSuggestion.status === "unavailable" ? "Selected manually. Server suggestions are not connected yet." : "Your selection. You can use the server suggestion again.")
-    : trendSuggestion.status === "loading" ? "Checking the same-day trend…"
-    : trendSuggestion.status === "ready" ? "Suggested by server using an earlier reading from this day."
-    : trendSuggestion.status === "empty" ? "No earlier same-day reading available. You can select a trend."
-    : trendSuggestion.status === "error" ? "Could not load the server suggestion. You can select a trend."
-    : trendSuggestion.status === "invalid" ? "Enter a valid value, date, and time to check the trend."
-    : "Server suggestions are not connected yet. You can select a trend.";
+    ? (trendSuggestion.status === "unavailable" ? t("glucose:trend.manualUnavailableHelp") : t("glucose:trend.manualHelp"))
+    : trendSuggestion.status === "loading" ? t("glucose:trend.loadingHelp")
+    : trendSuggestion.status === "ready" ? t("glucose:trend.readyHelp")
+    : trendSuggestion.status === "empty" ? t("glucose:trend.emptyHelp")
+    : trendSuggestion.status === "error" ? t("glucose:trend.errorHelp")
+    : trendSuggestion.status === "invalid" ? t("glucose:trend.invalidHelp")
+    : t("glucose:trend.unavailableHelp");
   const close = () => router.back();
   return {
     validationScroll,
@@ -50,14 +51,14 @@ export function useEditGlucoseForm(measurementId?: string) {
       fields.setDraft((draft) => changeGlucoseDraftUnit(draft, unit));
       fields.setError(null);
     },
-    equivalentText: equivalent === null ? "Enter a value to see the conversion" : `≈ ${equivalent} ${otherUnit}`,
-    trendOptions: glucoseTrendOptions.map((value) => ({ value, label: glucoseTrendLabels[value], selected: trendSuggestion.trend === value })),
-    trendLabel: trendSuggestion.trend ? glucoseTrendLabels[trendSuggestion.trend] : "No trend selected",
+    equivalentText: equivalent === null ? t("glucose:details.conversionPrompt") : t("glucose:details.conversionLabel", { value: equivalent, unit: otherUnit }),
+    trendOptions: glucoseTrendOptions.map((value) => ({ value, label: getGlucoseTrendLabels()[value], selected: trendSuggestion.trend === value })),
+    trendLabel: trendSuggestion.trend ? getGlucoseTrendLabels()[trendSuggestion.trend] : t("glucose:trend.unselectedLabel"),
     trendHelp,
     selectTrend: trendSuggestion.selectTrend,
     showServerTrendAction: trendSuggestion.overridden && trendSuggestion.status !== "unavailable",
     useServerTrend: trendSuggestion.useServerTrend,
-    sourceLabel: measurement?.source === "manual" ? "Manual entry" : "Device",
+    sourceLabel: measurement?.source === "manual" ? t("glucose:details.manualSource") : t("glucose:details.deviceSource"),
     createdAtLabel: measurement ? formatDateTime(measurement.createdAt) : "",
     updatedAtLabel: measurement ? formatDateTime(measurement.updatedAt) : "",
     saving,
@@ -76,7 +77,7 @@ export function useEditGlucoseForm(measurementId?: string) {
       try {
         changes = prepareGlucoseMeasurementChanges(measurement, fields.draft, fields.initial, fields.tagsForSave, trendSuggestion.trend, trendSuggestion.trendSource);
       } catch (error) {
-        fields.setError(error instanceof Error ? error.message : "Could not save this reading.");
+        fields.setError(error instanceof Error ? error.message : t("glucose:errors.saveFailed"));
         return;
       }
       if (isRemote) {
@@ -88,7 +89,7 @@ export function useEditGlucoseForm(measurementId?: string) {
           })
           .catch((error: unknown) => {
             setSaving(false);
-            fields.setError(error instanceof Error ? error.message : "Could not save this reading.");
+            fields.setError(error instanceof Error ? error.message : t("glucose:errors.saveFailed"));
           });
         return;
       }
@@ -96,7 +97,7 @@ export function useEditGlucoseForm(measurementId?: string) {
         updateMeasurement(measurement.id, changes);
         close();
       } catch (error) {
-        fields.setError(error instanceof Error ? error.message : "Could not save this reading.");
+        fields.setError(error instanceof Error ? error.message : t("glucose:errors.saveFailed"));
       }
     },
     confirmDelete: () => {
@@ -110,7 +111,7 @@ export function useEditGlucoseForm(measurementId?: string) {
           deleteMeasurement(measurement.id);
           close();
         } catch (error) {
-          fields.setError(error instanceof Error ? error.message : "Could not delete this reading.");
+          fields.setError(error instanceof Error ? error.message : t("glucose:errors.deleteFailed"));
         }
       };
       const performRemoteDelete = async () => {
@@ -122,20 +123,20 @@ export function useEditGlucoseForm(measurementId?: string) {
           close();
         } catch (error) {
           setDeleting(false);
-          fields.setError(error instanceof Error ? error.message : "Could not delete this reading.");
+          fields.setError(error instanceof Error ? error.message : t("glucose:errors.deleteFailed"));
         }
       };
-      const message = isRemote ? "This reading will be permanently removed from your account." : "This reading will be removed from the local history.";
+      const message = isRemote ? t("glucose:details.remoteDeleteMessage") : t("glucose:details.localDeleteMessage");
       if (Platform.OS === "web") {
         // React Native's Alert.alert has no confirmation UI on web.
-        if (typeof window !== "undefined" && window.confirm(`Delete glucose reading?\n\n${message}`)) {
+        if (typeof window !== "undefined" && window.confirm(isRemote ? t("glucose:details.remoteDeleteWebPrompt") : t("glucose:details.localDeleteWebPrompt"))) {
           deleteConfirmed();
         }
         return;
       }
-      Alert.alert("Delete glucose reading", message, [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: deleteConfirmed }
+      Alert.alert(t("glucose:details.deleteTitle"), message, [
+        { text: t("common:actions.cancel"), style: "cancel" },
+        { text: t("common:actions.delete"), style: "destructive", onPress: deleteConfirmed }
       ]);
     }
   };

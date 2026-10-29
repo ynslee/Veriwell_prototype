@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { z } from "zod";
 
 export const glucoseUnitSchema = z.enum(["mg/dL", "mmol/L"]);
@@ -18,7 +19,7 @@ const glucoseInputValueSchema = z.number()
   .refine((value) => {
     const fractionalPart = String(value).split(".")[1];
     return fractionalPart === undefined || fractionalPart.length <= 2;
-  }, "Use at most two fractional digits.");
+  }, { error: () => t("glucose:errors.fractionalPrecision") });
 
 export const glucoseEntryCreateRequestSchema = z.object({
   value: glucoseInputValueSchema,
@@ -33,7 +34,7 @@ export const glucoseEntryCreateRequestSchema = z.object({
     context.addIssue({
       code: "custom",
       path: ["value"],
-      message: "Converted value exceeds the supported mg/dL range."
+      message: t("glucose:errors.conversionRange")
     });
   }
 });

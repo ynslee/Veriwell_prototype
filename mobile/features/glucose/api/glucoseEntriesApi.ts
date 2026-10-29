@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import {
   glucoseApiErrorEnvelopeSchema,
   glucoseEntryCreateRequestSchema,
@@ -73,7 +74,7 @@ export function createGlucoseEntriesApi({
   const requestJson = async (path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: unknown, signal?: AbortSignal) => {
     const accessToken = await getAccessToken();
     if (!accessToken) {
-      throw new GlucoseApiError("authentication", "Sign in is required to save a glucose entry.", {
+      throw new GlucoseApiError("authentication", t("glucose:errors.signInRequired"), {
         status: 401, code: "AUTHENTICATION_REQUIRED"
       });
     }
@@ -105,8 +106,8 @@ export function createGlucoseEntriesApi({
       payload = response.status === 204 ? undefined : await readJson(response);
     } catch (cause) {
       if (signal?.aborted || (isAbortError(cause) && !timedOut)) throw cause;
-      if (timedOut) throw new GlucoseApiError("timeout", "The glucose request timed out.", { code: "REQUEST_TIMEOUT", cause });
-      throw new GlucoseApiError("network", "Could not reach the VeriWell API.", { cause });
+      if (timedOut) throw new GlucoseApiError("timeout", t("glucose:errors.requestTimeout"), { code: "REQUEST_TIMEOUT", cause });
+      throw new GlucoseApiError("network", t("glucose:errors.networkFailure"), { cause });
     } finally {
       clearTimeout(timeout);
       signal?.removeEventListener("abort", onCallerAbort);
@@ -120,7 +121,7 @@ export function createGlucoseEntriesApi({
           status: response.status, code, details
         });
       }
-      throw new GlucoseApiError(response.status === 401 ? "authentication" : "http", "The glucose request failed.", {
+      throw new GlucoseApiError(response.status === 401 ? "authentication" : "http", t("glucose:errors.requestFailure"), {
         status: response.status, code: "REQUEST_FAILED"
       });
     }
@@ -133,7 +134,7 @@ export function createGlucoseEntriesApi({
       if (options.cursor) params.set("cursor", options.cursor);
       const { payload } = await requestJson(`${ENTRIES_PATH}?${params}`, "GET", undefined, options.signal);
       const parsed = glucoseEntryPageSchema.safeParse(payload);
-      if (!parsed.success) throw new GlucoseApiError("invalid_response", "The API returned an unexpected glucose history page.");
+      if (!parsed.success) throw new GlucoseApiError("invalid_response", t("glucose:errors.invalidHistoryResponse"));
       return parsed.data;
     },
     async listTagPage(options = {}) {
@@ -141,7 +142,7 @@ export function createGlucoseEntriesApi({
       if (options.cursor) params.set("cursor", options.cursor);
       const { payload } = await requestJson(`${TAGS_PATH}?${params}`, "GET", undefined, options.signal);
       const parsed = glucoseTagPageSchema.safeParse(payload);
-      if (!parsed.success) throw new GlucoseApiError("invalid_response", "The API returned an unexpected tag page.");
+      if (!parsed.success) throw new GlucoseApiError("invalid_response", t("glucose:errors.invalidTagPageResponse"));
       return parsed.data;
     },
     async create(request, options = {}) {
@@ -149,7 +150,7 @@ export function createGlucoseEntriesApi({
       const { response, payload } = await requestJson(ENTRIES_PATH, "POST", validatedRequest, options.signal);
       const parsed = glucoseEntryResponseSchema.safeParse(payload);
       if (!parsed.success) {
-        throw new GlucoseApiError("invalid_response", "The API returned an unexpected glucose entry response.", {
+        throw new GlucoseApiError("invalid_response", t("glucose:errors.invalidEntryResponse"), {
           status: response.status, cause: parsed.error
         });
       }
@@ -160,7 +161,7 @@ export function createGlucoseEntriesApi({
       const { response, payload } = await requestJson(`${ENTRIES_PATH}/${encodeURIComponent(entryId)}`, "PATCH", validatedRequest, options.signal);
       const parsed = glucoseEntryResponseSchema.safeParse(payload);
       if (!parsed.success) {
-        throw new GlucoseApiError("invalid_response", "The API returned an unexpected glucose entry response.", {
+        throw new GlucoseApiError("invalid_response", t("glucose:errors.invalidEntryResponse"), {
           status: response.status, cause: parsed.error
         });
       }
@@ -173,7 +174,7 @@ export function createGlucoseEntriesApi({
       const { payload } = await requestJson(`${TAGS_PATH}?limit=100`, "GET", undefined, options.signal);
       const parsed = glucoseTagPageSchema.safeParse(payload);
       if (!parsed.success || parsed.data.next_cursor !== null) {
-        throw new GlucoseApiError("invalid_response", "The API returned an unexpected tag list response.", {
+        throw new GlucoseApiError("invalid_response", t("glucose:errors.invalidTagsResponse"), {
           cause: parsed.success ? undefined : parsed.error
         });
       }
@@ -183,7 +184,7 @@ export function createGlucoseEntriesApi({
       const { response, payload } = await requestJson(TAGS_PATH, "POST", { name }, options.signal);
       const parsed = glucoseTagResponseSchema.safeParse(payload);
       if (!parsed.success || parsed.data.archived_at !== null) {
-        throw new GlucoseApiError("invalid_response", "The API returned an unexpected tag response.", {
+        throw new GlucoseApiError("invalid_response", t("glucose:errors.invalidTagResponse"), {
           status: response.status, cause: parsed.success ? undefined : parsed.error
         });
       }

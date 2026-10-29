@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { getMockGlucoseEntries } from "../../../fixtures/glucose";
 import { mockTags } from "../../../fixtures/tags";
 import { GlucoseApiError, type GlucoseEntriesApi } from "./glucoseEntriesApi";
@@ -17,13 +18,13 @@ function page<T>(items: T[], cursor?: string) {
 }
 function findEntry(id: string) {
   const entry = entries.find(item => item.id === id);
-  if (!entry) throw new GlucoseApiError("http", "Reading not found.", { status: 404 });
+  if (!entry) throw new GlucoseApiError("http", t("glucose:errors.mockMissingReading"), { status: 404 });
   return entry;
 }
 function save(input: GlucoseEntryCreateRequest, previous?: GlucoseEntryResponse): GlucoseEntryResponse {
   const request = glucoseEntryCreateRequestSchema.parse(input);
   if (request.tag_ids?.some(id => !tags.some(tag => tag.id === id && tag.archived_at === null))) {
-    throw new GlucoseApiError("http", "Unknown or archived tag.", { status: 400 });
+    throw new GlucoseApiError("http", t("glucose:errors.mockUnknownTag"), { status: 400 });
   }
   const now = new Date().toISOString();
   return {
@@ -62,9 +63,9 @@ export function createMockGlucoseEntriesApi(): GlucoseEntriesApi {
     async deleteEntry(id) { entries.splice(entries.indexOf(findEntry(id)), 1); },
     async createTag(rawName) {
       const name = rawName.trim().replace(/\s+/g, " ");
-      if (!name || name.length > 40) throw new GlucoseApiError("http", "Enter a tag name of 1–40 characters.", { status: 400 });
+      if (!name || name.length > 40) throw new GlucoseApiError("http", t("glucose:errors.mockNameLength"), { status: 400 });
       if (tags.some(tag => tag.name.toLowerCase() === name.toLowerCase())) {
-        throw new GlucoseApiError("http", "Tag already exists.", { status: 409, code: "TAG_ALREADY_EXISTS" });
+        throw new GlucoseApiError("http", t("glucose:errors.mockDuplicateTag"), { status: 409, code: "TAG_ALREADY_EXISTS" });
       }
       const now = new Date().toISOString();
       const tag = { id: nextId(), name, archived_at: null, created_at: now, updated_at: now };

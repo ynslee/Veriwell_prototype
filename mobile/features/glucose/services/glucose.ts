@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import type { GlucoseContext, GlucoseTrend, GlucoseMeasurement, GlucoseTarget, GlucoseUnit, NewGlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
 import { createGlucoseMeasurementSchema } from "../schema/glucoseMeasurement";
 import { convertGlucose } from "./glucoseConversion";
@@ -38,7 +39,7 @@ export function getGlucoseTarget(unit: GlucoseUnit, target: GlucoseTarget) {
 
 export function formatGlucoseTarget(unit: GlucoseUnit, target: GlucoseTarget): string {
   const { low, high } = getGlucoseTarget(unit, target);
-  return `${formatGlucose(low, unit)} - ${formatGlucose(high, unit)} ${unit}`;
+  return t("glucose:target.rangeValue", { low: formatGlucose(low, unit), high: formatGlucose(high, unit), unit });
 }
 
 export function getGlucoseStatus(
@@ -63,16 +64,20 @@ export function getReadingsInRange(
   return inRange / measurements.length;
 }
 
-export const glucoseContextLabels: Record<GlucoseContext, string> = {
-  before_meal: "Before meal",
-  after_meal: "After meal",
-  bedtime: "Bedtime",
-  exercise: "Exercise",
-  other: "Other",
-  random: "Other",
-  fasting: "Fasting",
-  before_sleep: "Before sleep"
-};
+const glucoseContextLabelKeys = {
+  "before_meal": "glucose:contexts.beforeMealLabel",
+  "after_meal": "glucose:contexts.afterMealLabel",
+  "bedtime": "glucose:contexts.bedtimeLabel",
+  "exercise": "glucose:contexts.exerciseLabel",
+  "other": "glucose:contexts.otherLabel",
+  "random": "glucose:contexts.otherLabel",
+  "fasting": "glucose:contexts.fastingLabel",
+  "before_sleep": "glucose:contexts.beforeSleepLabel"
+} as const;
+
+export function getGlucoseContextLabels(): Record<GlucoseContext, string> {
+  return Object.fromEntries(Object.entries(glucoseContextLabelKeys).map(([value, key]) => [value, t(key)])) as Record<GlucoseContext, string>;
+}
 
 // Offer six current choices; random and before_sleep remain readable on legacy records.
 export const glucoseContextOptions: GlucoseContext[] = ["fasting", "before_meal", "after_meal", "bedtime", "exercise", "other"];
@@ -82,15 +87,23 @@ export function getEditingGlucoseContext(context: GlucoseContext): GlucoseContex
   return context === "before_sleep" ? "bedtime" : context;
 }
 
-export const glucoseTrendLabels: Record<GlucoseTrend, string> = {
-  soaring_high: "Soaring high",
-  relatively_high: "Relatively high",
-  about_same: "About same",
-  relatively_low: "Relatively low",
-  soaring_down: "Soaring down"
-};
-export const glucoseTrendOptions = Object.keys(glucoseTrendLabels) as GlucoseTrend[];
-export const glucoseTagSuggestions = ["Insulin", "Medication", "Sick", "Stressed", "Alcohol", "Hypoglycemia", "Hyperglycemia"];
+const glucoseTrendLabelKeys = {
+  "soaring_high": "glucose:trend.soaringHighLabel",
+  "relatively_high": "glucose:trend.relativelyHighLabel",
+  "about_same": "glucose:trend.aboutSameLabel",
+  "relatively_low": "glucose:trend.relativelyLowLabel",
+  "soaring_down": "glucose:trend.soaringDownLabel"
+} as const;
+
+export function getGlucoseTrendLabels(): Record<GlucoseTrend, string> {
+  return Object.fromEntries(Object.entries(glucoseTrendLabelKeys).map(([value, key]) => [value, t(key)])) as Record<GlucoseTrend, string>;
+}
+export const glucoseTrendOptions = Object.keys(glucoseTrendLabelKeys) as GlucoseTrend[];
+const glucoseTagSuggestionKeys = ["glucose:tagSuggestions.insulinLabel", "glucose:tagSuggestions.medicationLabel", "glucose:tagSuggestions.sickLabel", "glucose:tagSuggestions.stressedLabel", "glucose:tagSuggestions.alcoholLabel", "glucose:tagSuggestions.hypoglycemiaLabel", "glucose:tagSuggestions.hyperglycemiaLabel"] as const;
+
+export function getGlucoseTagSuggestions() {
+  return glucoseTagSuggestionKeys.map((key) => t(key));
+}
 
 export function normalizeGlucoseTags(tags: string[]): string[] {
   const seen = new Set<string>();
@@ -167,4 +180,14 @@ export function parseGlucoseTargetInput(
   const high = parse(highInput, original.high);
   if (!Number.isFinite(low) || !Number.isFinite(high) || low <= 0 || high <= low) return null;
   return { low, high, unit: "mg/dL" };
+}
+
+/** Status identifiers remain independent of their displayed labels. */
+export function getGlucoseStatusLabel(status: string | null) {
+  switch (status) {
+    case "Below range": return t("glucose:status.belowLabel");
+    case "In range": return t("glucose:status.withinLabel");
+    case "Above range": return t("glucose:status.aboveLabel");
+    default: return status;
+  }
 }

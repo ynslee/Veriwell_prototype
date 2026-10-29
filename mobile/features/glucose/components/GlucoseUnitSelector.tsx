@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { Text } from "../../../components/ui/Text";
 
@@ -8,6 +9,7 @@ export function GlucoseUnitSelector({ value, onChange }: {
   value: GlucoseUnit;
   onChange: (unit: GlucoseUnit) => void;
 }) {
+  const { t } = useTranslation(["glucose"]);
   const glucoseUnits = useGlucoseUnits();
   return (
     <View className="flex-row flex-wrap gap-sm">
@@ -15,7 +17,7 @@ export function GlucoseUnitSelector({ value, onChange }: {
         <Pressable
           key={unit}
           accessibilityRole="button"
-          accessibilityLabel={`Use ${unit} for glucose`}
+          accessibilityLabel={t("glucose:units.chooseLabel", { unit })}
           accessibilityState={{ selected: unit === value }}
           onPress={() => onChange(unit)}
           className={`min-h-touch min-w-0 flex-1 items-center justify-center rounded-md border px-sm py-sm ${unit === value ? "border-primary bg-primary" : "border-border"}`}

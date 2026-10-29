@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 import type { GlucoseMeasurement } from "../types";
@@ -18,10 +19,11 @@ export function GlucoseHistoryRow({
   showLine: boolean;
   readOnly?: boolean;
 }) {
+  const { t } = useTranslation(["glucose"]);
   const { preferredUnit } = useGlucose();
   const { formatTime, formatMeasurementValue, glucoseContextLabels } = useGlucoseView();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${readOnly ? "View" : "Edit"} glucose reading ${measurement.id}`} onPress={onPress} className="min-h-touch flex-row flex-wrap items-start gap-sm px-lg pt-md">
+    <Pressable accessibilityRole="button" accessibilityLabel={readOnly ? t("glucose:details.viewReadingLabel", { id: measurement.id }) : t("glucose:details.editReadingLabel", { id: measurement.id })} onPress={onPress} className="min-h-touch flex-row flex-wrap items-start gap-sm px-lg pt-md">
       <Text variant="body" weight="bold" tone="muted" constrained className="max-w-full shrink pt-sm" style={{ fontVariant: ["tabular-nums"] }}>{formatTime(measurement.measuredAt)}</Text>
       <View className="min-w-0 flex-1 basis-2/3 flex-row items-stretch gap-xs">
         <View className="w-3xl shrink-0 items-center">

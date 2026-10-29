@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ViewInstance } from "react-native";
 import { TimeInput } from "../../../components/TimeInput";
 import type { Ref } from "react";
@@ -33,10 +34,11 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
   onDateBlur?: () => void;
   onTimeBlur?: () => void;
 }) {
+  const { t } = useTranslation(["glucose","common"]);
   return (
     <>
         <View ref={registerField?.("context")} collapsable={false} className="mb-lg rounded-dialog border border-border bg-surface p-lg">
-          <Text className="mb-md text-caption font-bold uppercase tracking-widest text-text-muted">{requiredContext ? "Context (required)" : "Context"}</Text>
+          <Text className="mb-md text-caption font-bold uppercase tracking-widest text-text-muted">{requiredContext ? t("glucose:entry.requiredContextLabel") : t("glucose:entry.contextLabel")}</Text>
           <View className="flex-row flex-wrap gap-sm">
             {form.contextOptions.map(({ value: option, label, selected }) => {
               const Icon = contextIcons[option] ?? DotsThreeIcon;
@@ -59,22 +61,22 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
         </View>
 
         <View className="mb-lg rounded-dialog border border-border bg-surface p-lg">
-          <Text className="mb-md text-caption font-bold uppercase tracking-widest text-text-muted">When</Text>
+          <Text className="mb-md text-caption font-bold uppercase tracking-widest text-text-muted">{t("glucose:entry.whenHeading")}</Text>
           <View className="flex-row flex-wrap gap-md">
             <View ref={registerField?.("dateInput")} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
-              <Text className="mb-sm text-small text-text-muted">Date</Text>
+              <Text className="mb-sm text-small text-text-muted">{t("glucose:entry.dateLabel")}</Text>
               <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
-                <TextInput accessibilityLabel="Measurement date" accessibilityHint="Date format: DD-MM-YYYY" placeholder="DD-MM-YYYY" onChangeText={form.changeDate} onBlur={onDateBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.dateInput} />
-                <Pressable accessibilityRole="button" accessibilityLabel="Open measurement calendar" onPress={form.openCalendar} className="size-touch-compact shrink-0 items-center justify-center"><CalendarBlankIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
+                <TextInput accessibilityLabel={t("glucose:entry.dateInputLabel")} accessibilityHint={t("glucose:entry.dateHint")} placeholder={t("glucose:entry.datePlaceholder")} onChangeText={form.changeDate} onBlur={onDateBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.dateInput} />
+                <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.calendarLabel")} onPress={form.openCalendar} className="size-touch-compact shrink-0 items-center justify-center"><CalendarBlankIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
               </View>
-              <Text className="mt-xs pl-md text-caption text-text-muted">DD-MM-YYYY</Text>
+              <Text className="mt-xs pl-md text-caption text-text-muted">{t("glucose:entry.datePlaceholder")}</Text>
               {fieldErrors.dateInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{fieldErrors.dateInput}</Text> : null}
             </View>
             <View ref={registerField?.("timeInput")} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
-              <Text className="mb-sm text-small text-text-muted">Time</Text>
+              <Text className="mb-sm text-small text-text-muted">{t("glucose:entry.timeLabel")}</Text>
               <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
-                <TimeInput accessibilityLabel="Measurement time" onChangeText={form.changeTime} onBlur={onTimeBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.timeInput} />
-                <Pressable accessibilityRole="button" accessibilityLabel="Open measurement clock" onPress={form.openClock} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
+                <TimeInput accessibilityLabel={t("glucose:entry.timeInputLabel")} onChangeText={form.changeTime} onBlur={onTimeBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.timeInput} />
+                <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.clockLabel")} onPress={form.openClock} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
               </View>
               {fieldErrors.timeInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{fieldErrors.timeInput}</Text> : null}
             </View>
@@ -82,32 +84,32 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
         </View>
 
         <View className="mb-lg rounded-dialog border border-border bg-surface p-lg">
-          <View className="mb-md flex-row items-center gap-sm"><TagIcon size={sizing["icon-sm"]} color={colors.textMuted} /><Text className="text-caption font-bold uppercase tracking-widest text-text-muted">Tags (optional)</Text></View>
-          {form.tagsLoading ? <Text accessibilityLiveRegion="polite" className="mb-sm text-caption text-text-muted">Loading tags…</Text> : null}
-          {form.tagsError ? <View className="mb-sm"><Text accessibilityLiveRegion="polite" className="text-caption text-danger">Could not load tags. {form.tagsError}</Text><Pressable accessibilityRole="button" accessibilityLabel="Retry loading tags" onPress={() => { void form.refreshTags(); }} className="min-h-touch-compact justify-center"><Text className="text-caption font-bold text-primary">Retry</Text></Pressable></View> : null}
+          <View className="mb-md flex-row items-center gap-sm"><TagIcon size={sizing["icon-sm"]} color={colors.textMuted} /><Text className="text-caption font-bold uppercase tracking-widest text-text-muted">{t("glucose:entry.tagsHeading")}</Text></View>
+          {form.tagsLoading ? <Text accessibilityLiveRegion="polite" className="mb-sm text-caption text-text-muted">{t("glucose:entry.tagsLoading")}</Text> : null}
+          {form.tagsError ? <View className="mb-sm"><Text accessibilityLiveRegion="polite" className="text-caption text-danger">{t("glucose:entry.tagsErrorMessage", { error: form.tagsError })}</Text><Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.retryTagsLabel")} onPress={() => { void form.refreshTags(); }} className="min-h-touch-compact justify-center"><Text className="text-caption font-bold text-primary">{t("common:actions.retry")}</Text></Pressable></View> : null}
           <View className="flex-row flex-wrap gap-sm">
             {form.tagOptions.map(({ label: tag, selected }) => {
               return (
-                <Pressable key={tag.toLowerCase()} accessibilityRole="button" accessibilityLabel={`Tag ${tag}`} accessibilityState={{ selected }} onPress={() => form.toggleTag(tag)} className={`min-h-touch-compact flex-row items-center gap-xs rounded-pill border px-md py-sm ${selected ? "border-primary bg-surface-muted" : "border-surface-muted bg-surface-muted"}`}>
+                <Pressable key={tag.toLowerCase()} accessibilityRole="button" accessibilityLabel={t("glucose:entry.tagLabel", { name: tag })} accessibilityState={{ selected }} onPress={() => form.toggleTag(tag)} className={`min-h-touch-compact flex-row items-center gap-xs rounded-pill border px-md py-sm ${selected ? "border-primary bg-surface-muted" : "border-surface-muted bg-surface-muted"}`}>
                   {selected ? <CheckIcon size={sizing["icon-xs"]} color={colors.primary} /> : null}
                   <Text className={`text-caption ${selected ? "font-bold text-primary" : "text-text-muted"}`}>{tag}</Text>
                 </Pressable>
               );
             })}
-            <Pressable accessibilityRole="button" accessibilityLabel="See more tags" accessibilityState={{ expanded: form.tagPickerOpen }} onPress={form.openTagPicker} className="min-h-touch-compact flex-row items-center gap-xs rounded-pill border border-dashed border-border px-md py-sm">
-              <Text className="text-caption text-text-muted">See more</Text><CaretCircleRightIcon size={sizing["icon-sm"]} color={colors.textMuted} weight="bold" />
+            <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.moreTagsLabel")} accessibilityState={{ expanded: form.tagPickerOpen }} onPress={form.openTagPicker} className="min-h-touch-compact flex-row items-center gap-xs rounded-pill border border-dashed border-border px-md py-sm">
+              <Text className="text-caption text-text-muted">{t("glucose:entry.moreTagsButton")}</Text><CaretCircleRightIcon size={sizing["icon-sm"]} color={colors.textMuted} weight="bold" />
             </Pressable>
           </View>
 
         </View>
 
         <View className="mb-lg rounded-dialog border border-border bg-surface p-lg">
-          <Pressable accessibilityRole="button" accessibilityLabel="Toggle glucose notes" accessibilityState={{ expanded: form.notesOpen }} onPress={form.toggleNotes} className="min-h-touch-compact flex-row items-center gap-sm">
+          <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.notesToggleLabel")} accessibilityState={{ expanded: form.notesOpen }} onPress={form.toggleNotes} className="min-h-touch-compact flex-row items-center gap-sm">
             <NotePencilIcon size={sizing["icon-sm"]} color={colors.textMuted} />
-            <Text className="flex-1 text-caption font-bold uppercase tracking-widest text-text-muted">Notes{form.hasNote ? " · Added" : " (optional)"}</Text>
+            <Text className="flex-1 text-caption font-bold uppercase tracking-widest text-text-muted">{form.hasNote ? t("glucose:entry.notesAddedHeading") : t("glucose:entry.notesOptionalHeading")}</Text>
             {form.notesOpen ? <CaretUpIcon size={sizing["icon-sm"]} color={colors.textMuted} /> : <CaretDownIcon size={sizing["icon-sm"]} color={colors.textMuted} />}
           </Pressable>
-          {form.notesOpen ? <TextInput accessibilityLabel="Glucose notes" multiline onChangeText={form.changeNote} placeholder="Write additional notes" className="mt-md min-h-notes-min rounded-md border border-border bg-surface p-lg text-small text-text" value={form.draft.noteInput} /> : null}
+          {form.notesOpen ? <TextInput accessibilityLabel={t("glucose:entry.notesInputLabel")} multiline onChangeText={form.changeNote} placeholder={t("glucose:entry.notesPlaceholder")} className="mt-md min-h-notes-min rounded-md border border-border bg-surface p-lg text-small text-text" value={form.draft.noteInput} /> : null}
         </View>
 
     </>

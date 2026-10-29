@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import type { GlucoseMeasurement, GlucoseTrendRequest, GlucoseTrendSuggestion } from "../types";
 import type { GlucoseTrendBackend } from "../api/glucoseMeasurements";
 import { glucoseTrendOptions, validateGlucoseMeasurement } from "./glucose";
@@ -33,7 +34,7 @@ export async function requestGlucoseTrend(
       !suggestion.comparedMeasurementId || suggestion.comparedMeasurementId === request.measurementId ||
       !Number.isFinite(comparedAt) || comparedAt < Date.parse(request.dayStartAt) ||
       comparedAt >= Date.parse(request.measuredAt)) {
-    throw new Error("Server returned an invalid same-day trend suggestion.");
+    throw new Error(t("glucose:errors.invalidSuggestion"));
   }
   return suggestion;
 }

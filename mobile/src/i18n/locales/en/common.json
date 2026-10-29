@@ -45,5 +45,19 @@
   },
   "status": {
     "waitingMessage": "Please wait…"
+  },
+  "calendar": {
+    "title": "Choose date",
+    "previousMonthLabel": "Previous month",
+    "nextMonthLabel": "Next month",
+    "futureHint": "Future dates are unavailable. You can also type the date.",
+    "chooseDateLabel": "Choose date {{date}}",
+    "mondayLabel": "Mon",
+    "tuesdayLabel": "Tue",
+    "wednesdayLabel": "Wed",
+    "thursdayLabel": "Thu",
+    "fridayLabel": "Fri",
+    "saturdayLabel": "Sat",
+    "sundayLabel": "Sun"
   }
 }

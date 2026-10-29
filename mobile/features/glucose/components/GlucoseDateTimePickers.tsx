@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, View, type ViewStyle } from "react-native";
 import { CaretLeftIcon, CaretRightIcon } from "phosphor-react-native";
 import { Text } from "../../../components/ui/Text";
@@ -11,20 +12,21 @@ export { ClockPicker as GlucoseClockPicker } from "../../../components/ClockPick
 const calendarCellStyle: ViewStyle = { width: `${100 / 7}%` };
 
 export function GlucoseCalendarPicker({ value, onSelect, onClose }: { value: string; onSelect: (date: string) => void; onClose: () => void }) {
+  const { t } = useTranslation(["common"]);
   const { calendar, selected, previousMonth, nextMonth } = useGlucoseCalendarPicker(value);
   return (
-    <PickerDialog title="Choose date" onClose={onClose}>
+    <PickerDialog title={t("common:calendar.title")} onClose={onClose}>
       <View className="mb-md flex-row items-center gap-sm">
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={previousMonth} className="size-touch-compact shrink-0 items-center justify-center"><CaretLeftIcon size={sizing["icon-md"]} color={colors.textMuted} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common:calendar.previousMonthLabel")} onPress={previousMonth} className="size-touch-compact shrink-0 items-center justify-center"><CaretLeftIcon size={sizing["icon-md"]} color={colors.textMuted} /></Pressable>
         <Text variant="small" weight="bold" className="min-w-0 flex-1 text-center">{calendar.label}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={nextMonth} className="size-touch-compact shrink-0 items-center justify-center"><CaretRightIcon size={sizing["icon-md"]} color={colors.textMuted} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common:calendar.nextMonthLabel")} onPress={nextMonth} className="size-touch-compact shrink-0 items-center justify-center"><CaretRightIcon size={sizing["icon-md"]} color={colors.textMuted} /></Pressable>
       </View>
       <View className="flex-row">
-        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => <Text key={day} variant="caption" weight="bold" tone="muted" constrained className="min-w-0 flex-1 text-center">{day}</Text>)}
+        {(["common:calendar.mondayLabel", "common:calendar.tuesdayLabel", "common:calendar.wednesdayLabel", "common:calendar.thursdayLabel", "common:calendar.fridayLabel", "common:calendar.saturdayLabel", "common:calendar.sundayLabel"] as const).map((day) => <Text key={day} variant="caption" weight="bold" tone="muted" constrained className="min-w-0 flex-1 text-center">{t(day)}</Text>)}
       </View>
       <View className="mt-sm flex-row flex-wrap">
         {calendar.days.map((day, index) => day ? (
-          <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={`Choose date ${day.date}`}
+          <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={t("common:calendar.chooseDateLabel", { date: day.date })}
             accessibilityState={{ selected: selected === day.date, disabled: day.future }} disabled={day.future}
             onPress={() => { onSelect(day.date); onClose(); }} style={calendarCellStyle}
             className={`min-h-touch-compact items-center justify-center rounded-full ${selected === day.date ? "bg-primary" : "bg-surface"} ${day.future ? "opacity-30" : ""}`}>
@@ -32,7 +34,7 @@ export function GlucoseCalendarPicker({ value, onSelect, onClose }: { value: str
           </Pressable>
         ) : <View key={`blank-${index}`} className="min-h-touch-compact" style={calendarCellStyle} />)}
       </View>
-      <Text variant="caption" tone="muted" className="mt-md">Future dates are unavailable. You can also type the date.</Text>
+      <Text variant="caption" tone="muted" className="mt-md">{t("common:calendar.futureHint")}</Text>
     </PickerDialog>
   );
 }

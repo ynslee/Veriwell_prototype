@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import type { GlucoseFormDraft, GlucoseMeasurement, GlucoseMeasurementChanges, GlucoseTrend, GlucoseUnit, NewGlucoseMeasurement } from "../types";
 import { buildMeasuredAt, getMeasurementDateTimeInputs } from "../../../utils/date";
 import { convertGlucose, formatGlucose, formatMeasurementValue, getEditingGlucoseContext, normalizeGlucoseTags, parseGlucoseValue } from "./glucose";
@@ -45,10 +46,10 @@ export function prepareNewGlucoseMeasurement(draft: GlucoseFormDraft, tags: stri
   const result = validateNewGlucoseForm(draft);
   if (!result.success) throw new Error(result.error.issues[0].message);
   const value = parseGlucoseValue(draft.valueInput);
-  if (value === null) throw new Error("Enter a positive glucose value using digits and a decimal separator.");
-  if (!draft.context) throw new Error("Choose a glucose context.");
+  if (value === null) throw new Error(t("glucose:errors.inputValue"));
+  if (!draft.context) throw new Error(t("glucose:errors.requiredContext"));
   const measuredAt = buildMeasuredAt(draft.dateInput, draft.timeInput);
-  if (!measuredAt) throw new Error("Use Today or DD-MM-YYYY for date, and HH:MM for time.");
+  if (!measuredAt) throw new Error(t("glucose:errors.newDateTime"));
   return { value, unit: draft.unit, context: draft.context, measuredAt, note: draft.noteInput, tags, source: "manual" };
 }
 
@@ -56,10 +57,10 @@ export function prepareGlucoseMeasurementChanges(measurement: GlucoseMeasurement
   const result = validateNewGlucoseForm(draft);
   if (!result.success) throw new Error(result.error.issues[0].message);
   const value = parseGlucoseValue(draft.valueInput);
-  if (value === null) throw new Error("Enter a glucose value greater than zero.");
+  if (value === null) throw new Error(t("glucose:errors.positiveEditValue"));
   const reading = getGlucoseDraftReading(draft, initial, measurement);
-  if (!reading.measuredAt) throw new Error("Use DD-MM-YYYY for date and HH:MM for time.");
-  if (!draft.context) throw new Error("Choose a glucose context.");
+  if (!reading.measuredAt) throw new Error(t("glucose:errors.editDateTime"));
+  if (!draft.context) throw new Error(t("glucose:errors.requiredContext"));
   return {
     value: reading.value ?? value, unit: reading.unit, measuredAt: reading.measuredAt,
     context: draft.context === initial.context ? measurement.context : draft.context,

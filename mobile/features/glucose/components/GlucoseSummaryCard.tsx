@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
 
@@ -36,23 +37,24 @@ export function GlucoseSummaryCard({
   statusColor,
   target
 }: GlucoseSummaryCardProps) {
-  const { formatGlucoseTarget, formatMeasurementValue, formatTime } = useGlucoseView();
+  const { t } = useTranslation(["glucose","common"]);
+  const { getGlucoseStatusLabel, formatGlucoseTarget, formatMeasurementValue, formatTime } = useGlucoseView();
 
   return (
     <View className="mb-lg rounded-md border border-border bg-surface p-lg" style={cardShadow}>
-      {loading ? <ActivityIndicator accessibilityLabel="Loading glucose readings" /> : null}
+      {loading ? <ActivityIndicator accessibilityLabel={t("glucose:summary.loadingLabel")} /> : null}
       {error ? (
         <View className="mb-lg gap-sm">
-          <Text accessibilityLiveRegion="polite" variant="small" tone="danger">Could not refresh glucose readings. {error}</Text>
+          <Text accessibilityLiveRegion="polite" variant="small" tone="danger">{t("glucose:summary.refreshErrorMessage", { error })}</Text>
           {onRetry ? <Pressable accessibilityRole="button" onPress={onRetry} disabled={loading} className="min-h-touch-compact justify-center">
-            <Text variant="small" weight="bold" tone="primary">Retry</Text>
+            <Text variant="small" weight="bold" tone="primary">{t("common:actions.retry")}</Text>
           </Pressable> : null}
         </View>
       ) : null}
       {latestMeasurement ? (
         <>
           <View className="mb-lg flex-row flex-wrap items-center justify-between gap-sm">
-            <Text variant="section-title" weight="extrabold">Glucose</Text>
+            <Text variant="section-title" weight="extrabold">{t("glucose:summary.title")}</Text>
             <Text variant="body" weight="bold" tone="muted">
               {formatTime(latestMeasurement.measuredAt)}
             </Text>
@@ -70,15 +72,15 @@ export function GlucoseSummaryCard({
               <View className="mb-sm flex-row items-center gap-sm">
                 <View className="size-sm shrink-0 rounded-full" style={{ backgroundColor: statusColor }} />
                 <Text variant="body" weight="extrabold" className="min-w-0 flex-1" style={{ color: statusColor }}>
-                  {glucoseStatus}
+                  {getGlucoseStatusLabel(glucoseStatus)}
                 </Text>
               </View>
 
-              <Text variant="caption" weight="bold" tone="muted" constrained>Target: {formatGlucoseTarget(preferredUnit, target)}</Text>
+              <Text variant="caption" weight="bold" tone="muted" constrained>{t("glucose:summary.targetLabel", { range: formatGlucoseTarget(preferredUnit, target) })}</Text>
             </View>
 
             <Pressable
-              accessibilityLabel="View glucose history"
+              accessibilityLabel={t("glucose:summary.historyLabel")}
               accessibilityRole="button"
               onPress={onViewHistory}
               className="size-touch shrink-0 items-center justify-center"
@@ -95,11 +97,11 @@ export function GlucoseSummaryCard({
         </>
       ) : !loading && !error ? (
         <EmptyState
-          title="No measurements yet."
+          title={t("glucose:summary.emptyMessage")}
           action={
             <PrimaryButton
-              accessibilityLabel="Add your first glucose measurement"
-              label="Add glucose"
+              accessibilityLabel={t("glucose:summary.firstEntryLabel")}
+              label={t("glucose:summary.addButton")}
               onPress={onAddGlucose}
               variant="secondary"
             />

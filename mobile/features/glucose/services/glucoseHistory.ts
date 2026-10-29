@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { appConfig } from "../../../constants/appConfig";
 import { createMockGlucoseEntriesApi } from "../api/mockGlucoseEntriesApi";
 import { createGlucoseEntriesApi, type GlucoseEntriesApiOptions, type GlucoseEntriesApi } from "../api/glucoseEntriesApi";
@@ -32,7 +33,7 @@ export function createGlucoseHistoryService(api: GlucoseEntriesApi) {
           if (tag.archived_at === null) catalog.push({ id: tag.id, name: tag.name, usageCount: tag.usage_count, recentUsageCount: tag.recent_usage_count });
         }
         if (!page.next_cursor) break;
-        if (seenCursors.has(page.next_cursor)) throw new Error("The API returned a repeated tag cursor.");
+        if (seenCursors.has(page.next_cursor)) throw new Error(t("glucose:errors.repeatedCursor"));
         seenCursors.add(page.next_cursor);
         cursor = page.next_cursor;
       } while (cursor);
@@ -51,11 +52,11 @@ export function createGlucoseHistoryService(api: GlucoseEntriesApi) {
           if (neededTags.delete(tag.id)) names.set(tag.id, tag.name);
         }
         if (!tags.next_cursor) break;
-        if (seenCursors.has(tags.next_cursor)) throw new Error("The API returned a repeated tag cursor.");
+        if (seenCursors.has(tags.next_cursor)) throw new Error(t("glucose:errors.repeatedCursor"));
         seenCursors.add(tags.next_cursor);
         tagCursor = tags.next_cursor;
       }
-      if (neededTags.size) throw new Error("Some measurement tags could not be loaded. Refresh history to try again.");
+      if (neededTags.size) throw new Error(t("glucose:errors.missingTags"));
       return {
         measurements: page.items.map(entry => ({
           id: entry.id, value: entry.value, unit: entry.unit, measuredAt: entry.measured_at,

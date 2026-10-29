@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
@@ -21,6 +22,7 @@ const markerOutline = 2;
 const chartPadding = spacing.md;
 
 export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasurement[] }) {
+  const { t } = useTranslation(["glucose"]);
   const { preferredUnit, target: savedTarget, isRemote } = useGlucose();
   const router = useGlucoseNavigation();
   const { convertGlucose, formatGlucose, getGlucoseStatus, getGlucoseTarget } = useGlucoseView();
@@ -88,7 +90,7 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
     <View testID="glucose-trend-viewport" className="w-full min-w-0"
       onLayout={({ nativeEvent: { layout } }) => setParentWidth(layout.width)}>
       <View className="mb-sm flex-row flex-wrap items-baseline justify-between gap-sm">
-        <Text variant="caption" weight="bold" tone="muted">{`Last ${windowHours} hours`}</Text>
+        <Text variant="caption" weight="bold" tone="muted">{t("glucose:chart.period", { count: windowHours })}</Text>
         <Text variant="caption" tone="muted">{preferredUnit}</Text>
       </View>
       {parentWidth > 0 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -102,8 +104,8 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
               : { ...previous, [text]: { width, height } });
           }}>{text}</Text>)}
       </View> : null}
-      {!window.measurements.length ? <Text variant="caption" tone="muted" className="mb-sm">{`No measurements in the last ${windowHours} hours.`}</Text> : null}
-      {parentWidth > 0 ? <View accessible={false} accessibilityLabel={`Glucose chart, last ${windowHours} hours`} className="w-full">
+      {!window.measurements.length ? <Text variant="caption" tone="muted" className="mb-sm">{t("glucose:chart.emptyMessage", { count: windowHours })}</Text> : null}
+      {parentWidth > 0 ? <View accessible={false} accessibilityLabel={t("glucose:chart.chartLabel", { count: windowHours })} className="w-full">
         <View testID="glucose-trend-plot" style={{ width: canvasWidth, height: canvasHeight }}>
           <Svg accessible={Platform.OS === "web" ? undefined : false}
             aria-hidden={Platform.OS === "web" ? true : undefined}
@@ -148,7 +150,7 @@ export function GlucoseTrendChart({ measurements }: { measurements: GlucoseMeasu
           </Text>)}
           {points.map((point, index) => <Pressable key={`point-${point.id}`} testID={`glucose-chart-point-${point.id}`}
             accessibilityRole="button"
-            accessibilityLabel={`${point.readOnly ? "View" : "Edit"} glucose reading ${valueLabels[index]} ${preferredUnit} at ${window.timeLabels[index]}`}
+            accessibilityLabel={point.readOnly ? t("glucose:chart.viewPointLabel", { value: valueLabels[index], unit: preferredUnit, time: window.timeLabels[index] }) : t("glucose:chart.editPointLabel", { value: valueLabels[index], unit: preferredUnit, time: window.timeLabels[index] })}
             onPress={(event) => openPoint(point, event)} className="absolute rounded-full"
             // NativeWind merges className into style; keep geometry in an object,
             // since merging a style callback can discard its position and size.

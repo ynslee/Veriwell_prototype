@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
@@ -35,7 +36,7 @@ export function useAddGlucoseForm() {
     fields: { ...fields, fieldErrors, error: fields.error ?? submission.error?.message ?? null },
     isSaving: submission.isPending,
     blurField: (field: keyof GlucoseFormDraft) => setTouched((current) => ({ ...current, [field]: true })),
-    statusText: errors.valueInput || !status ? null : status === "In range" ? "Within your target range." : `${status} for your target. You can still save this reading.`,
+    statusText: errors.valueInput || !status ? null : status === "In range" ? t("glucose:entry.withinTargetMessage") : status === "Below range" ? t("glucose:entry.belowTargetMessage") : t("glucose:entry.aboveTargetMessage"),
     changeUnit: (unit: GlucoseUnit) => {
       fields.setDraft((draft) => changeGlucoseDraftUnit(draft, unit));
       fields.setError(null);

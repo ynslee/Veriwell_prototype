@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { useState } from "react";
 import { Keyboard } from "react-native";
 
@@ -36,12 +37,12 @@ export function useGlucoseTagPicker(props: GlucoseTagPickerProps) {
     setDialog((current) => current?.kind === "rename" ? { ...current, kind: "edit" } : null);
   };
   const openDialog = (next: TagDialog) => { setError(null); setDialog(next); };
-  const handleError = (caught: unknown) => setError(caught instanceof Error ? caught.message : "Could not update this tag.");
+  const handleError = (caught: unknown) => setError(caught instanceof Error ? caught.message : t("glucose:tags.updateError"));
   return {
     query, dialog, dialogTag, error,
-    results: results.map((tag) => ({ ...tag, label: tag.name, checked: selectedIds.includes(tag.id), usageLabel: tag.usageCount ? `Used in ${tag.usageCount} saved ${tag.usageCount === 1 ? "reading" : "readings"}` : "Not used yet" })),
-    resultsLabel: query.trim() ? `${results.length} ${results.length === 1 ? "match" : "matches"}` : "All tags",
-    selectedLabel: selectedTags.length === 1 ? "1 tag selected" : `${selectedTags.length} tags selected`,
+    results: results.map((tag) => ({ ...tag, label: tag.name, checked: selectedIds.includes(tag.id), usageLabel: tag.usageCount ? t("glucose:tags.usage", { count: tag.usageCount }) : t("glucose:tags.unusedLabel") })),
+    resultsLabel: query.trim() ? t("glucose:tags.matches", { count: results.length }) : t("glucose:tags.allLabel"),
+    selectedLabel: t("glucose:tags.selected", { count: selectedTags.length }),
     createName: cleanGlucoseTagName(query),
     canCreate: Boolean(cleanGlucoseTagName(query)) && !availableTags.some((tag) => glucoseTagKey(tag.name) === glucoseTagKey(query)),
     changeQuery: (value: string) => { setQuery(value); setError(null); },

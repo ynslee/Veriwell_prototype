@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type PropsWithChildren
@@ -165,7 +166,7 @@ export function GlucoseProvider({
   }, [persistSettings]);
 
   const saveTarget = useCallback((target: GlucoseTarget, targetSource: GlucoseSettings["targetSource"]) => {
-    if (!isValidGlucoseTarget(target)) return Promise.reject(new Error("Enter positive targets with the lower value below the upper value."));
+    if (!isValidGlucoseTarget(target)) return Promise.reject(new Error(t("glucose:target.invalidSave")));
     return persistSettings({
       ...currentSettings.current,
       target: { ...target }, targetSource,
@@ -213,12 +214,12 @@ export function GlucoseProvider({
   const updateMeasurement = useCallback((id: string, changes: GlucoseMeasurementChanges) => {
     if (remote) {
       const measurement = serverMeasurements.find(item => item.id === id);
-      if (!measurement) throw new Error("This reading is no longer available. Refresh history and try again.");
+      if (!measurement) throw new Error(t("glucose:errors.missingReading"));
       return updateRemote(measurement, changes).then(() => undefined);
     }
     const current = currentRecords.current;
     const original = current.measurements.find((measurement) => measurement.id === id);
-    if (!original) throw new Error("This reading is no longer available.");
+    if (!original) throw new Error(t("glucose:details.missingMessage"));
     const updated = editGlucoseMeasurement(original, changes);
     const nextTags = mergeLocalGlucoseTags(current.tags, updated.tags ?? [], createLocalTagId);
     const nextMeasurement = { ...updated, tags: updated.tags ? resolveGlucoseTagNames(nextTags, updated.tags) : undefined };
@@ -227,7 +228,7 @@ export function GlucoseProvider({
   const deleteMeasurement = useCallback((id: string) => {
     if (remote) {
       const measurement = serverMeasurements.find(item => item.id === id);
-      if (!measurement) throw new Error("This reading is no longer available. Refresh history and try again.");
+      if (!measurement) throw new Error(t("glucose:errors.missingReading"));
       return removeRemote(measurement);
     }
     const current = currentRecords.current;
@@ -240,14 +241,14 @@ export function GlucoseProvider({
     return tag;
   }, [commitRecords]);
   const renameTag = useCallback((id: string, name: string) => {
-    if (remote) throw new Error("Renaming server tags is not connected yet.");
+    if (remote) throw new Error(t("glucose:errors.renameUnavailable"));
     const current = currentRecords.current;
     const renamed = renameLocalGlucoseTag(current.tags, current.measurements, id, name);
     commitRecords({ tags: renamed.tags, measurements: renamed.measurements });
     return renamed.tag;
   }, [commitRecords, remote]);
   const deleteTag = useCallback((id: string) => {
-    if (remote) throw new Error("Archiving server tags is not connected yet.");
+    if (remote) throw new Error(t("glucose:errors.archiveUnavailable"));
     const current = currentRecords.current;
     commitRecords({ ...current, tags: deleteLocalGlucoseTag(current.tags, current.measurements, id) });
   }, [commitRecords, remote]);
