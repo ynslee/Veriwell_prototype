@@ -11,7 +11,7 @@ Counts include each `_one` and `_other` JSON leaf separately. Keys have at most 
 | `common` | 53 | Shared actions, date validation, clock and calendar controls |
 | `navigation` | 18 | Headers, tabs and shared Review navigation |
 | `auth` | 30 | Forms, session UI, local validation and request fallbacks |
-| `glucose` | 271 | Entry, details, tags, targets, charts and local errors |
+| `glucose` | 272 | Entry, details, tags, targets, charts and local errors |
 | `settings` | 52 | Care screen, preferences, persistence and sync |
 | `today` | 44 | Dashboard, greetings, log and reminders |
 | `history` | 29 | Timeline, date/category filters and empty states |
@@ -19,7 +19,7 @@ Counts include each `_one` and `_other` JSON leaf separately. Keys have at most 
 | `medications` | 139 | Catalog, forms, schedules, reminders and logging |
 | `coach` | 4 | Coaching placeholders |
 
-**Total: 747 keys.**
+**Total: 748 keys.**
 
 `src/i18n/index.ts` statically imports English JSON, initializes synchronously, and is imported once by the root app layout. `src/i18n/i18next.d.ts` augments `i18next.CustomTypeOptions`, which supplies react-i18next key types, and declares the requested react-i18next interface. This follows [i18next’s TypeScript resource-typing mechanism](https://www.i18next.com/overview/typescript). Negative compile-time examples cover both service and React translation functions.
 
@@ -28,9 +28,9 @@ Counts include each `_one` and `_other` JSON leaf separately. Keys have at most 
 - `tsc --noEmit` and ESLint passed after every namespace batch. Final lint includes `src/` and the key checker.
 - `npm run check:i18n` passes: no missing or unused English keys. The checker also rejects keys deeper than two levels and incomplete English plural pairs. It never modifies resource files. A temporary fixture verified that valid keys pass and missing/unused keys each fail without changing JSON.
 - New i18n regression tests: 11 passed, including all combinations of reading/day plurals, call-time label/schema translation, raw interpolation, list separators, number formatting, and independence of date filtering from displayed labels.
-- Final Jest run, with `EXPO_PUBLIC_USE_MOCKS=false`: **472 passed, 2 failed, 2 skipped**. The two failures below were reproduced in the untouched baseline checkout.
+- Final Jest run, with `EXPO_PUBLIC_USE_MOCKS=false`: **476 passed, 2 failed, 2 skipped**. The two failures below were reproduced in the untouched baseline checkout.
 - Design-system tests and the design-system TypeScript project passed.
-- Expo production export passed for **web, Android, and iOS**, using Node 26.11.1. Output: `/tmp/veriwell-i18n-export`.
+- Expo production export passed for **web, Android, and iOS**, using Node 26.11.1. Output: `/tmp/veriwell-i18n-rebased-export`.
 - Native APK/Detox build was attempted and stopped because `JAVA_HOME` is unset and `java` is unavailable. Device tests and visual device comparison remain unverified.
 - JSX text and the accessibility/placeholder/title/label/helper props were scanned: no hardcoded English UI literals remain in the covered source. Remaining English literals are internal identifiers, drug names, developer diagnostics, or the explicitly excluded fixture content.
 - No CSS, layout tokens, or physical directional styles were changed. Existing renderer tests exercise the English text, typography, controls, navigation and responsive behavior.
@@ -247,7 +247,7 @@ The following source locations need longer-text or RTL review. They are report-o
 - `mobile/features/glucose/components/details/GlucoseDetailsFooter.tsx:26` — `<Text variant="body-lg" weight="extrabold" tone="danger" constrained className="text-center">{deleting ? t("glucose:details.deletingButton") : t("glucose:details.deleteButton")}</Text>`
 - `mobile/features/glucose/components/details/GlucoseDetailsHeader.tsx:12` — `<View className="size-avatar-lg shrink-0 items-center justify-center rounded-full bg-surface-muted">`
 - `mobile/features/glucose/components/details/GlucoseDetailsHeader.tsx:15` — `<View className="min-w-0 flex-1">`
-- `mobile/features/glucose/components/details/GlucoseReadingSection.tsx:40` — `<View className="z-30 max-w-full self-center">`
+- `mobile/features/glucose/components/details/GlucoseReadingSection.tsx:54` — `<View className="z-30 max-w-full self-center">`
 - `mobile/features/glucose/components/details/GlucoseTrendSection.tsx:46` — `<Text variant="caption" weight="bold" tone="primary" constrained className="text-center">{t("glucose:trend.serverActionButton")}</Text>`
 - `mobile/features/history/components/HistoryDateFilter.tsx:14` — `<Pressable accessibilityRole="button" accessibilityLabel={t("history:filters.dateLabel")} accessibilityState={{ expanded: filters.menuOpen }} onPress={filters.openMenu} className="min-h-touch-compact max-w-full flex-row …`
 - `mobile/features/history/components/HistoryDateFilter.tsx:16` — `<Text variant="body" weight="extrabold" constrained className="min-w-0 shrink">{filters.dateLabel}</Text>`
@@ -578,7 +578,7 @@ Text in inherited shared controls also depends on the fixed-size wrappers at the
 
 ## Commits and changed files
 
-Each namespace batch was committed after its TypeScript/lint checks. The final verification/report commit adds the regression checks and this report. A concurrent unrelated auth-state edit in `mobile/features/auth/hooks/AuthProvider.tsx` is deliberately left uncommitted and unchanged by this task.
+Each namespace batch was committed after its TypeScript/lint checks. The final verification/report commit adds the regression checks and this report. The branch was subsequently rebased onto main at `93725774`; all namespace commits and the auth Slot fix were retained.
 
 Changed files (including shared infrastructure and tests):
 
@@ -627,6 +627,7 @@ Changed files (including shared infrastructure and tests):
 - `mobile/features/glucose/hooks/useEditGlucoseForm.ts`
 - `mobile/features/glucose/hooks/useGlucoseFormFields.ts`
 - `mobile/features/glucose/hooks/useGlucoseHistory.ts`
+- `mobile/features/glucose/hooks/useGlucoseReadingFocus.ts`
 - `mobile/features/glucose/hooks/useGlucoseTagPicker.ts`
 - `mobile/features/glucose/hooks/useGlucoseView.ts`
 - `mobile/features/glucose/schema/glucoseForm.ts`
@@ -701,6 +702,12 @@ Changed files (including shared infrastructure and tests):
 - `mobile/type-tests/i18n.ts`
 - `mobile/utils/date.ts`
 
+## Rebase reconciliation
+
+Main’s glucose editor focus, keyboard, cursor, and underline behavior was preserved. The component delegates its editing state, native focus ref, transition listener, and cleanup to `mobile/features/glucose/hooks/useGlucoseReadingFocus.ts:6`. It keeps rendering and translated labels in the component and introduces no component-to-service/API or hook-to-API imports. The full linter and a resolved-import layer audit pass without weakening architectural restrictions.
+
+The new main-branch accessibility hint is extracted as `glucose:entry.valueEditHint` at `mobile/features/glucose/components/details/GlucoseReadingSection.tsx:32`. The existing native focus/underline tests and responsive editor tests pass. Fixture files and the architecture lint configuration remain unchanged relative to main.
+
 ## Commands
 
 From `mobile/`, with a Node version supported by the existing project:
@@ -712,7 +719,7 @@ npm run check:i18n
 EXPO_PUBLIC_USE_MOCKS=false npm run test:jest
 npm run test:design-system
 npm run typecheck:design-system
-EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 npx expo export --platform all --output-dir /tmp/veriwell-i18n-export
+EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 npx expo export --platform all --output-dir /tmp/veriwell-i18n-rebased-export
 ```
 
 Native validation additionally requires Java and the configured Android device/emulator. No deployment or publishing was performed.
