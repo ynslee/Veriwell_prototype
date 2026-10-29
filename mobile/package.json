@@ -9,9 +9,10 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src}/**/*.{js,jsx,ts,tsx}\" app.config.ts scripts/*.cjs eslint/*.cjs eslint.config.cjs",
+    "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src,scripts}/**/*.{js,jsx,ts,tsx}\" app.config.ts scripts/*.cjs eslint/*.cjs eslint.config.cjs",
     "typecheck": "tsc --noEmit",
-    "test": "npm run test:design-system && npm run test:jest",
+    "test": "npm run check:i18n && npm run test:scripts && npm run test:design-system && npm run test:jest",
+    "test:scripts": "tsx --test scripts/*.test.ts",
     "test:jest": "jest --runInBand",
     "test:e2e:build": "detox build -c android.attached.debug",
     "test:e2e": "detox test -c android.attached.debug",
@@ -19,7 +20,7 @@
     "typecheck:design-system": "tsc --project tsconfig.design-system.json --noEmit",
     "start:mock": "EXPO_PUBLIC_USE_MOCKS=true expo start --clear",
     "start:real": "EXPO_PUBLIC_USE_MOCKS=false expo start --clear",
-    "check:i18n": "node scripts/check-i18n.cjs"
+    "check:i18n": "tsx scripts/check-i18n.ts && node scripts/check-i18n.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
