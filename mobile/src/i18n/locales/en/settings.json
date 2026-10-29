@@ -43,6 +43,15 @@
     "toggleLabel": "{{label}} setting",
     "detailLabel": "{{label}}, {{status}}"
   },
+  "language": {
+    "title": "Language",
+    "systemLabel": "System default",
+    "systemDetected": "System default ({{language}})",
+    "savingLabel": "Changing language…",
+    "loadError": "Could not load the language preference. Choose a language to save it again.",
+    "saveError": "Could not change the language. Please try again.",
+    "refreshError": "Could not follow the device language. Please try again."
+  },
   "time": {
     "description": "Use this format for all times, charts, time entry and clock pickers. Saved on this device. Times use the device’s time zone.",
     "twentyFourHourLabel": "24-hour time",

@@ -9,6 +9,7 @@ import { GlucoseUnitSelector } from "./GlucoseUnitSelector";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../hooks/useGlucoseView";
 import { TimeFormatSetting } from "../../../components/TimeFormatSetting";
+import { LanguageSetting } from "../../../components/LanguageSetting";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { Text } from "../../../components/ui/Text";
 import { colors, shadows, sizing } from "../../../constants/tokens";
@@ -66,6 +67,8 @@ export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
           tone="placeholder"
         />
       </CareSettingsSection>
+
+      <LanguageSetting />
 
       <CareSettingsSection title={t("settings:screen.timeFormatHeading")}>
         <TimeFormatSetting />

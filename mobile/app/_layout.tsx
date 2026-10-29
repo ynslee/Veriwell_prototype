@@ -1,12 +1,11 @@
 import "react-native-gesture-handler";
-import "../src/i18n";
 
 import { useTranslation } from "react-i18next";
 
 import "../global.css";
 
 import { Stack, router } from "expo-router";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import { ArrowLeftIcon } from "phosphor-react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -18,12 +17,17 @@ import { TimePreferencesProvider } from "../providers/TimePreferencesProvider";
 import { AppQueryProvider } from "../providers/AppQueryProvider";
 import { AuthProvider, useAuth } from "../features/auth";
 import { MedicationProvider } from "../features/medications/hooks/MedicationProvider";
+import { useLanguageBootstrap } from "../hooks/useLanguageBootstrap";
 
 export default function RootLayout() {
+  const { ready, onReadyLayout } = useLanguageBootstrap();
+  if (!ready) return null;
   return (
+    <View className="flex-1" onLayout={onReadyLayout}>
     <SafeAreaProvider>
       <TimePreferencesProvider><AuthProvider><ApplicationProviders /></AuthProvider></TimePreferencesProvider>
     </SafeAreaProvider>
+    </View>
   );
 }
 
