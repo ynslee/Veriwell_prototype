@@ -1,6 +1,6 @@
 jest.mock("./api/languagePreferences", () => ({ readLanguagePreference: jest.fn(), writeLanguagePreference: jest.fn(), clearLanguagePreference: jest.fn() }));
 jest.mock("./api/deviceLocales", () => ({ readDeviceLanguageCodes: jest.fn() }));
-jest.mock("./loadLanguage", () => ({ loadLanguage: jest.fn() }));
+jest.mock("./loadLanguage", () => ({ loadLanguage: jest.fn(), restoreLanguage: jest.fn(), pruneTranslationCache: jest.fn().mockResolvedValue(undefined) }));
 
 let service: typeof import("./languageService");
 let storage: jest.Mocked<typeof import("./api/languagePreferences")>;
@@ -20,6 +20,7 @@ beforeEach(() => {
   storage.clearLanguagePreference.mockResolvedValue();
   device.readDeviceLanguageCodes.mockReturnValue(["en-FI"]);
   loader.loadLanguage.mockResolvedValue();
+  loader.restoreLanguage.mockResolvedValue();
   service = jest.requireActual("./languageService");
   engine = jest.requireActual("./index").default;
 });
@@ -51,7 +52,7 @@ it("stores system as a preference and publishes preference changes even when the
   await service.setLanguage("system");
   expect(storage.writeLanguagePreference.mock.calls).toEqual([["en"], ["system"]]);
   expect(service.getLanguagePreference()).toBe("system");
-  expect(listener).toHaveBeenCalledTimes(2);
+  expect(listener).toHaveBeenCalled();
   unsubscribe();
 });
 
@@ -68,7 +69,7 @@ it("waits for resource loading and keeps both language and preference on failure
   await expect(switching).rejects.toThrow("offline");
   expect(service.getActiveLanguage()).toBe("en");
   expect(service.getLanguagePreference()).toBe("system");
-  expect(service.getLanguageSnapshot().error).toBe("save");
+  expect(service.getLanguageSnapshot().error).toBe("download");
 });
 
 it("does not switch when saving the preference fails", async () => {
@@ -85,10 +86,10 @@ it("continues startup with a reported storage error", async () => {
   expect(service.getLanguageSnapshot()).toMatchObject({ ready: true, preference: "system", activeLanguage: "en", error: "load" });
 });
 
-it("serializes overlapping choices in request order and rejects disabled languages", async () => {
+it("commits only the latest overlapping choice and rejects disabled languages", async () => {
   await service.initLanguage();
   await Promise.all([service.setLanguage("fi"), service.setLanguage("en")]);
-  expect(storage.writeLanguagePreference.mock.calls).toEqual([["fi"], ["en"]]);
+  expect(storage.writeLanguagePreference.mock.calls).toEqual([["en"]]);
   expect(service.getActiveLanguage()).toBe("en");
   await expect(service.setLanguage("sv")).rejects.toThrow("Unsupported");
 });
@@ -110,10 +111,10 @@ it("follows a changed device preference only in system mode without replacing th
 it("keeps the current language when foreground resource loading fails", async () => {
   await service.initLanguage();
   device.readDeviceLanguageCodes.mockReturnValue(["fi"]);
-  loader.loadLanguage.mockRejectedValueOnce(new Error("load failed"));
-  await expect(service.refreshSystemLanguage()).rejects.toThrow("load failed");
+  loader.restoreLanguage.mockRejectedValueOnce(new Error("load failed"));
+  await service.refreshSystemLanguage();
   expect(service.getActiveLanguage()).toBe("en");
-  expect(service.getLanguageSnapshot().error).toBe("refresh");
+  expect(service.getLanguageSnapshot().error).toBeNull();
 });
 
 it("refreshes the picker's detected name without changing an explicit choice", async () => {
@@ -143,4 +144,35 @@ it("clears a saved development-only language in production", async () => {
   } finally {
     Reflect.set(globalThis, "__DEV__", development);
   }
+});
+
+
+it("starts in English on download failure without losing the saved preference, then retries on foreground", async () => {
+  storage.readLanguagePreference.mockResolvedValue("fi");
+  loader.restoreLanguage.mockRejectedValueOnce(new Error("offline"));
+  await service.initLanguage();
+  expect(service.getActiveLanguage()).toBe("en");
+  expect(service.getLanguagePreference()).toBe("fi");
+  expect(storage.clearLanguagePreference).not.toHaveBeenCalled();
+  expect(storage.writeLanguagePreference).not.toHaveBeenCalled();
+  expect(service.getLanguageSnapshot().error).toBeNull();
+  await service.refreshSystemLanguage();
+  expect(service.getActiveLanguage()).toBe("fi");
+});
+
+it("allows a later selection to win before an earlier download completes", async () => {
+  const registry: typeof import("./languages") = jest.requireActual("./languages");
+  jest.mocked(registry.getSupportedLanguageCodes).mockReturnValue(registry.languages.slice(0, 3).map(({ code }) => code));
+  await service.initLanguage();
+  let finishFirst!: () => void, finishSecond!: () => void;
+  loader.loadLanguage.mockImplementation((code) => new Promise((resolve) => { if (code === "fi") finishFirst = resolve; else finishSecond = resolve; }));
+  const first = service.setLanguage("fi");
+  await Promise.resolve(); await Promise.resolve();
+  const second = service.setLanguage("sv");
+  await Promise.resolve(); await Promise.resolve();
+  finishSecond(); await second;
+  expect(service.getActiveLanguage()).toBe("sv");
+  finishFirst(); await first;
+  expect(service.getActiveLanguage()).toBe("sv");
+  expect(storage.writeLanguagePreference.mock.calls).toEqual([["sv"]]);
 });

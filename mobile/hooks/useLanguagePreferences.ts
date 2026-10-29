@@ -9,6 +9,7 @@ export function useLanguagePreferences() {
     languages: getAvailableLanguages(),
     detectedNativeName: getLanguage(snapshot.detectedLanguage)!.nativeName,
     selectedNativeName: getLanguage(snapshot.activeLanguage)!.nativeName,
+    pendingNativeName: getLanguage(snapshot.pendingLanguage === "system" ? snapshot.detectedLanguage : snapshot.pendingLanguage ?? snapshot.activeLanguage)!.nativeName,
     setLanguage,
     refreshDetectedLanguage
   };

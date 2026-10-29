@@ -48,6 +48,9 @@
     "systemLabel": "System default",
     "systemDetected": "System default ({{language}})",
     "savingLabel": "Changing language…",
+    "downloadingLabel": "Downloading {{language}}…",
+    "downloadError": "Couldn't download this language. Check your connection and try again.",
+    "retryAction": "Retry download",
     "loadError": "Could not load the language preference. Choose a language to save it again.",
     "saveError": "Could not change the language. Please try again.",
     "refreshError": "Could not follow the device language. Please try again."

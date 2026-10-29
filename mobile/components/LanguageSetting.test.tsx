@@ -4,6 +4,7 @@ import { LanguageSetting } from "./LanguageSetting";
 import * as service from "../src/i18n/languageService";
 import * as registry from "../src/i18n/languages";
 import * as loader from "../src/i18n/loadLanguage";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("../src/i18n/api/deviceLocales", () => ({ readDeviceLanguageCodes: () => ["en-FI"] }));
@@ -48,5 +49,11 @@ it("surfaces a failed load and retains the selected option", async () => {
   await act(async () => { button("Suomi").props.onPress(); });
   expect(service.getActiveLanguage()).toBe("en");
   expect(button("System default (English)").props.accessibilityState.selected).toBe(true);
-  expect(JSON.stringify(renderer.toJSON())).toContain("Could not change the language. Please try again.");
+  expect(JSON.stringify(renderer.toJSON())).toContain("Couldn't download this language. Check your connection and try again.");
+  expect(service.getLanguagePreference()).toBe("system");
+  expect(await AsyncStorage.getItem("app.language.preference")).toBe("system");
+  jest.mocked(loader.loadLanguage).mockResolvedValueOnce();
+  await act(async () => { button("Retry download").props.onPress(); });
+  expect(service.getLanguagePreference()).toBe("fi");
+  expect(service.getActiveLanguage()).toBe("fi");
 });
