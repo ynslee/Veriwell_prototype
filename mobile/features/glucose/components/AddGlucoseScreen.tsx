@@ -30,6 +30,7 @@ export function AddGlucoseScreen() {
                 accessibilityLabel="Blood glucose value"
                 inputMode={fields.draft.unit === "mg/dL" ? "numeric" : "decimal"}
                 keyboardType={fields.draft.unit === "mg/dL" ? "number-pad" : "decimal-pad"}
+                showSoftInputOnFocus
                 onChangeText={fields.changeValue}
                 onBlur={() => form.blurField("valueInput")}
                 placeholder={fields.draft.unit === "mmol/L" ? "6.4" : "115"}
