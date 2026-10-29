@@ -1,4 +1,5 @@
 import { Trans, useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { Link } from "expo-router";
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -51,13 +52,21 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
         <View className="mt-lg flex-row flex-wrap items-center justify-center gap-xs">
           <Trans t={t} i18nKey={isRegister ? "auth:screen.existingAccountLink" : "auth:screen.newAccountLink"} components={[
             <Text key="prompt" variant="small" tone="muted" className="max-w-full shrink text-center" />,
-            <Link key="link" href={(isRegister ? "/auth/login" : "/auth/register") as never} asChild />,
-            <Pressable key="action" accessibilityRole="link" className="min-h-touch-compact max-w-full justify-center py-sm" />,
-            <Text key="label" variant="small" weight="bold" tone="primary" constrained className="text-center" />
+            <AccountSwitchLink key="link" href={isRegister ? "/auth/login" : "/auth/register"} />
           ]} />
         </View>
       </ScreenContainer>
     </KeyboardAvoidingView>
+  );
+}
+
+function AccountSwitchLink({ children, href }: { children?: ReactNode; href: "/auth/login" | "/auth/register" }) {
+  return (
+    <Link href={href} asChild>
+      <Pressable accessibilityRole="link" className="min-h-touch-compact max-w-full justify-center py-sm">
+        <Text variant="small" weight="bold" tone="primary" constrained className="text-center">{children}</Text>
+      </Pressable>
+    </Link>
   );
 }
 

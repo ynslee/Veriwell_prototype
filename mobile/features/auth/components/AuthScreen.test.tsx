@@ -1,5 +1,6 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Dimensions, StyleSheet, Text, TextInput } from "react-native";
+import { Children, isValidElement } from "react";
+import { Dimensions, Pressable, StyleSheet, Text, TextInput } from "react-native";
 import { Link } from "expo-router";
 
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -10,7 +11,10 @@ const mockSignIn = jest.fn();
 const mockRegister = jest.fn();
 jest.mock("../hooks/AuthProvider", () => ({ useAuth: () => ({ signIn: mockSignIn, registerAndSignIn: mockRegister }) }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
-jest.mock("expo-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => children }));
+jest.mock("expo-router", () => {
+  const { Slot } = jest.requireActual("@radix-ui/react-slot");
+  return { Link: ({ children, asChild }: { children: React.ReactNode; asChild?: boolean }) => asChild ? <Slot>{children}</Slot> : children };
+});
 
 describe("responsive auth form", () => {
   let renderer: ReactTestRenderer;
@@ -20,6 +24,21 @@ describe("responsive auth form", () => {
   const input = (label: string) => renderer.root.findAllByType(TextInput).find((node) => node.props.accessibilityLabel === label)!;
   const change = (label: string, value: string) => act(() => input(label).props.onChangeText(value));
   const submit = () => renderer.root.findByType(PrimaryButton);
+
+  it.each([
+    ["login", "/auth/register", "New to VeriWell?", "Create account"],
+    ["register", "/auth/login", "Already have an account?", "Sign in"]
+  ] as const)("renders the translated %s account link through a real Slot", (mode, href, prompt, action) => {
+    act(() => { renderer = create(<AuthScreen mode={mode} />); });
+    const link = renderer.root.findByType(Link);
+    expect(link.props.href).toBe(href);
+    expect(link.props.asChild).toBe(true);
+    expect(isValidElement(link.props.children)).toBe(true);
+    expect(link.props.children.type).toBe(Pressable);
+    const texts = renderer.root.findAllByType(Text).map((node) => Children.toArray(node.props.children).join(""));
+    expect(texts).toEqual(expect.arrayContaining([prompt, action]));
+    expect(link.findAllByType(Text).map((node) => Children.toArray(node.props.children).join(""))).toContain(action);
+  });
 
   it("preserves login fields and password visibility through resizing, then reports server errors", async () => {
     mockSignIn.mockRejectedValue(new AuthApiError(401, "Unauthorized"));
