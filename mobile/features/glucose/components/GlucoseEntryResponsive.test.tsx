@@ -12,7 +12,11 @@ import { GlucoseTargetScreen } from "./GlucoseTargetScreen";
 import { GlucoseTagPicker } from "./GlucoseTagPicker";
 
 const mockReplace = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ replace: mockReplace, back: jest.fn() }) }));
+const mockNavigation = { isFocused: () => true, addListener: jest.fn(() => jest.fn()) };
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ replace: mockReplace, back: jest.fn() }),
+  useNavigation: () => mockNavigation
+}));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
 describe("glucose entry and tag dialog responsiveness", () => {

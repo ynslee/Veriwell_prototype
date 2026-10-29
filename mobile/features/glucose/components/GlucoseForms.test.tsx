@@ -11,8 +11,10 @@ import { TimePreferencesContext } from "../../../providers/TimePreferencesProvid
 
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
+const mockNavigation = { isFocused: () => true, addListener: jest.fn(() => jest.fn()) };
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ replace: mockReplace, back: mockBack })
+  useRouter: () => ({ replace: mockReplace, back: mockBack }),
+  useNavigation: () => mockNavigation
 }));
 jest.mock("../../../components/ScreenContainer", () => ({
   ScreenContainer: ({ children }: { children: React.ReactNode }) => children
