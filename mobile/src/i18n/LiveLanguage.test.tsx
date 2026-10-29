@@ -18,6 +18,7 @@ jest.mock("../../global.css", () => ({}));
 jest.mock("react-native-gesture-handler", () => ({}));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn().mockResolvedValue(true), hideAsync: jest.fn().mockResolvedValue(undefined) }));
+jest.mock("./api/translationsApi", () => ({ fetchTranslation: async () => ({ status: 200, etag: '"test-fi"', text: JSON.stringify({ lang: "fi", resources: { common: { actions: { save: "Tallenna" } }, settings: { screen: { title: "Asetukset" }, language: { title: "Kieli", systemLabel: "Järjestelmän oletus", systemDetected: "Järjestelmän oletus ({{language}})" } } } }) }) }));
 jest.mock("./api/deviceLocales", () => ({ readDeviceLanguageCodes: () => ["en-FI"] }));
 jest.mock("expo-router", () => {
   const React = jest.requireActual<typeof import("react")>("react");

@@ -35,6 +35,7 @@ export async function initializeI18n(language: string) {
     fallbackLng: defaultLanguage,
     defaultNS: "common",
     initAsync: false,
+    react: { bindI18nStore: "added removed" },
     interpolation: { escapeValue: false }
   });
 }
