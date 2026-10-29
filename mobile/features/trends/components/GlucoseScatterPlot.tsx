@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Platform, Pressable, View } from "react-native";
 import Svg, { Circle, Line, Text as SvgText } from "react-native-svg";
 import { CaretLeftIcon, CaretRightIcon } from "phosphor-react-native";
@@ -8,23 +9,25 @@ import { useScatterPlot } from "../hooks/useScatterPlot";
 import type { TrendsView } from "../hooks/useTrends";
 
 export function GlucoseScatterPlot({ model }: { model: TrendsView }) {
+  const { t } = useTranslation(["trends"]);
   return <View className="mb-lg rounded-md border border-border bg-surface p-lg">
-    <Text accessibilityRole="header" variant="title" weight="bold" className="mb-lg">Blood Glucose Trends</Text>
+    <Text accessibilityRole="header" variant="title" weight="bold" className="mb-lg">{t("trends:chart.title")}</Text>
     <AverageGlucoseHeader model={model} />
     {!model.bounds || !model.summary.count ? <>
-      <Text variant="body-lg" tone="muted">No glucose measurements recorded for this period.</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Show last 90 days" onPress={model.broadenRange} className="mt-md min-h-touch items-center justify-center rounded-md bg-surface-muted"><Text variant="body-lg" weight="bold" tone="primary" constrained>Show last 90 days</Text></Pressable>
+      <Text variant="body-lg" tone="muted">{t("trends:chart.emptyMessage")}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("trends:chart.broadenButton")} onPress={model.broadenRange} className="mt-md min-h-touch items-center justify-center rounded-md bg-surface-muted"><Text variant="body-lg" weight="bold" tone="primary" constrained>{t("trends:chart.broadenButton")}</Text></Pressable>
     </> : <ScatterContent model={model} bounds={model.bounds} />}
     <View className="mt-lg border-t border-border pt-lg">
-      <Text accessibilityLabel={`Measurements: ${model.summary.count}`} variant="small" weight="semibold">{model.summary.count} {model.summary.count === 1 ? "measurement" : "measurements"} in this period</Text>
+      <Text accessibilityLabel={t("trends:chart.measurementLabel", { count: model.summary.count })} variant="small" weight="semibold">{t("trends:chart.measurementSummary", { count: model.summary.count })}</Text>
     </View>
   </View>;
 }
 
 function ScatterContent({ model, bounds }: { model: TrendsView; bounds: NonNullable<TrendsView["bounds"]> }) {
+  const { t } = useTranslation(["trends"]);
   const { width, layout, onLayout, pointForPress, tooltipStyle, onTooltipLayout } = useScatterPlot(model.summary.points, bounds, model.selected?.id ?? null, model.unit);
   return <>
-    <Text accessibilityRole="summary" variant="small" tone="muted" className="mb-md">Blood Glucose Trends · {model.unit}</Text>
+    <Text accessibilityRole="summary" variant="small" tone="muted" className="mb-md">{t("trends:chart.unitCaption", { unit: model.unit })}</Text>
     <View testID="scatter-viewport" onLayout={onLayout} className="w-full min-w-0" style={{ position: "relative", height: layout.height }}>
       <Pressable testID="scatter-background" accessible={false} onPress={model.clearSelection} className="absolute inset-0" />
       {width > 0 ? <>
@@ -41,7 +44,7 @@ function ScatterContent({ model, bounds }: { model: TrendsView; bounds: NonNulla
           key={`hit-${point.id}`}
           testID={`scatter-hit-${point.id}`}
           accessibilityRole="button"
-          accessibilityLabel={`Reading ${model.formatValue(point.value)}, ${point.dateTime}${point.contextLabel ? `, ${point.contextLabel}` : ""}`}
+          accessibilityLabel={point.contextLabel ? t("trends:chart.contextReadingLabel", { value: model.formatValue(point.value), date: point.dateTime, contextLabel: point.contextLabel }) : t("trends:chart.readingLabel", { value: model.formatValue(point.value), date: point.dateTime })}
           accessibilityState={{ selected: model.selected?.id === point.id }}
           onPress={(event) => { event?.stopPropagation?.(); model.selectPoint(pointForPress(point.id, event)); }}
           style={{ position: "absolute", width: sizing["touch-compact"], height: sizing["touch-compact"], borderRadius: radii.pill, left: point.x - sizing["touch-compact"] / 2, top: point.y - sizing["touch-compact"] / 2, zIndex: 1 }}
@@ -53,15 +56,15 @@ function ScatterContent({ model, bounds }: { model: TrendsView; bounds: NonNulla
         </View> : null}
       </> : null}
     </View>
-    <Text variant="caption" tone="muted" className="text-center">Measurement date and time</Text>
-    <Text testID="trends-scale-caption" variant="caption" tone="muted" className="mt-sm">Glucose scale: {model.formatNumber(layout.scale.minimum)}–{model.formatNumber(layout.scale.maximum)} {model.unit}</Text>
-    {model.scaleAdjusted ? <Text accessibilityLiveRegion="polite" variant="caption" tone="muted" className="mt-sm">Chart scale adjusted to fit readings</Text> : null}
+    <Text variant="caption" tone="muted" className="text-center">{t("trends:chart.axisCaption")}</Text>
+    <Text testID="trends-scale-caption" variant="caption" tone="muted" className="mt-sm">{t("trends:chart.scaleCaption", { minimum: model.formatNumber(layout.scale.minimum), maximum: model.formatNumber(layout.scale.maximum), unit: model.unit })}</Text>
+    {model.scaleAdjusted ? <Text accessibilityLiveRegion="polite" variant="caption" tone="muted" className="mt-sm">{t("trends:chart.scaleNotice")}</Text> : null}
     <View className="mt-md flex-row items-center justify-between gap-sm">
-      <Pressable accessibilityRole="button" accessibilityLabel="Previous glucose point" onPress={model.previousPoint} className="min-h-touch-compact min-w-touch-compact items-center justify-center rounded-md bg-surface-muted"><CaretLeftIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
-      <Text variant="small" tone="muted" className="min-w-0 shrink text-center">{model.selected ? `Reading ${model.selectedIndex + 1} of ${model.summary.count}` : "Browse all readings"}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Next glucose point" onPress={model.nextPoint} className="min-h-touch-compact min-w-touch-compact items-center justify-center rounded-md bg-surface-muted"><CaretRightIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("trends:chart.previousPointLabel")} onPress={model.previousPoint} className="min-h-touch-compact min-w-touch-compact items-center justify-center rounded-md bg-surface-muted"><CaretLeftIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
+      <Text variant="small" tone="muted" className="min-w-0 shrink text-center">{model.selected ? t("trends:chart.positionLabel", { position: model.selectedIndex + 1, count: model.summary.count }) : t("trends:chart.browsePrompt")}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("trends:chart.nextPointLabel")} onPress={model.nextPoint} className="min-h-touch-compact min-w-touch-compact items-center justify-center rounded-md bg-surface-muted"><CaretRightIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
     </View>
-    <Text variant="caption" tone="muted" className="mt-sm">Use the arrows to select readings that overlap.</Text>
+    <Text variant="caption" tone="muted" className="mt-sm">{t("trends:chart.overlapHint")}</Text>
   </>;
 }
 

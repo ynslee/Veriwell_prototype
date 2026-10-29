@@ -7,6 +7,9 @@ import { trendsMeasurementSchema } from "../schema/trendsMeasurement";
 import type { TrendsBounds, TrendsHelpers, TrendsMeasurement, TrendsRange, TrendsSummary, TrendsUnit, TrendPoint } from "../types";
 
 export const trendsDateOptions = ["Last 7 days", "Last 14 days", "Last 30 days", "Last 90 days", "Custom range"] as const;
+export const trendsDateOptionKeys = {
+  "Last 7 days": "trends:dates.sevenDaysLabel", "Last 14 days": "trends:dates.fourteenDaysLabel", "Last 30 days": "trends:dates.thirtyDaysLabel", "Last 90 days": "trends:dates.ninetyDaysLabel", "Custom range": "trends:dates.customLabel"
+} as const;
 export const getTrendsDemoMeasurements = () => getMockTrendsMeasurements();
 export const localDayNumber = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
 
@@ -55,12 +58,13 @@ export function summarizeTrends(measurements: TrendsMeasurement[], unit: TrendsU
     minimum = Math.min(minimum, point.value); maximum = Math.max(maximum, point.value);
     recorded.add(localDayNumber(new Date(point.timestamp)));
     if (point.contextLabel) {
-      const previous = contexts.get(point.contextLabel) ?? { total: 0, count: 0 };
-      contexts.set(point.contextLabel, { total: previous.total * (previous.count / (previous.count + 1)) + point.value / (previous.count + 1), count: previous.count + 1 });
+      const previous = contexts.get(point.contextKey!) ?? { total: 0, count: 0 };
+      contexts.set(point.contextKey!, { total: previous.total * (previous.count / (previous.count + 1)) + point.value / (previous.count + 1), count: previous.count + 1 });
     }
   }
-  const rows = ["Fasting", "Before meal", "After meal", "Bedtime"].flatMap((label) => {
-    const data = contexts.get(label);
+  const rows = ["fasting", "before_meal", "after_meal", "bedtime"].flatMap((key) => {
+    const label = helpers.glucoseContextLabels[key];
+    const data = contexts.get(key);
     return data ? [{ label, average: data.total, count: data.count }] : [];
   });
   return { points, average: points.length ? average : null, minimum: points.length ? minimum : null,

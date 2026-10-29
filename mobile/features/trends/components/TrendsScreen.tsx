@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { ReviewHeader } from "../../../components/ReviewHeader";
@@ -10,6 +11,7 @@ import { GlucoseScatterPlot } from "./GlucoseScatterPlot";
 import { RecordingActivity, TrendsContexts, TrendsStatistics } from "./TrendsSummary";
 
 export function TrendsScreen() {
+  useTranslation("trends");
   const router = useRouter();
   const measurements = useTrendsData();
   const { preferredUnit } = useGlucose();

@@ -1,11 +1,12 @@
+import { t } from "i18next";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
-import { contextAveragesExplanation, getComparisonInfo, getContextComparisonSummary } from "../services/trendsComparisonPresentation";
+import { getContextAveragesExplanation, getRecordingPeriodSummary, getComparisonInfo, getContextComparisonSummary } from "../services/trendsComparisonPresentation";
 import { compareTrends, compareTrendsContexts, getPreviousTrendsBounds } from "../services/trendsComparison";
 import { getTrendsScale } from "../services/trendsScale";
 import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
-import { getTrendsBounds, summarizeTrends, trendsDateOptions } from "../services/trends";
+import { getTrendsBounds, summarizeTrends, trendsDateOptions, trendsDateOptionKeys } from "../services/trends";
 import { getTrendsDateRangeErrors, trendsDateRangeSchema } from "../schema/trendsDateRange";
 import type { TrendsDateRangeErrors, TrendsHelpers, TrendsMeasurement, TrendsRange, TrendsUnit } from "../types";
 
@@ -55,23 +56,27 @@ export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, h
   const selectRange = (next: TrendsRange) => { setRange(next); setSelectedId(null); };
   function formatDifference(difference: number | null, includePeriod = true) {
     if (difference === null) return null;
-    if (formatGlucose(Math.abs(difference), unit) === formatGlucose(0, unit)) return includePeriod ? "No change from previous period" : "No change";
-    return `${formatGlucose(Math.abs(difference), unit)} ${unit} ${difference < 0 ? "lower" : "higher"}${includePeriod ? " than previous period" : ""}`;
+    if (formatGlucose(Math.abs(difference), unit) === formatGlucose(0, unit)) return includePeriod ? t("trends:comparison.noChangeWithPeriod") : t("trends:comparison.noChange");
+    const value = formatGlucose(Math.abs(difference), unit);
+    if (includePeriod) return difference < 0 ? t("trends:comparison.lowerWithPeriod", { value, unit }) : t("trends:comparison.higherWithPeriod", { value, unit });
+    return difference < 0 ? t("trends:comparison.lower", { value, unit }) : t("trends:comparison.higher", { value, unit });
   }
   return {
     summary, bounds, unit, selected, selectedIndex, comparison, contextComparisons, contextComparisonSummary, contextComparisonEnabled, setContextComparisonEnabled, scale, scaleAdjusted: scaleNotice.visible,
     selectPoint: (id: string) => setSelectedId((previous) => previous === id ? null : id),
     clearSelection: () => setSelectedId(null),
     comparisonText: formatDifference(comparison.difference),
-    formatDifference, contextAveragesExplanation,
+    currentPeriodSummary: getRecordingPeriodSummary(summary.count, summary.recordedDays),
+    previousPeriodSummary: getRecordingPeriodSummary(previous.count, previous.recordedDays, previous.average === null ? "—" : `${formatGlucose(previous.average, unit)} ${unit}`),
+    formatDifference, contextAveragesExplanation: getContextAveragesExplanation(),
     comparisonInfo,
     previousPoint: () => setSelectedId(summary.points[selectedIndex < 0 ? summary.points.length - 1 : (selectedIndex - 1 + summary.points.length) % summary.points.length]?.id ?? null),
     nextPoint: () => setSelectedId(summary.points[(selectedIndex + 1) % summary.points.length]?.id ?? null),
     formatValue: (value: number | null) => value === null ? "—" : `${formatGlucose(value, unit)} ${unit}`,
     formatNumber: (value: number | null) => value === null ? "—" : formatGlucose(value, unit),
     broadenRange: () => selectRange({ kind: "Last 90 days" }),
-    dateOptions: trendsDateOptions, range, menuOpen, rangeOpen, draft, errors, calendarField,
-    dateLabel: range.kind === "Custom range" ? `${range.start} – ${range.end}` : range.kind,
+    dateOptions: trendsDateOptions.map((value) => ({ value, label: t(trendsDateOptionKeys[value]) })), range, menuOpen, rangeOpen, draft, errors, calendarField,
+    dateLabel: range.kind === "Custom range" ? t("trends:filters.customRangeLabel", { start: range.start, end: range.end }) : t(trendsDateOptionKeys[range.kind]),
     openMenu: () => setMenuOpen(true), closeMenu: () => setMenuOpen(false),
     selectDateOption: (kind: typeof trendsDateOptions[number]) => {
       setMenuOpen(false);

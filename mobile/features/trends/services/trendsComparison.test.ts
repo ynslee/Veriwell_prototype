@@ -1,5 +1,5 @@
 import { getComparisonInfo, getContextComparisonInfo } from "./trendsComparisonPresentation";
-import { compareTrends, compareTrendsContexts, comparisonWarning, getPreviousTrendsBounds } from "./trendsComparison";
+import { compareTrends, compareTrendsContexts, getComparisonWarning, getPreviousTrendsBounds } from "./trendsComparison";
 import { getTrendsBounds, summarizeTrends } from "./trends";
 import type { TrendsHelpers, TrendsMeasurement } from "../types";
 
@@ -45,12 +45,12 @@ it("handles missing data, sparse data, preliminary data and informative comparis
   expect(comparison(5, 5, 1)).toMatchObject({ level: 2, concentrated: true });
   expect(comparison(5, 5)).toMatchObject({ level: 3, warning: null });
   expect(comparison(5, 5).difference).toBeCloseTo(-18);
-  expect(comparison(6, 5)).toMatchObject({ level: 3, warning: comparisonWarning });
+  expect(comparison(6, 5)).toMatchObject({ level: 3, warning: getComparisonWarning() });
 });
 it("detects context and timing shifts with equal counts", () => {
   const previous = summary(records(5, true), true);
-  expect(compareTrends(summary(records(5, false, 3, "after_meal")), previous)).toMatchObject({ level: 2, contextDiffers: true, warning: comparisonWarning });
-  expect(compareTrends(summary(records(5, false, 3, "fasting", 20)), previous)).toMatchObject({ timingDiffers: true, warning: comparisonWarning });
+  expect(compareTrends(summary(records(5, false, 3, "after_meal")), previous)).toMatchObject({ level: 2, contextDiffers: true, warning: getComparisonWarning() });
+  expect(compareTrends(summary(records(5, false, 3, "fasting", 20)), previous)).toMatchObject({ timingDiffers: true, warning: getComparisonWarning() });
 });
 it("uses a strict 20 percentage-point context threshold, including unspecified contexts", () => {
   const previous = summary(records(5, true, 3, null), true);
@@ -86,7 +86,7 @@ it("qualifies the four contexts independently of total period counts", () => {
     ["after_meal", 2, 5, 4, 4, 3], ["bedtime", 0, 3, 0, 3, 0]
   ]);
   expect(rows[0].difference).toBeCloseTo(-18);
-  expect(rows[0].warning).toBe(comparisonWarning);
+  expect(rows[0].warning).toBe(getComparisonWarning());
   expect(rows[3].difference).toBeNull();
 });
 it("keeps five readings on one or two days preliminary within a context", () => {

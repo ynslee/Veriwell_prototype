@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { z } from "zod";
 import { buildMeasuredAt } from "../../../utils/date";
 import { localDayNumber } from "../services/trends";
@@ -9,11 +10,11 @@ export function createTrendsDateRangeSchema(now?: Date) {
     const start = parse(range.start), end = parse(range.end);
     const today = localDayNumber(now ?? new Date());
     for (const [field, value] of [["start", start], ["end", end]] as const) {
-      if (!value) ctx.addIssue({ code: "custom", path: [field], message: "Enter a valid date." });
-      else if (localDayNumber(new Date(value)) > today) ctx.addIssue({ code: "custom", path: [field], message: "Future dates are not allowed." });
+      if (!value) ctx.addIssue({ code: "custom", path: [field], message: t("common:dateValidation.invalidDate") });
+      else if (localDayNumber(new Date(value)) > today) ctx.addIssue({ code: "custom", path: [field], message: t("common:dateValidation.futureDate") });
     }
-    if (start && end && new Date(start) > new Date(end)) ctx.addIssue({ code: "custom", path: ["end"], message: "End date must be on or after start date." });
-    else if (start && end && localDayNumber(new Date(end)) - localDayNumber(new Date(start)) + 1 > 100) ctx.addIssue({ code: "custom", path: ["end"], message: "Choose a range of 100 days or fewer." });
+    if (start && end && new Date(start) > new Date(end)) ctx.addIssue({ code: "custom", path: ["end"], message: t("common:dateValidation.reversedRange") });
+    else if (start && end && localDayNumber(new Date(end)) - localDayNumber(new Date(start)) + 1 > 100) ctx.addIssue({ code: "custom", path: ["end"], message: t("common:dateValidation.rangeTooLong") });
   });
 }
 export const trendsDateRangeSchema = createTrendsDateRangeSchema();

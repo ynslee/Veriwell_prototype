@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { TrendsInfo } from "./TrendsInfo";
 import { CheckCircleIcon, CircleIcon, InfoIcon } from "phosphor-react-native";
 import { colors, fontWeights, sizing, typography } from "../../../constants/tokens";
@@ -8,37 +9,39 @@ import { SectionCard } from "../../../components/SectionCard";
 import type { TrendsView } from "../hooks/useTrends";
 
 export function TrendsStatistics({ model }: { model: TrendsView }) {
+  const { t } = useTranslation(["trends"]);
   return <View className="mb-lg flex-row flex-wrap gap-md">
-    {[
-      { label: "Lowest recorded", accessibilityLabel: "Lowest", value: model.summary.minimum },
-      { label: "Highest recorded", accessibilityLabel: "Highest", value: model.summary.maximum }
-    ].map(({ label, accessibilityLabel, value }) => <View key={label} className="flex-1 rounded-md border border-border bg-surface p-lg">
-      <Text variant="body" tone="muted">{label}</Text>
-      <Text accessibilityLabel={`${accessibilityLabel}: ${model.formatValue(value)}`} variant="page-title" className="mt-md">{model.formatNumber(value)}</Text>
+    {([
+      { labelKey: "trends:statistics.lowestLabel", accessibilityKey: "trends:statistics.lowestValueLabel", value: model.summary.minimum },
+      { labelKey: "trends:statistics.highestLabel", accessibilityKey: "trends:statistics.highestValueLabel", value: model.summary.maximum }
+    ] as const).map(({ labelKey, accessibilityKey, value }) => <View key={labelKey} className="flex-1 rounded-md border border-border bg-surface p-lg">
+      <Text variant="body" tone="muted">{t(labelKey)}</Text>
+      <Text accessibilityLabel={t(accessibilityKey, { value: model.formatValue(value) })} variant="page-title" className="mt-md">{model.formatNumber(value)}</Text>
       <Text variant="body-lg" tone="muted" className="mt-xs">{model.unit}</Text>
     </View>)}
   </View>;
 }
 
 export function TrendsContexts({ model }: { model: TrendsView }) {
+  const { t } = useTranslation(["trends"]);
   return <View className="mb-lg rounded-dialog border border-border bg-surface p-xl">
     <View className="mb-sm flex-row items-center justify-between gap-md">
-      <Text accessibilityRole="header" variant="title" weight="semibold" className="min-w-0 flex-1">Glucose by Context</Text>
-      <TrendsInfo iconOnly heading label="Glucose by Context" accessibilityLabel="About glucose context averages" explanation={model.contextAveragesExplanation} />
+      <Text accessibilityRole="header" variant="title" weight="semibold" className="min-w-0 flex-1">{t("trends:contexts.title")}</Text>
+      <TrendsInfo iconOnly heading label={t("trends:contexts.title")} accessibilityLabel={t("trends:contexts.infoLabel")} explanation={model.contextAveragesExplanation} />
     </View>
-    <Text variant="body-lg" tone="muted" className="mb-lg">Average glucose for each recorded context during the selected period.</Text>
-    <Pressable accessibilityRole="switch" accessibilityLabel="Compare context averages with previous period" accessibilityState={{ checked: model.contextComparisonEnabled }} onPress={() => model.setContextComparisonEnabled(!model.contextComparisonEnabled)} className="min-h-touch-compact flex-row items-center justify-between gap-md border-b border-border pb-lg">
-      <Text variant="body-lg" className="flex-1">Compare with previous period</Text>
+    <Text variant="body-lg" tone="muted" className="mb-lg">{t("trends:contexts.description")}</Text>
+    <Pressable accessibilityRole="switch" accessibilityLabel={t("trends:contexts.compareLabel")} accessibilityState={{ checked: model.contextComparisonEnabled }} onPress={() => model.setContextComparisonEnabled(!model.contextComparisonEnabled)} className="min-h-touch-compact flex-row items-center justify-between gap-md border-b border-border pb-lg">
+      <Text variant="body-lg" className="flex-1">{t("trends:contexts.compareButton")}</Text>
       {model.contextComparisonEnabled ? <CheckCircleIcon size={sizing["icon-md"]} color={colors.text} weight="fill" /> : <CircleIcon size={sizing["icon-md"]} color={colors.textMuted} />}
     </Pressable>
     {model.contextComparisonEnabled ? model.contextComparisons.length
       ? model.contextComparisons.map((row) => <TrendsContextComparison key={`${row.key}-${model.dateLabel}`} row={row} model={model} />)
-      : <Text variant="body" tone="muted">No readings in the primary contexts in either period.</Text> : <>
+      : <Text variant="body" tone="muted">{t("trends:contexts.emptyComparisonMessage")}</Text> : <>
     {model.summary.contexts.length ? model.summary.contexts.map((row) => <View key={row.label} testID="trends-context-row" className="flex-row flex-wrap items-baseline justify-between gap-sm border-b border-border py-md">
       <Text variant="body-lg" weight="semibold" className="grow">{row.label}</Text>
       <Text variant="body-lg" weight="semibold">{model.formatValue(row.average)}</Text>
-      <Text variant="small" tone="muted">{row.count} {row.count === 1 ? "reading" : "readings"}</Text>
-    </View>) : <Text variant="body" tone="muted">No readings in the primary contexts during this period.</Text>}
+      <Text variant="small" tone="muted">{t("trends:contexts.readings", { count: row.count })}</Text>
+    </View>) : <Text variant="body" tone="muted">{t("trends:contexts.emptyMessage")}</Text>}
     </>}
     {model.contextComparisonEnabled && model.contextComparisonSummary ? <View testID="context-comparison-summary" className="mt-md flex-row items-start gap-md">
       <InfoIcon size={sizing["icon-sm"]} color={colors.textMuted} />
@@ -49,10 +52,11 @@ export function TrendsContexts({ model }: { model: TrendsView }) {
 }
 
 export function RecordingActivity({ model }: { model: TrendsView }) {
-  return <SectionCard title="Your Recording Activity" titleStyle={sectionTitleStyle}>
-    <Text variant="page-title" weight="semibold">{model.summary.recordedDays} of {model.summary.days} days recorded</Text>
-    <Text variant="body-lg" tone="muted" className="mt-md">Your glucose measurements were recorded on {model.summary.recordedDays} {model.summary.recordedDays === 1 ? "day" : "days"} during this period.</Text>
-    <Text variant="small" tone="muted" className="mt-lg">{model.summary.measurementsPerDay === null ? "—" : model.summary.measurementsPerDay.toFixed(1)} measurements per day on average.</Text>
+  const { t } = useTranslation(["trends"]);
+  return <SectionCard title={t("trends:activity.title")} titleStyle={sectionTitleStyle}>
+    <Text variant="page-title" weight="semibold">{t("trends:activity.recordedDays", { recordedDays: model.summary.recordedDays, count: model.summary.days })}</Text>
+    <Text variant="body-lg" tone="muted" className="mt-md">{t("trends:activity.description", { count: model.summary.recordedDays })}</Text>
+    <Text variant="small" tone="muted" className="mt-lg">{t("trends:activity.dailyAverage", { value: model.summary.measurementsPerDay === null ? "—" : model.summary.measurementsPerDay.toFixed(1) })}</Text>
   </SectionCard>;
 }
 
