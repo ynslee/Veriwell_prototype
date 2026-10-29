@@ -22,7 +22,7 @@ function tree(value: unknown, depth = 0): boolean {
     Boolean(key) && !["__proto__", "prototype", "constructor"].includes(key) && (typeof child === "string" || tree(child, depth + 1)));
 }
 export function validResources(value: unknown): value is TranslationResources {
-  return object(value) && Object.entries(value).every(([namespace, values]) => /^[a-z][\w-]*$/.test(namespace) && tree(values));
+  return object(value) && Object.entries(value).every(([namespace, values]) => /^[a-z][\w-]*$/.test(namespace) && !["constructor", "prototype"].includes(namespace) && tree(values));
 }
 export function validEtag(value: unknown): value is string {
   return typeof value === "string" && /^"[^"\r\n]+"$/.test(value);

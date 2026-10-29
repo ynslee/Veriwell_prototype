@@ -107,4 +107,8 @@ it("prunes only translation entries outside active and explicit preference", asy
   await pruneTranslationCache("fi", "sv");
   expect(await AsyncStorage.getAllKeys()).toEqual(expect.arrayContaining(["app.i18n.bundle.fi", "app.i18n.bundle.sv", "app.language.preference"]));
   expect(await AsyncStorage.getItem("app.i18n.bundle.de")).toBeNull();
+  await AsyncStorage.setItem("app.i18n.bundle.system", "invalid entry");
+  await pruneTranslationCache("fi", "system");
+  expect(await AsyncStorage.getItem("app.i18n.bundle.sv")).toBeNull();
+  expect(await AsyncStorage.getItem("app.i18n.bundle.system")).toBeNull();
 });

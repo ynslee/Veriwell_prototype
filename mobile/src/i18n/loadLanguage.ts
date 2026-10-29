@@ -63,8 +63,9 @@ export const restoreLanguage = (code: string): Promise<void> => ensureLanguage(c
 
 export async function pruneTranslationCache(active: string, preference: string) {
   try {
+    const explicit = preference === "system" ? null : preference;
     for (const code of await listCachedLanguages()) {
-      if (code !== active && code !== preference) await removeTranslationCache(code);
+      if (code !== active && code !== explicit) await removeTranslationCache(code);
     }
   } catch { /* Storage availability must not block startup. */ }
 }

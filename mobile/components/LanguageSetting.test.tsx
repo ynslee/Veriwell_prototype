@@ -57,3 +57,15 @@ it("surfaces a failed load and retains the selected option", async () => {
   expect(service.getLanguagePreference()).toBe("fi");
   expect(service.getActiveLanguage()).toBe("fi");
 });
+
+it("shows the pending language in the row while downloading", async () => {
+  let finish!: () => void;
+  jest.spyOn(loader, "loadLanguage").mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  act(() => { renderer = create(<LanguageSetting />); });
+  act(() => button("Language, System default (English)").props.onPress());
+  await act(async () => { button("Suomi").props.onPress(); });
+  expect(JSON.stringify(renderer.toJSON())).toContain("Downloading Suomi…");
+  expect(button("Language, System default (English)").props.accessibilityState.busy).toBe(true);
+  await act(async () => { finish(); });
+  expect(service.getActiveLanguage()).toBe("fi");
+});
