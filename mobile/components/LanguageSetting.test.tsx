@@ -22,7 +22,7 @@ afterEach(async () => {
 });
 const button = (label: string) => renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
 
-it("hides the setting when production has just one enabled language", () => {
+it("hides the setting when only one language is enabled", () => {
   jest.mocked(service.getAvailableLanguages).mockReturnValue(registry.getEnabledLanguages().filter(({ code }) => code === registry.defaultLanguage));
   act(() => { renderer = create(<LanguageSetting />); });
   expect(renderer.toJSON()).toBeNull();

@@ -69,7 +69,7 @@ it("switches screen, navigation setup, an already-open modal and formatting thro
   expect(text("screen-title")).toBe("Settings");
   act(() => button("Language, System default (English)").props.onPress());
   // Extra test-only strings prove both navigator setups subscribe to changes;
-  // the actual eight-key fixture deliberately falls back to English here.
+  // the mocked server response deliberately falls back to English here.
   i18n.addResourceBundle("fi", "navigation", { screens: { addGlucoseTitle: "Lisää mittaus", homeTab: "Koti" } });
   await act(async () => { button("Suomi").props.onPress(); });
   expect(text("screen-title")).toBe("Asetukset");
