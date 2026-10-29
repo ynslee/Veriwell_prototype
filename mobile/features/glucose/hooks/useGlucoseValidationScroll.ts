@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, type ScrollView, type View } from "react-native";
+import { Keyboard, type ScrollViewInstance, type ViewInstance } from "react-native";
 
 import type { GlucoseFormErrors } from "../types";
 
@@ -8,9 +8,9 @@ type ValidationField = typeof fieldOrder[number];
 
 /** Reveal the first invalid field after Save has rendered its error message. */
 export function useGlucoseValidationScroll() {
-  const scrollViewRef = useRef<ScrollView>(null);
-  const contentRef = useRef<View>(null);
-  const fieldRefs = useRef<Partial<Record<ValidationField, View>>>({});
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
+  const contentRef = useRef<ViewInstance>(null);
+  const fieldRefs = useRef<Partial<Record<ValidationField, ViewInstance>>>({});
   const [request, setRequest] = useState<{ field: ValidationField } | null>(null);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export function useGlucoseValidationScroll() {
   return {
     scrollViewRef,
     contentRef,
-    registerField: (field: ValidationField) => (node: View | null) => {
+    registerField: (field: ValidationField) => (node: ViewInstance | null) => {
       if (node) fieldRefs.current[field] = node;
       else delete fieldRefs.current[field];
     },

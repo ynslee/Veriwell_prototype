@@ -1,3 +1,4 @@
+import type { ViewInstance } from "react-native";
 import type { Ref } from "react";
 import { TextInput, View } from "react-native";
 
@@ -11,7 +12,7 @@ interface GlucoseReadingSectionProps {
   unit: GlucoseUnit;
   equivalentText: string;
   error?: string;
-  fieldRef: Ref<View>;
+  fieldRef: Ref<ViewInstance>;
   onChangeValue: (value: string) => void;
   onChangeUnit: (unit: GlucoseUnit) => void;
   onBlur: () => void;

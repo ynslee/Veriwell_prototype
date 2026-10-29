@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import { ScrollView, View, type ScrollViewProps } from "react-native";
+import { ScrollView, View, type ScrollViewProps, type ViewInstance, type ScrollViewInstance } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { spacing, type ContentWidth } from "../../constants/tokens";
 import { Container } from "./Layout";
@@ -7,8 +7,8 @@ import { Container } from "./Layout";
 export interface ScreenProps {
   children: ReactNode;
   scroll?: boolean;
-  scrollViewRef?: Ref<ScrollView>;
-  contentRef?: Ref<View>;
+  scrollViewRef?: Ref<ScrollViewInstance>;
+  contentRef?: Ref<ViewInstance>;
   maxWidth?: ContentWidth | "none";
   edges?: Edge[];
   /** Measured overlay/navigation clearance, excluding the safe area handled here. */

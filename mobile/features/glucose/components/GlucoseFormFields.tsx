@@ -1,3 +1,4 @@
+import type { ViewInstance } from "react-native";
 import { TimeInput } from "../../../components/TimeInput";
 import type { Ref } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -28,7 +29,7 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
   /** @deprecated Both form modes now wrap from their contents when needed. */
   wrapWhen?: boolean;
   fieldErrors?: Partial<Record<"context" | "dateInput" | "timeInput", string>>;
-  registerField?: (field: "context" | "dateInput" | "timeInput") => Ref<View>;
+  registerField?: (field: "context" | "dateInput" | "timeInput") => Ref<ViewInstance>;
   onDateBlur?: () => void;
   onTimeBlur?: () => void;
 }) {

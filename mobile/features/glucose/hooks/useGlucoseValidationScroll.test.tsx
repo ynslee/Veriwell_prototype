@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import type { ScrollView, View } from "react-native";
+import type { ScrollViewInstance, ViewInstance } from "react-native";
 
 import { useGlucoseValidationScroll } from "./useGlucoseValidationScroll";
 
@@ -14,16 +14,16 @@ describe("glucose validation scrolling", () => {
     });
     const cancel = jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
     const scrollTo = jest.fn();
-    const content = {} as View;
-    const value = { measureLayout: jest.fn((_content, success) => success(0, 100)) } as unknown as View;
-    const date = { measureLayout: jest.fn((_content, success) => success(0, 600)) } as unknown as View;
+    const content = {} as ViewInstance;
+    const value = { measureLayout: jest.fn((_content, success) => success(0, 100)) } as unknown as ViewInstance;
+    const date = { measureLayout: jest.fn((_content, success) => success(0, 600)) } as unknown as ViewInstance;
     function Probe() {
       scroll = useGlucoseValidationScroll();
       return null;
     }
     try {
       act(() => { renderer = create(<Probe />); });
-      scroll.scrollViewRef.current = { scrollTo } as unknown as ScrollView;
+      scroll.scrollViewRef.current = { scrollTo } as unknown as ScrollViewInstance;
       scroll.contentRef.current = content;
       scroll.registerField("valueInput")(value);
       scroll.registerField("dateInput")(date);
