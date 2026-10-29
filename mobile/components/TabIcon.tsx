@@ -43,11 +43,18 @@ export function TabIcon({ color, focused, name }: TabIconProps) {
   const iconColor = focused ? colors.surface : color;
 
   return (
-    <View className={`size-avatar-sm items-center justify-center rounded-pill ${focused ? "bg-primary" : ""}`}>
-      <SelectedIcon
-        size={sizing["icon-md"]}
-        color={String(iconColor)}
+    <View className="size-avatar-sm items-center justify-center">
+      <View
+        pointerEvents="none"
+        className="absolute inset-0 z-0 bg-primary"
+        style={{ borderRadius: sizing["avatar-sm"] / 2, opacity: focused ? 1 : 0 }}
       />
+      <View className="relative z-10">
+        <SelectedIcon
+          size={sizing["icon-md"]}
+          color={String(iconColor)}
+        />
+      </View>
     </View>
   );
 }

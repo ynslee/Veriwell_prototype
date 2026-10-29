@@ -5,12 +5,13 @@ import { AppTabBar } from "../../components/AppTabBar";
 import { ScreenSafeAreaEdgesContext } from "../../components/ScreenContainer";
 import { colors } from "../../constants/theme";
 
-export const unstable_settings = { initialRouteName: "today" };
+export const unstable_settings = { anchor: "today" };
 
 export default function TabsLayout() {
   return (
     <ScreenSafeAreaEdgesContext value={["top", "right", "left"]}>
       <Tabs
+        backBehavior="initialRoute"
         tabBar={(props) => <AppTabBar {...props} />}
         screenOptions={{
           headerShown: false,
