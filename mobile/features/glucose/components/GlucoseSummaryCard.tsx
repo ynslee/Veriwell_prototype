@@ -83,8 +83,9 @@ export function GlucoseSummaryCard({
               onPress={onViewHistory}
               className="size-touch shrink-0 items-center justify-center"
             >
-              <View className="size-icon-xl shrink-0 items-center justify-center rounded-full bg-surface-muted">
-                <CaretRightIcon size={sizing["icon-md"]} color={colors.textMuted} />
+              {/*TODO: Decided on the presence of the button*/}
+              <View className="size-icon-xl shrink-0 items-center justify-center rounded-full bg-danger/20">
+                <CaretRightIcon size={sizing["icon-md"]} color={colors.danger} />
               </View>
             </Pressable>
           </View>
