@@ -1,0 +1,94 @@
+jest.mock("./api/languagePreferences", () => ({ readLanguagePreference: jest.fn(), writeLanguagePreference: jest.fn(), clearLanguagePreference: jest.fn() }));
+jest.mock("./api/deviceLocales", () => ({ readDeviceLanguageCodes: jest.fn() }));
+jest.mock("./loadLanguage", () => ({ loadLanguage: jest.fn() }));
+
+let service: typeof import("./languageService");
+let storage: jest.Mocked<typeof import("./api/languagePreferences")>;
+let device: jest.Mocked<typeof import("./api/deviceLocales")>;
+let loader: jest.Mocked<typeof import("./loadLanguage")>;
+let engine: typeof import("./index").default;
+
+beforeEach(() => {
+  jest.resetModules();
+  storage = jest.requireMock("./api/languagePreferences");
+  device = jest.requireMock("./api/deviceLocales");
+  loader = jest.requireMock("./loadLanguage");
+  const registry: typeof import("./languages") = jest.requireActual("./languages");
+  jest.spyOn(registry, "getSupportedLanguageCodes").mockReturnValue(registry.languages.filter((language) => language.enabled || language.developmentFixture).map(({ code }) => code));
+  storage.readLanguagePreference.mockResolvedValue(null);
+  storage.writeLanguagePreference.mockResolvedValue();
+  storage.clearLanguagePreference.mockResolvedValue();
+  device.readDeviceLanguageCodes.mockReturnValue(["en-FI"]);
+  loader.loadLanguage.mockResolvedValue();
+  service = jest.requireActual("./languageService");
+  engine = jest.requireActual("./index").default;
+});
+
+it("deduplicates startup and initializes directly in the saved language", async () => {
+  storage.readLanguagePreference.mockResolvedValue("fi");
+  expect(engine.isInitialized).toBeUndefined();
+  await Promise.all([service.initLanguage(), service.initLanguage()]);
+  expect(storage.readLanguagePreference).toHaveBeenCalledTimes(1);
+  expect(service.getActiveLanguage()).toBe("fi");
+  expect(service.getLanguagePreference()).toBe("fi");
+  expect(service.getDirection()).toBe("ltr");
+});
+
+it("clears an obsolete preference and follows the ordered device languages", async () => {
+  storage.readLanguagePreference.mockResolvedValue("removed");
+  device.readDeviceLanguageCodes.mockReturnValue(["ko-KR", "fi-SE"]);
+  await service.initLanguage();
+  expect(storage.clearLanguagePreference).toHaveBeenCalledTimes(1);
+  expect(service.getLanguagePreference()).toBe("system");
+  expect(service.getActiveLanguage()).toBe("fi");
+});
+
+it("stores system as a preference and publishes preference changes even when the language is unchanged", async () => {
+  await service.initLanguage();
+  const listener = jest.fn();
+  const unsubscribe = service.subscribeLanguage(listener);
+  await service.setLanguage("en");
+  await service.setLanguage("system");
+  expect(storage.writeLanguagePreference.mock.calls).toEqual([["en"], ["system"]]);
+  expect(service.getLanguagePreference()).toBe("system");
+  expect(listener).toHaveBeenCalledTimes(2);
+  unsubscribe();
+});
+
+it("waits for resource loading and keeps both language and preference on failure", async () => {
+  await service.initLanguage();
+  let rejectLoad!: (error: Error) => void;
+  loader.loadLanguage.mockImplementationOnce(() => new Promise((_, reject) => { rejectLoad = reject; }));
+  const switching = service.setLanguage("fi");
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(service.getActiveLanguage()).toBe("en");
+  expect(storage.writeLanguagePreference).not.toHaveBeenCalled();
+  rejectLoad(new Error("offline"));
+  await expect(switching).rejects.toThrow("offline");
+  expect(service.getActiveLanguage()).toBe("en");
+  expect(service.getLanguagePreference()).toBe("system");
+  expect(service.getLanguageSnapshot().error).toBe("save");
+});
+
+it("does not switch when saving the preference fails", async () => {
+  await service.initLanguage();
+  storage.writeLanguagePreference.mockRejectedValueOnce(new Error("storage denied"));
+  await expect(service.setLanguage("fi")).rejects.toThrow("storage denied");
+  expect(service.getActiveLanguage()).toBe("en");
+  expect(service.getLanguagePreference()).toBe("system");
+});
+
+it("continues startup with a reported storage error", async () => {
+  storage.readLanguagePreference.mockRejectedValueOnce(new Error("storage denied"));
+  await service.initLanguage();
+  expect(service.getLanguageSnapshot()).toMatchObject({ ready: true, preference: "system", activeLanguage: "en", error: "load" });
+});
+
+it("serializes overlapping choices in request order and rejects disabled languages", async () => {
+  await service.initLanguage();
+  await Promise.all([service.setLanguage("fi"), service.setLanguage("en")]);
+  expect(storage.writeLanguagePreference.mock.calls).toEqual([["fi"], ["en"]]);
+  expect(service.getActiveLanguage()).toBe("en");
+  await expect(service.setLanguage("sv")).rejects.toThrow("Unsupported");
+});

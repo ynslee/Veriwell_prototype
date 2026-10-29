@@ -1,5 +1,5 @@
-import i18n, { use as registerPlugin } from "i18next";
-import { initReactI18next } from "react-i18next";
+import i18n, { init, changeLanguage } from "i18next";
+import { defaultLanguage } from "./languages";
 
 import common from "./locales/en/common.json";
 import navigation from "./locales/en/navigation.json";
@@ -14,13 +14,28 @@ import coach from "./locales/en/coach.json";
 
 export const resources = { common, navigation, auth, glucose, settings, today, history, trends, medications, coach };
 
-void registerPlugin(initReactI18next).init({
-  resources: { en: resources },
-  lng: "en",
-  fallbackLng: "en",
-  defaultNS: "common",
-  initAsync: false,
-  interpolation: { escapeValue: false }
-});
+const initialResources: Record<string, Record<string, object>> = { [defaultLanguage]: resources };
+
+export function registerLanguageResources(code: string, namespaces: Record<string, object>) {
+  initialResources[code] = namespaces;
+  if (i18n.isInitialized) {
+    for (const [namespace, values] of Object.entries(namespaces)) i18n.addResourceBundle(code, namespace, values, true, true);
+  }
+}
+
+export async function initializeI18n(language: string) {
+  if (i18n.isInitialized) {
+    await changeLanguage(language);
+    return;
+  }
+  await init({
+    resources: initialResources,
+    lng: language,
+    fallbackLng: defaultLanguage,
+    defaultNS: "common",
+    initAsync: false,
+    interpolation: { escapeValue: false }
+  });
+}
 
 export default i18n;
