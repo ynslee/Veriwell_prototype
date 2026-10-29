@@ -1,1 +1,8 @@
-{}
+{
+  "screen": {
+    "title": "Coach",
+    "description": "Personalized coaching will be added later.",
+    "insightsHeading": "Insights",
+    "emptyInsightsMessage": "Insights are not available in this prototype."
+  }
+}
