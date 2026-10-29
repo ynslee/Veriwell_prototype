@@ -1,3 +1,6 @@
+import { medicationFrequencyOptions } from "../constants";
+import { formatList } from "../../../src/i18n/format";
+import { useTranslation } from "react-i18next";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { StyleSheet, View } from "react-native";
 
@@ -25,6 +28,7 @@ function getParam(value: string | string[] | undefined) {
 }
 
 export function MedicationSummaryScreen() {
+  const { t } = useTranslation(["medications","common"]);
   const router = useMedicationNavigation();
   const params = useMedicationRouteParams<{
     frequency?: string | string[];
@@ -35,14 +39,16 @@ export function MedicationSummaryScreen() {
   const { getMedicationById } = useMedicationCatalog();
   const medication = getMedicationById(getParam(params.id));
   const name = medication?.name ?? getParam(params.name) ?? "Metformin 500mg";
-  const frequency = medication?.frequency ?? getParam(params.frequency) ?? "Twice daily";
+  const frequency = medication?.frequency ?? getParam(params.frequency) ?? t("medications:summary.defaultFrequency");
+  const frequencyKey = medicationFrequencyOptions.find((option) => option.value === frequency)?.labelKey;
+  const frequencyLabel = !medication && frequencyKey ? t(frequencyKey) : frequency;
   const type = medication?.type ?? "pill";
   const accentColor = medication?.accentColor ?? colors.primary;
   const { formatClockTime } = useTimePreferences();
-  const schedule = medication?.scheduleDoses.map((dose) => formatClockTime(dose.time)).join(", ") ?? ["08:00", "19:00"].map(formatClockTime).join(", ");
-  const tags = medication?.scheduleDoses.map((dose) => dose.tag).join(", ") ?? "With Breakfast, With Dinner";
-  const dosage = medication?.doseLabel ?? "Total 3 pills";
-  const instructions = medication?.instructions ?? "Take with food";
+  const schedule = medication ? formatList(medication.scheduleDoses.map((dose) => formatClockTime(dose.time))) : formatList(["08:00", "19:00"].map(formatClockTime));
+  const tags = medication ? formatList(medication.scheduleDoses.map((dose) => dose.tag)) : t("medications:summary.defaultTags");
+  const dosage = medication?.doseLabel ?? t("medications:summary.defaultDosage");
+  const instructions = medication?.instructions ?? t("medications:summary.defaultInstructions");
 
   const goToReminders = () => {
     router.push(
@@ -52,7 +58,7 @@ export function MedicationSummaryScreen() {
 
   return (
     <ScreenContainer maxWidth="form">
-      <MedicationScreenHeader onBack={() => router.back()} title="Summary" />
+      <MedicationScreenHeader onBack={() => router.back()} title={t("medications:summary.title")} />
 
       <SectionCard title={name}>
         <View className="mb-lg flex-row flex-wrap items-center gap-lg border-b border-border pb-lg" style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
@@ -61,33 +67,33 @@ export function MedicationSummaryScreen() {
           </View>
           <View className="min-w-0 flex-1 basis-1/3">
             <Text variant="section-title" weight="black" className="mb-xs">{name}</Text>
-            <Text variant="caption" weight="bold" tone="muted">{type === "pill" ? "Tablet" : "Insulin"}</Text>
+            <Text variant="caption" weight="bold" tone="muted">{type === "pill" ? t("medications:types.tabletLabel") : t("medications:types.insulinLabel")}</Text>
           </View>
         </View>
 
         <View className="mb-xl flex-row flex-wrap gap-md">
-          <SummaryMetric label="Dosage" value={dosage} />
-          <SummaryMetric label="Frequency" value={frequency} />
+          <SummaryMetric label={t("medications:summary.dosageLabel")} value={dosage} />
+          <SummaryMetric label={t("medications:details.frequencyLabel")} value={frequencyLabel} />
         </View>
 
-        <SummaryInfoRow icon={<ClockGlyph />} label="Schedule" value={schedule} />
-        <SummaryInfoRow icon={<CalendarGlyph />} label="Duration" value="Started 2026-01-01" />
-        <SummaryInfoRow icon={<PillGlyph color={colors.primary} />} label="Tag" value={tags} />
-        <SummaryInfoRow icon={<CalendarGlyph />} label="Instructions" value={instructions} />
+        <SummaryInfoRow icon={<ClockGlyph />} label={t("medications:summary.scheduleLabel")} value={schedule} />
+        <SummaryInfoRow icon={<CalendarGlyph />} label={t("medications:summary.durationLabel")} value={t("medications:summary.durationValue")} />
+        <SummaryInfoRow icon={<PillGlyph color={colors.primary} />} label={t("medications:summary.tagLabel")} value={tags} />
+        <SummaryInfoRow icon={<CalendarGlyph />} label={t("medications:details.instructionsHeading")} value={instructions} />
 
         <View className="mt-xl min-h-button flex-row flex-wrap items-center justify-between gap-sm py-sm rounded-md bg-surface-muted px-lg">
-          <Text variant="body" weight="black">Reminders</Text>
-          <StatusBadge label="Enabled" />
+          <Text variant="body" weight="black">{t("medications:details.remindersLabel")}</Text>
+          <StatusBadge label={t("medications:details.enabledLabel")} />
         </View>
       </SectionCard>
 
       <View className="flex-row flex-wrap gap-md">
         <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton
-          label="Save & Continue"
+          label={t("medications:summary.continueButton")}
           onPress={goToReminders}
         /></View>
         <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton
-          label="Cancel"
+          label={t("common:actions.cancel")}
           onPress={() => router.back()}
           variant="secondary"
         /></View>

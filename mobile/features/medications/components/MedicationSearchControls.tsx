@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
 
 import { Text } from "../../../components/ui/Text";
@@ -17,10 +18,11 @@ interface SearchInputProps {
 }
 
 export function SearchInput({ onChangeText, placeholder, value }: SearchInputProps) {
+  const { t } = useTranslation(["medications"]);
   return (
     <View className="min-h-input w-full flex-row items-center gap-sm rounded-full border border-border bg-surface-muted px-lg">
       <TextInput
-        accessibilityLabel="Search medication"
+        accessibilityLabel={t("medications:search.inputLabel")}
         allowFontScaling
         maxFontSizeMultiplier={fontScaling.constrainedMax}
         className="min-h-input min-w-0 flex-1 px-0 py-sm text-text"
@@ -48,10 +50,11 @@ export function MedicationSearchRow({
   onEdit,
   onSelect
 }: MedicationSearchRowProps) {
+  const { t } = useTranslation(["medications"]);
   return (
     <View className="flex-row flex-wrap items-center gap-sm border-b border-border bg-surface px-md py-xs">
       <Pressable
-        accessibilityLabel={`Choose ${item.name}`}
+        accessibilityLabel={t("medications:search.chooseLabel", { name: item.name })}
         accessibilityRole="button"
         onPress={onSelect}
         className="min-h-button min-w-0 flex-1 basis-1/2 flex-row items-center gap-md rounded-sm"
@@ -64,7 +67,7 @@ export function MedicationSearchRow({
           <Text variant="small" weight="extrabold" className="max-w-full shrink">{item.name}</Text>
           <View className="max-w-full rounded-full bg-surface-muted px-md py-xs">
             <Text variant="caption" weight="extrabold" tone="muted">
-              {item.source === "manual" ? "Added by you" : "List"}
+              {item.source === "manual" ? t("medications:search.manualSourceLabel") : t("medications:search.listedSourceLabel")}
             </Text>
           </View>
         </View>
@@ -72,7 +75,7 @@ export function MedicationSearchRow({
 
       {onEdit ? (
         <Pressable
-          accessibilityLabel={`Edit ${item.name}`}
+          accessibilityLabel={t("medications:search.editLabel", { name: item.name })}
           accessibilityRole="button"
           onPress={onEdit}
           className="size-touch-compact shrink-0 items-center justify-center rounded-full"
@@ -84,7 +87,7 @@ export function MedicationSearchRow({
 
       {onDelete ? (
         <Pressable
-          accessibilityLabel={`Delete ${item.name}`}
+          accessibilityLabel={t("medications:search.deleteLabel", { name: item.name })}
           accessibilityRole="button"
           onPress={onDelete}
           className="size-touch-compact shrink-0 items-center justify-center rounded-full"

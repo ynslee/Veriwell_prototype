@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { medicationStatusKeys } from "../constants";
 import { useState } from "react";
 import { ClockIcon } from "phosphor-react-native";
 import { ClockPicker } from "../../../components/ClockPicker";
@@ -22,10 +24,11 @@ interface MedicationScreenHeaderProps {
 }
 
 export function MedicationScreenHeader({ onBack, title }: MedicationScreenHeaderProps) {
+  const { t } = useTranslation(["medications"]);
   return (
     <View className="mb-xl flex-row items-center gap-sm">
       <Pressable
-        accessibilityLabel="Go back"
+        accessibilityLabel={t("medications:form.backLabel")}
         accessibilityRole="button"
         onPress={onBack}
         className="size-touch-compact shrink-0 items-center justify-center rounded-full"
@@ -47,6 +50,7 @@ interface FormFieldProps extends TextInputProps {
 
 export function FormField({ helper, label, time = false, multiline, style, trailing,
   allowFontScaling = true, maxFontSizeMultiplier = fontScaling.constrainedMax, ...props }: FormFieldProps) {
+  const { t } = useTranslation(["medications"]);
   const [clockOpen, setClockOpen] = useState(false);
   const Input = time ? TimeInput : TextInput;
   return (
@@ -64,7 +68,7 @@ export function FormField({ helper, label, time = false, multiline, style, trail
           style={[{ fontSize: typography.body.size, lineHeight: typography.body.lineHeight, fontWeight: fontWeights.bold }, multiline && { textAlignVertical: "top" }, style]}
           {...props}
         />
-        {time && props.editable !== false ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${label} clock`} onPress={() => setClockOpen(true)} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable> : null}
+        {time && props.editable !== false ? <Pressable accessibilityRole="button" accessibilityLabel={t("medications:form.openClockLabel", { label })} onPress={() => setClockOpen(true)} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable> : null}
         {trailing ? <View className="ml-sm shrink-0">{trailing}</View> : null}
       </View>
       {clockOpen ? <ClockPicker value={props.value ?? ""} onSelect={(value) => props.onChangeText?.(value)} onClose={() => setClockOpen(false)} /> : null}
@@ -88,20 +92,21 @@ export function DetailRow({ label, value }: DetailRowProps) {
 
 interface StatusSegmentsProps {
   onChange: (value: string) => void;
-  options: string[];
+  options: (keyof typeof medicationStatusKeys)[];
   value: string;
 }
 
 export function StatusSegments({ onChange, options, value }: StatusSegmentsProps) {
+  const { t } = useTranslation(["medications"]);
   return (
     <View className="mb-lg flex-row flex-wrap gap-xs rounded-md bg-surface-muted p-xs">
       {options.map((option) => {
         const isSelected = value === option;
         return (
           <Pressable
-            accessibilityLabel={`Set status to ${option}`}
+            accessibilityLabel={t(medicationStatusKeys[option].actionKey)}
             accessibilityRole="button"
-            key={option}
+            key={t(medicationStatusKeys[option].labelKey)}
             onPress={() => onChange(option)}
             className={`min-h-touch-compact min-w-0 flex-1 basis-1/4 items-center justify-center rounded-sm px-sm py-sm ${isSelected ? "bg-primary" : ""}`}
             style={({ pressed }) => pressed ? { opacity: opacity.mock } : undefined}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
@@ -22,6 +23,7 @@ function getParam(value: string | string[] | undefined) {
 }
 
 export function LogMedicationScreen() {
+  const { t } = useTranslation(["medications","common"]);
   const router = useMedicationNavigation();
   const { fontScale } = useBreakpoint();
   const { timeFormat } = useTimePreferences();
@@ -56,9 +58,9 @@ export function LogMedicationScreen() {
   if (!medication) {
     return (
       <ScreenContainer maxWidth="form">
-        <MedicationScreenHeader onBack={() => router.back()} title="Log Medication" />
-        <SectionCard title="Medication not found">
-          <Text variant="body" weight="semibold" tone="muted">This mock medication is not available.</Text>
+        <MedicationScreenHeader onBack={() => router.back()} title={t("medications:log.title")} />
+        <SectionCard title={t("medications:log.missingTitle")}>
+          <Text variant="body" weight="semibold" tone="muted">{t("medications:form.missingMessage")}</Text>
         </SectionCard>
       </ScreenContainer>
     );
@@ -79,9 +81,9 @@ export function LogMedicationScreen() {
 
   return (
     <ScreenContainer maxWidth="form">
-      <MedicationScreenHeader onBack={() => router.back()} title="Log Medication" />
+      <MedicationScreenHeader onBack={() => router.back()} title={t("medications:log.title")} />
 
-      <SectionCard title="Medication">
+      <SectionCard title={t("medications:log.medicationHeading")}>
         <View className="mb-lg flex-row flex-wrap items-center gap-lg">
           <View className="min-h-button min-w-button shrink-0 p-xs items-center justify-center rounded-md border bg-surface-muted" style={{ borderColor: medication.accentColor, borderWidth: StyleSheet.hairlineWidth }}>
             <MedicationIcon color={medication.accentColor} type={medication.type} />
@@ -94,19 +96,19 @@ export function LogMedicationScreen() {
 
         <View className="flex-row flex-wrap items-end gap-md">
           <View className="min-w-0 max-w-full grow shrink" style={{ flexBasis: timeFieldBasis }}>
-            <FormField time editable={false} label="Scheduled Time" value={scheduledTime} />
+            <FormField time editable={false} label={t("medications:log.scheduledTimeLabel")} value={scheduledTime} />
           </View>
           <View className="min-w-0 max-w-full grow shrink" style={{ flexBasis: timeFieldBasis }}>
             <FormField
               time
-              label="Actual Time Taken"
+              label={t("medications:log.actualTimeLabel")}
               onChangeText={setActualTime}
               value={actualTime}
             />
           </View>
         </View>
 
-        <Text variant="body" weight="extrabold" className="mb-sm">Status</Text>
+        <Text variant="body" weight="extrabold" className="mb-sm">{t("medications:log.statusHeading")}</Text>
         <StatusSegments
           onChange={setStatus}
           options={["Taken", "Skipped", "Missed"]}
@@ -114,33 +116,33 @@ export function LogMedicationScreen() {
         />
 
         <FormField
-          label="Instructions / Notes"
+          label={t("medications:form.notesLabel")}
           multiline
           onChangeText={setNotes}
-          placeholder="Any additional notes..."
+          placeholder={t("medications:log.notesPlaceholder")}
           value={notes}
         />
         <FormField
-          label="Symptoms"
+          label={t("medications:log.symptomsLabel")}
           multiline
           onChangeText={setSymptoms}
-          placeholder="Any symptoms to remember?"
+          placeholder={t("medications:log.symptomsPlaceholder")}
           value={symptoms}
         />
       </SectionCard>
 
       <View className="gap-md">
-        <PrimaryButton label="Log" onPress={saveLog} />
+        <PrimaryButton label={t("medications:log.submitButton")} onPress={saveLog} />
         <PrimaryButton
-          label="Edit"
+          label={t("medications:log.editButton")}
           onPress={() => router.push(`/medications/${medication.id}/edit`)}
           variant="secondary"
         />
         <Pressable
-          accessibilityLabel="Delete medication"
+          accessibilityLabel={t("medications:log.deleteLabel")}
           accessibilityRole="button"
           onPress={() =>
-            Alert.alert("Delete medication", "This is mock data, so nothing will be deleted yet.")
+            Alert.alert(t("medications:log.deleteLabel"), t("medications:log.deleteDemoMessage"))
           }
           className="min-h-button items-center justify-center rounded-md border border-danger bg-surface px-xl py-md"
           style={({ pressed }) => [
@@ -148,7 +150,7 @@ export function LogMedicationScreen() {
             pressed && { backgroundColor: colors.surfaceMuted }
           ]}
         >
-          <Text variant="body-lg" weight="extrabold" tone="danger" constrained className="text-center">Delete</Text>
+          <Text variant="body-lg" weight="extrabold" tone="danger" constrained className="text-center">{t("common:actions.delete")}</Text>
         </Pressable>
       </View>
     </ScreenContainer>

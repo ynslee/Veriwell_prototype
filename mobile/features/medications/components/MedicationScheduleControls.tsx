@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { Text } from "../../../components/ui/Text";
 
@@ -40,10 +41,11 @@ export function ScheduleDoseCard({
   onTimeChange,
   strengthHint
 }: ScheduleDoseCardProps) {
+  const { t } = useTranslation(["medications"]);
   return (
     <View className="mb-lg gap-0 rounded-md border border-border bg-surface-muted p-md">
-      <Text variant="body" weight="black" tone="primary" className="mb-sm">{dose.label || `Dose ${index + 1}`}</Text>
-      <Text variant="caption" weight="extrabold" className="mb-sm">Repeats on *</Text>
+      <Text variant="body" weight="black" tone="primary" className="mb-sm">{dose.label || t("medications:schedule.doseLabel", { number: index + 1 })}</Text>
+      <Text variant="caption" weight="extrabold" className="mb-sm">{t("medications:schedule.daysLabel")}</Text>
       <View className="mb-md flex-row flex-wrap gap-xs">
         {dose.days.map((day, dayIndex) => (
           <View key={`${day}-${dayIndex}`} className="min-h-icon-md min-w-icon-md items-center justify-center rounded-full bg-primary px-xs py-xs">
@@ -54,22 +56,22 @@ export function ScheduleDoseCard({
 
       <View className="flex-row flex-wrap items-end gap-md">
         <View className="min-w-0 flex-1 basis-1/3">
-          <FormField time label="Time *" onChangeText={onTimeChange} value={dose.time} />
+          <FormField time label={t("medications:schedule.timeLabel")} onChangeText={onTimeChange} value={dose.time} />
         </View>
         <View className="min-w-0 flex-1 basis-1/3">
-          <FormField label="Tag (Optional)" onChangeText={onTagChange} value={dose.tag} />
+          <FormField label={t("medications:schedule.tagLabel")} onChangeText={onTagChange} value={dose.tag} />
         </View>
       </View>
       <FormField
         helper={strengthHint}
-        label="Dose Quantity *"
+        label={t("medications:schedule.quantityLabel")}
         onChangeText={onQuantityChange}
-        placeholder="Type amount"
+        placeholder={t("medications:schedule.quantityPlaceholder")}
         value={dose.quantity}
       />
       <ToggleRow
         enabled={dose.reminderEnabled}
-        label="Send reminder notification"
+        label={t("medications:schedule.reminderLabel")}
         onPress={onReminderToggle}
       />
     </View>

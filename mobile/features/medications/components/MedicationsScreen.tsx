@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { Alert, PanResponder, Pressable, StyleSheet, View } from "react-native";
 import { PlusIcon } from "phosphor-react-native";
@@ -23,6 +24,7 @@ import {
 type MedicationSectionPage = 0 | 1;
 
 export function MedicationsScreen() {
+  const { t } = useTranslation(["medications"]);
   const [sectionPage, setSectionPage] = useState<MedicationSectionPage>(0);
   const { todayDoses } = useMedication();
   const router = useMedicationNavigation();
@@ -49,7 +51,7 @@ export function MedicationsScreen() {
   );
 
   const showComingSoon = (label: string) => {
-    Alert.alert(label, "This medication tool will be connected to real data later.");
+    Alert.alert(label, t("medications:screen.comingSoonMessage"));
   };
 
   const openMedication = (id: string) => {
@@ -69,16 +71,15 @@ export function MedicationsScreen() {
   return (
     <ScreenContainer>
       <View className="mb-xl">
-        <Text variant="caption" weight="black" tone="primary" className="mb-sm">CARE PLAN</Text>
-        <Text variant="headline" weight="black" className="mb-sm">Medications</Text>
+        <Text variant="caption" weight="black" tone="primary" className="mb-sm">{t("medications:screen.eyebrow")}</Text>
+        <Text variant="headline" weight="black" className="mb-sm">{t("medications:screen.title")}</Text>
         <Text variant="small" weight="semibold" tone="muted">
-          Track upcoming doses, log medication, and review your schedule.
-        </Text>
+          {t("medications:screen.description")}</Text>
       </View>
 
       {nextReminder && nextReminderMedication ? (
         <Pressable
-          accessibilityLabel={`Next reminder, ${nextReminder.name} ${nextReminder.dose} at ${nextReminder.time}`}
+          accessibilityLabel={t("medications:screen.nextReminderLabel", { name: nextReminder.name, dose: nextReminder.dose, time: nextReminder.time })}
           accessibilityRole="button"
           onPress={() => openMedication(nextReminder.medicationId)}
           className="mb-lg flex-row flex-wrap items-center gap-lg rounded-md border border-border bg-surface p-lg"
@@ -88,15 +89,15 @@ export function MedicationsScreen() {
             <ClockGlyph />
           </View>
           <View className="min-w-0 flex-1 basis-1/2 gap-xs">
-            <Text variant="section-title" weight="black">Next Reminder</Text>
+            <Text variant="section-title" weight="black">{t("medications:screen.nextReminderHeading")}</Text>
             <Text variant="small" weight="bold" tone="muted">
-              {nextReminderMedication.name} x {nextReminder.dose} - {nextReminder.time}
+              {t("medications:screen.nextReminderDescription", { name: nextReminderMedication.name, dose: nextReminder.dose, time: nextReminder.time })}
             </Text>
           </View>
         </Pressable>
       ) : null}
 
-      <SectionCard title={sectionPage === 0 ? "My Medications" : "Today's Medications"}>
+      <SectionCard title={sectionPage === 0 ? t("medications:screen.catalogHeading") : t("medications:details.todayHeading")}>
         <View {...panResponder.panHandlers} className="gap-md">
           {sectionPage === 0
             ? medications.map((medication) => (
@@ -126,8 +127,8 @@ export function MedicationsScreen() {
 
       <View className="mb-lg">
         <PrimaryButton
-          accessibilityLabel="Add medication"
-          label="Add Medication"
+          accessibilityLabel={t("medications:screen.addLabel")}
+          label={t("medications:screen.addButton")}
           leadingIcon={<PlusIcon size={sizing["icon-sm"]} color={colors.primary} />}
           onPress={() => router.push("/medications/add")}
           variant="secondary"
@@ -137,14 +138,14 @@ export function MedicationsScreen() {
       <ActionRow
         accentColor={colors.primary}
         icon={<ClockGlyph />}
-        label="Medication History"
-        onPress={() => showComingSoon("Medication history")}
+        label={t("medications:screen.historyButton")}
+        onPress={() => showComingSoon(t("medications:screen.historyAlertTitle"))}
       />
       <ActionRow
         accentColor={colors.purple}
         icon={<SyringeGlyph color={colors.purple} />}
-        label="Insulin Tools"
-        onPress={() => showComingSoon("Insulin tools")}
+        label={t("medications:screen.insulinToolsButton")}
+        onPress={() => showComingSoon(t("medications:screen.insulinToolsAlertTitle"))}
       />
     </ScreenContainer>
   );

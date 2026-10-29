@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { View } from "react-native";
 import { CaretDownIcon } from "phosphor-react-native";
@@ -19,6 +20,7 @@ function getParam(value: string | string[] | undefined) {
 }
 
 export function EditMedicationScreen() {
+  const { t } = useTranslation(["medications","common"]);
   const router = useMedicationNavigation();
   const params = useMedicationRouteParams<{ id?: string | string[] }>();
   const { getMedicationById } = useMedicationCatalog();
@@ -37,13 +39,13 @@ export function EditMedicationScreen() {
   if (!medication) {
     return (
       <ScreenContainer maxWidth="form">
-        <MedicationScreenHeader onBack={() => router.back()} title="Edit Medication" />
-        <Text variant="body" weight="semibold" tone="muted">This mock medication is not available.</Text>
+        <MedicationScreenHeader onBack={() => router.back()} title={t("medications:form.editTitle")} />
+        <Text variant="body" weight="semibold" tone="muted">{t("medications:form.missingMessage")}</Text>
       </ScreenContainer>
     );
   }
 
-  const typeLabel = medication.type === "pill" ? "Tablet" : "Insulin";
+  const typeLabel = medication.type === "pill" ? t("medications:types.tabletLabel") : t("medications:types.insulinLabel");
 
   const goToSchedule = () => {
     router.push(`/medications/schedule?mode=edit&id=${medication.id}`);
@@ -51,33 +53,32 @@ export function EditMedicationScreen() {
 
   return (
     <ScreenContainer maxWidth="form">
-      <MedicationScreenHeader onBack={() => router.back()} title="Edit Medication" />
+      <MedicationScreenHeader onBack={() => router.back()} title={t("medications:form.editTitle")} />
 
-      <FormField label="Medication Name *" onChangeText={setName} value={name} />
+      <FormField label={t("medications:form.nameLabel")} onChangeText={setName} value={name} />
       <FormField
         editable={false}
-        label="Medication Type *"
+        label={t("medications:form.typeLabel")}
         trailing={<CaretDownIcon size={sizing["icon-sm"]} color={colors.textMuted} />}
         value={typeLabel}
       />
 
       <View className="mb-lg">
-        <Text variant="body" weight="extrabold" className="mb-xs">Strength *</Text>
+        <Text variant="body" weight="extrabold" className="mb-xs">{t("medications:form.strengthLabel")}</Text>
         <Text variant="caption" weight="semibold" tone="muted" className="mb-md">
-          The strength of each tablet/dose (e.g. Metformin 500mg)
-        </Text>
+          {t("medications:form.strengthHint")}</Text>
         <View className="flex-row flex-wrap items-end gap-md">
           <View className="min-w-0 flex-1 basis-1/3">
             <FormField
-              label="Strength Amount *"
+              label={t("medications:form.strengthAmountLabel")}
               onChangeText={setStrengthAmount}
-              placeholder="Select amount"
+              placeholder={t("medications:form.strengthAmountPlaceholder")}
               value={strengthAmount}
             />
           </View>
           <View className="min-w-0 flex-1 basis-1/3">
             <FormField
-              label="Strength Unit *"
+              label={t("medications:form.strengthUnitLabel")}
               onChangeText={setStrengthUnit}
               trailing={<CaretDownIcon size={sizing["icon-sm"]} color={colors.textMuted} />}
               value={strengthUnit}
@@ -87,17 +88,17 @@ export function EditMedicationScreen() {
       </View>
 
       <FormField
-        label="Instructions / Notes"
+        label={t("medications:form.notesLabel")}
         multiline
         onChangeText={setNotes}
-        placeholder="ex) Take with food, avoid alcohol, etc."
+        placeholder={t("medications:form.notesPlaceholder")}
         value={notes}
       />
 
       <View className="flex-row flex-wrap items-end gap-md">
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField
-            label="Start Date *"
+            label={t("medications:form.startDateLabel")}
             onChangeText={setStartDate}
             trailing={<CalendarGlyph />}
             value={startDate}
@@ -105,9 +106,9 @@ export function EditMedicationScreen() {
         </View>
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField
-            label="End Date (Optional)"
+            label={t("medications:form.endDateLabel")}
             onChangeText={setEndDate}
-            placeholder="dd.mm.yyyy"
+            placeholder={t("medications:form.datePlaceholder")}
             trailing={<CalendarGlyph />}
             value={endDate}
           />
@@ -116,14 +117,14 @@ export function EditMedicationScreen() {
 
       <ToggleRow
         enabled={remindersEnabled}
-        label="Enable reminders for this medication"
+        label={t("medications:form.remindersLabel")}
         onPress={() => setRemindersEnabled((current) => !current)}
       />
 
       <View className="flex-row flex-wrap gap-md">
-        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton label="Next" onPress={goToSchedule} /></View>
+        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton label={t("common:actions.next")} onPress={goToSchedule} /></View>
         <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton
-          label="Cancel"
+          label={t("common:actions.cancel")}
           onPress={() => router.back()}
           variant="secondary"
         /></View>

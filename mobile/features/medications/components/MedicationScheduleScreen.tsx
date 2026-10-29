@@ -1,3 +1,5 @@
+import { medicationFrequencyOptions } from "../constants";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { View } from "react-native";
 import { PlusIcon } from "phosphor-react-native";
@@ -19,19 +21,13 @@ import {
 } from "./MedicationScheduleControls";
 import type { MedicationScheduleDose } from "../types";
 
-const frequencies = [
-  "Once Daily",
-  "Twice Daily",
-  "Three times Daily",
-  "Once weekly",
-  "Custom"
-];
 
 function getParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
 export function MedicationScheduleScreen() {
+  const { t } = useTranslation(["medications","common"]);
   const router = useMedicationNavigation();
   const params = useMedicationRouteParams<{
     id?: string | string[];
@@ -45,7 +41,7 @@ export function MedicationScheduleScreen() {
   const medicationId = getParam(params.id);
   const medication = getMedicationById(medicationId);
   const isEdit = mode === "edit";
-  const name = medication?.name ?? getParam(params.name) ?? "New medication";
+  const name = medication?.name ?? getParam(params.name) ?? t("medications:form.newName");
   const strength = medication?.strengthAmount ?? getParam(params.strength) ?? "500";
   const unit = medication?.strengthUnit ?? getParam(params.unit) ?? "mg";
   const [frequency, setFrequency] = useState(medication?.frequency ?? "Twice Daily");
@@ -68,10 +64,10 @@ export function MedicationScheduleScreen() {
       ...current,
       {
         id: `dose-${current.length + 1}`,
-        label: `Dose ${current.length + 1}`,
+        label: t("medications:schedule.doseLabel", { number: current.length + 1 }),
         time: "12:00",
-        quantity: "1 pill",
-        tag: "With food",
+        quantity: t("medications:schedule.defaultQuantity", { count: 1 }),
+        tag: t("medications:schedule.defaultTag"),
         days: ["M", "T", "W", "T", "F"],
         reminderEnabled: remindersEnabled
       }
@@ -88,26 +84,25 @@ export function MedicationScheduleScreen() {
     <ScreenContainer maxWidth="form">
       <MedicationScreenHeader
         onBack={() => router.back()}
-        title={isEdit ? "Edit Schedule" : "Create Schedule"}
+        title={isEdit ? t("medications:schedule.editTitle") : t("medications:schedule.createTitle")}
       />
 
       <SectionCard title={name}>
         <Text variant="small" weight="semibold" tone="muted" className="mb-lg">
-          Set up when and how often you need to take this medication.
-        </Text>
-        <StepHeader number="1" title="Choose Frequency" />
+          {t("medications:schedule.description")}</Text>
+        <StepHeader number="1" title={t("medications:schedule.frequencyHeading")} />
         <View className="mb-xl flex-row flex-wrap gap-sm">
-          {frequencies.map((option) => (
+          {medicationFrequencyOptions.map(({ value: option, labelKey }) => (
             <OptionChip
               key={option}
-              label={option}
+              label={t(labelKey)}
               onPress={() => setFrequency(option)}
               selected={frequency === option}
             />
           ))}
         </View>
 
-        <StepHeader number="2" title="Set Schedule Details" />
+        <StepHeader number="2" title={t("medications:schedule.detailsHeading")} />
         {doses.map((dose, index) => (
           <ScheduleDoseCard
             dose={dose}
@@ -128,13 +123,13 @@ export function MedicationScheduleScreen() {
             onTimeChange={(value) =>
               updateDose(dose.id, (current) => ({ ...current, time: value }))
             }
-            strengthHint={`Each tablet is ${strength}${unit}`}
+            strengthHint={t("medications:schedule.strengthHint", { strength, unit })}
           />
         ))}
 
         <View className="mt-sm">
           <PrimaryButton
-            label="Add Another Time slot"
+            label={t("medications:schedule.addTimeButton")}
             leadingIcon={<PlusIcon size={sizing["icon-sm"]} color={colors.primary} />}
             onPress={addTimeSlot}
             variant="secondary"
@@ -144,14 +139,14 @@ export function MedicationScheduleScreen() {
 
       <ToggleRow
         enabled={remindersEnabled}
-        label="Enable reminders for this medication"
+        label={t("medications:form.remindersLabel")}
         onPress={() => setRemindersEnabled((current) => !current)}
       />
 
       <View className="flex-row flex-wrap gap-md">
-        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton label="Next" onPress={goToSummary} /></View>
+        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton label={t("common:actions.next")} onPress={goToSummary} /></View>
         <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton
-          label="Cancel"
+          label={t("common:actions.cancel")}
           onPress={() => router.back()}
           variant="secondary"
         /></View>

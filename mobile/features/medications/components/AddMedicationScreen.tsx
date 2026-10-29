@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { medicationTypeOptions } from "../constants";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -13,7 +15,7 @@ import {
 import { OptionChip, SelectableField } from "./MedicationChoiceControls";
 import { useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
 
-const medicationTypes = ["Tablet", "Capsule", "Liquid", "Injection", "Topical", "Other"];
+
 const strengthUnits = ["mg", "g", "ml", "mcg", "units"];
 
 function getParam(value: string | string[] | undefined) {
@@ -21,6 +23,7 @@ function getParam(value: string | string[] | undefined) {
 }
 
 export function AddMedicationScreen() {
+  const { t } = useTranslation(["medications","common"]);
   const router = useMedicationNavigation();
   const params = useMedicationRouteParams<{ medicationName?: string | string[] }>();
   const name = getParam(params.medicationName) ?? "";
@@ -38,7 +41,7 @@ export function AddMedicationScreen() {
   };
 
   const goToSchedule = () => {
-    const medicationName = name || "New medication";
+    const medicationName = name || t("medications:form.newName");
     router.push(
       `/medications/schedule?mode=add&name=${encodeURIComponent(medicationName)}&type=${encodeURIComponent(type)}&strength=${encodeURIComponent(strengthAmount || "500")}&unit=${encodeURIComponent(strengthUnit)}`
     );
@@ -46,22 +49,22 @@ export function AddMedicationScreen() {
 
   return (
     <ScreenContainer maxWidth="form">
-      <MedicationScreenHeader onBack={() => router.back()} title="Add Medication" />
+      <MedicationScreenHeader onBack={() => router.back()} title={t("medications:form.addTitle")} />
 
       <SelectableField
-        label="Medication Name *"
+        label={t("medications:form.nameLabel")}
         onPress={openSearch}
-        placeholder="Search medication name"
+        placeholder={t("medications:form.namePlaceholder")}
         trailing={<SearchGlyph />}
         value={name}
       />
 
-      <Text variant="body" weight="extrabold" className="mb-sm">Medication Type *</Text>
+      <Text variant="body" weight="extrabold" className="mb-sm">{t("medications:form.typeLabel")}</Text>
       <View className="mb-lg flex-row flex-wrap gap-sm">
-        {medicationTypes.map((medicationType) => (
+        {medicationTypeOptions.map(({ value: medicationType, labelKey }) => (
           <OptionChip
             key={medicationType}
-            label={medicationType}
+            label={t(labelKey)}
             onPress={() => setType(medicationType)}
             selected={type === medicationType}
           />
@@ -69,26 +72,25 @@ export function AddMedicationScreen() {
       </View>
 
       <View className="mb-lg">
-        <Text variant="body" weight="extrabold" className="mb-sm">Strength *</Text>
+        <Text variant="body" weight="extrabold" className="mb-sm">{t("medications:form.strengthLabel")}</Text>
         <Text variant="caption" weight="semibold" tone="muted" className="mb-md">
-          The strength of each tablet/dose (e.g. Metformin 500mg)
-        </Text>
+          {t("medications:form.strengthHint")}</Text>
         <View className="flex-row flex-wrap gap-md">
           <View className="min-w-0 flex-1 basis-1/3">
             <FormField
-              label="Strength Amount *"
+              label={t("medications:form.strengthAmountLabel")}
               onChangeText={setStrengthAmount}
-              placeholder="Select amount"
+              placeholder={t("medications:form.strengthAmountPlaceholder")}
               value={strengthAmount}
             />
           </View>
           <View className="min-w-0 flex-1 basis-1/3">
-            <Text variant="body" weight="extrabold" className="mb-sm">Strength Unit *</Text>
+            <Text variant="body" weight="extrabold" className="mb-sm">{t("medications:form.strengthUnitLabel")}</Text>
             <View className="flex-row flex-wrap gap-sm">
               {strengthUnits.map((unit) => (
                 <OptionChip
                   key={unit}
-                  label={unit}
+                  label={unit === "units" ? t("medications:types.genericUnitLabel") : unit}
                   onPress={() => setStrengthUnit(unit)}
                   selected={strengthUnit === unit}
                 />
@@ -99,17 +101,17 @@ export function AddMedicationScreen() {
       </View>
 
       <FormField
-        label="Instructions / Notes"
+        label={t("medications:form.notesLabel")}
         multiline
         onChangeText={setNotes}
-        placeholder="ex) Take with food, avoid alcohol, etc."
+        placeholder={t("medications:form.notesPlaceholder")}
         value={notes}
       />
 
       <View className="flex-row flex-wrap items-end gap-md">
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField
-            label="Start Date *"
+            label={t("medications:form.startDateLabel")}
             onChangeText={setStartDate}
             trailing={<CalendarGlyph />}
             value={startDate}
@@ -117,9 +119,9 @@ export function AddMedicationScreen() {
         </View>
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField
-            label="End Date (Optional)"
+            label={t("medications:form.endDateLabel")}
             onChangeText={setEndDate}
-            placeholder="dd.mm.yyyy"
+            placeholder={t("medications:form.datePlaceholder")}
             trailing={<CalendarGlyph />}
             value={endDate}
           />
@@ -128,14 +130,14 @@ export function AddMedicationScreen() {
 
       <ToggleRow
         enabled={remindersEnabled}
-        label="Enable reminders for this medication"
+        label={t("medications:form.remindersLabel")}
         onPress={() => setRemindersEnabled((current) => !current)}
       />
 
       <View className="flex-row flex-wrap gap-md">
-        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton label="Next" onPress={goToSchedule} /></View>
+        <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton label={t("common:actions.next")} onPress={goToSchedule} /></View>
         <View className="min-w-0 flex-1 basis-1/3"><PrimaryButton
-          label="Cancel"
+          label={t("common:actions.cancel")}
           onPress={() => router.back()}
           variant="secondary"
         /></View>

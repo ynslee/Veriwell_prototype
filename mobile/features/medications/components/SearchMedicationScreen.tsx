@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -21,6 +22,7 @@ function getParam(value: string | string[] | undefined) {
 }
 
 export function SearchMedicationScreen() {
+  const { t } = useTranslation(["medications","common"]);
   const router = useMedicationNavigation();
   const params = useMedicationRouteParams<{ query?: string | string[] }>();
   const { medicationSearchItems } = useMedicationCatalog();
@@ -83,25 +85,25 @@ export function SearchMedicationScreen() {
 
   return (
     <ScreenContainer maxWidth="form">
-      <MedicationScreenHeader onBack={() => router.back()} title="Search Medication" />
+      <MedicationScreenHeader onBack={() => router.back()} title={t("medications:search.title")} />
 
       <SearchInput
         onChangeText={setQuery}
-        placeholder="Search Medication name"
+        placeholder={t("medications:search.placeholder")}
         value={query}
       />
 
       {editingId ? (
-        <SectionCard title="Edit medication">
+        <SectionCard title={t("medications:search.editTitle")}>
           <FormField
-            label="Medication name"
+            label={t("medications:search.nameLabel")}
             onChangeText={setEditingName}
             value={editingName}
           />
           <View className="flex-row flex-wrap gap-md">
-            <PrimaryButton label="Save" onPress={saveEditing} className="min-w-0 flex-1 basis-1/3" />
+            <PrimaryButton label={t("common:actions.save")} onPress={saveEditing} className="min-w-0 flex-1 basis-1/3" />
             <PrimaryButton
-              label="Cancel"
+              label={t("common:actions.cancel")}
               onPress={() => setEditingId(undefined)}
               className="min-w-0 flex-1 basis-1/3"
               variant="secondary"
@@ -110,7 +112,7 @@ export function SearchMedicationScreen() {
         </SectionCard>
       ) : null}
 
-      <Text variant="section-title" weight="black" className="mb-md mt-xl">Your medication</Text>
+      <Text variant="section-title" weight="black" className="mb-md mt-xl">{t("medications:search.manualHeading")}</Text>
       <View className="overflow-hidden border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>
         {manualItems.map((item) => (
           <MedicationSearchRow
@@ -122,11 +124,11 @@ export function SearchMedicationScreen() {
           />
         ))}
         {manualItems.length === 0 ? (
-          <Text variant="small" weight="semibold" tone="muted" className="p-lg">No manually added medication matches.</Text>
+          <Text variant="small" weight="semibold" tone="muted" className="p-lg">{t("medications:search.emptyManualMessage")}</Text>
         ) : null}
       </View>
 
-      <Text variant="section-title" weight="black" className="mb-md mt-xl">Listed medication</Text>
+      <Text variant="section-title" weight="black" className="mb-md mt-xl">{t("medications:search.listedHeading")}</Text>
       <View className="overflow-hidden border border-border bg-surface" style={{ borderWidth: StyleSheet.hairlineWidth }}>
         {listedItems.map((item) => (
           <MedicationSearchRow
@@ -136,13 +138,13 @@ export function SearchMedicationScreen() {
           />
         ))}
         {listedItems.length === 0 ? (
-          <Text variant="small" weight="semibold" tone="muted" className="p-lg">No listed medication matches.</Text>
+          <Text variant="small" weight="semibold" tone="muted" className="p-lg">{t("medications:search.emptyListedMessage")}</Text>
         ) : null}
       </View>
 
       {canManuallyAdd ? (
         <PrimaryButton
-          label={`Add "${query.trim()}" manually`}
+          label={t("medications:search.manualAddButton", { name: query.trim() })}
           onPress={() => chooseMedication(query.trim())}
           className="mt-xl"
           variant="secondary"
