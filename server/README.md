@@ -95,6 +95,13 @@ docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell <
 
 ## Endpoints
 
+Translation delivery and release-key tracking are documented in
+[`../docs/i18n-backend-contract.md`](../docs/i18n-backend-contract.md).
+The public translation endpoint uses `/v1/translations/{lang}`; CI release
+registration and key usage use `/v1/i18n/releases` and `/v1/i18n/keys`.
+The Docker build context is the repository root so locale assets can be packaged.
+For Python tooling outside Docker, first run `npm run i18n:server-assets` in `mobile/`.
+
 - `GET /health/live` reports that the Django process is serving requests.
 - `GET /health/ready` additionally checks PostgreSQL and returns `503` if it is
   unavailable.

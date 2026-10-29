@@ -22,5 +22,8 @@ htmlcov/
 coverage.xml
 server/staticfiles/
 *.dump
-.github
+.github/*
+!.github/workflows/
+!.github/workflows/**
+server/translation-assets/
 .aws
