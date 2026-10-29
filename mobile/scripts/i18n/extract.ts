@@ -58,11 +58,15 @@ export function extractSource(source: ts.SourceFile, checker?: ts.TypeChecker) {
   return { keys: [...keys].sort(), errors };
 }
 
-export function extractProject(root: string) {
+export function createAppProgram(root: string) {
   const files = ["app", "components", "features", "hooks", "utils", "providers", "constants", "src"].flatMap((directory) => sourceFiles(path.join(root, directory)));
   const config = ts.readConfigFile(path.join(root, "tsconfig.json"), ts.sys.readFile);
   const options = ts.parseJsonConfigFileContent(config.config, ts.sys, root).options;
-  const program = ts.createProgram(files, options), checker = program.getTypeChecker();
+  return { files, program: ts.createProgram(files, options) };
+}
+
+export function extractProject(root: string) {
+  const { files, program } = createAppProgram(root), checker = program.getTypeChecker();
   const keys = new Set<string>(), errors: string[] = [];
   for (const file of files) {
     const source = program.getSourceFile(file);
