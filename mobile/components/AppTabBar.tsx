@@ -7,7 +7,7 @@ import { Container } from "./ui/Layout";
 import { Text } from "./ui/Text";
 
 /** In-flow navigation: native text wrapping determines height, including at larger text sizes. */
-export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export function AppTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   return (
     <View className="border-border bg-surface"
@@ -34,10 +34,10 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
                 className="min-h-touch min-w-0 flex-1 items-center justify-center gap-xs px-xs py-sm"
                 style={options.tabBarItemStyle}
                 onPress={() => {
-                  const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-                  if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+                  const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+                  if (!focused && !event.defaultPrevented) navigateToTab(route.key);
                 }}
-                onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}>
+                onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}>
                 {options.tabBarIcon?.({ focused, color, size: sizing["icon-md"] })}
                 {options.tabBarShowLabel !== false && (typeof label === "function"
                   ? label({ focused, color, position: "below-icon", children: title })

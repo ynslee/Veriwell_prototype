@@ -21,7 +21,8 @@
       "package": "com.anonymous.veriwellmobile"
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "output": "single"
     }
   }
 }

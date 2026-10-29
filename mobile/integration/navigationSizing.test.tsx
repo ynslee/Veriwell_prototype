@@ -40,7 +40,7 @@ describe("navigation sizing and safe-area ownership", () => {
         // Match Expo Router's translation of href:null before calling a custom bar.
         ...(props.options.href === null ? { tabBarItemStyle: { display: "none" } } : {}) }
     }]));
-    const navigate = jest.fn();
+    const navigateToTab = jest.fn();
     const emit = jest.fn((event: { type: string; target: string }) => {
       const result = { ...event, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
       const screen = screens.find((props) => props.name === event.target);
@@ -48,7 +48,7 @@ describe("navigation sizing and safe-area ownership", () => {
       return result;
     });
     return { state: { key: "tabs", index: 0, routes }, descriptors,
-      navigation: { navigate, emit }, insets: { top: 0, left: 0, right: 0, bottom: 34 }
+      navigateToTab, emitter: { emit }, insets: { top: 0, left: 0, right: 0, bottom: 34 }
     } as unknown as BottomTabBarProps;
   }
 
@@ -60,15 +60,15 @@ describe("navigation sizing and safe-area ownership", () => {
     const press = (label: string) => buttons().find((node) => node.props.accessibilityLabel === label)!;
     expect(press("Home").props.accessibilityState.selected).toBe(true);
     act(() => press("Home").props.onPress());
-    expect(props.navigation.navigate).not.toHaveBeenCalled();
+    expect(props.navigateToTab).not.toHaveBeenCalled();
     act(() => press("Review").props.onPress());
-    expect(props.navigation.navigate).toHaveBeenCalledWith("history", { preserved: true });
-    jest.mocked(props.navigation.navigate).mockClear();
+    expect(props.navigateToTab).toHaveBeenCalledWith("history");
+    jest.mocked(props.navigateToTab).mockClear();
     act(() => press("Add").props.onPress());
     expect(router.push).toHaveBeenCalledWith("/glucose/add");
-    expect(props.navigation.navigate).not.toHaveBeenCalled();
+    expect(props.navigateToTab).not.toHaveBeenCalled();
     act(() => press("Care").props.onLongPress());
-    expect(props.navigation.emit).toHaveBeenCalledWith({ type: "tabLongPress", target: "settings" });
+    expect(props.emitter.emit).toHaveBeenCalledWith({ type: "tabLongPress", target: "settings" });
     act(() => renderer.update(<AppTabBar {...props} state={{ ...props.state, index: 1 }} />));
     expect(press("Review").props.accessibilityState.selected).toBe(true);
     expect(press("Home").props.accessibilityState.selected).toBe(false);
