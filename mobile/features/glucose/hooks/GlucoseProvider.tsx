@@ -125,7 +125,7 @@ export function GlucoseProvider({
         }
       })
       .catch(() => {
-        if (active) setPreferenceError("Could not load glucose settings. Review your target and save again.");
+        if (active) setPreferenceError(t("settings:storage.loadError"));
       })
       .finally(() => {
         if (active) setPreferencesLoaded(true);
@@ -149,9 +149,9 @@ export function GlucoseProvider({
           currentSettings.current = lastSavedSettings.current;
           setSettings(lastSavedSettings.current);
           setSyncStatus("local-only");
-          setPreferenceError("Could not save glucose settings on this device. Please try again.");
+          setPreferenceError(t("settings:storage.saveError"));
         }
-        throw new Error("Could not save glucose settings on this device. Please try again.");
+        throw new Error(t("settings:storage.saveError"));
       }
     });
     // A failed write must not block later saves.
@@ -303,7 +303,7 @@ export function GlucoseProvider({
   if (!preferencesLoaded) {
     return (
       <View style={{ flex: 1, justifyContent: "center" }}>
-        <ActivityIndicator accessibilityLabel="Loading glucose preferences" />
+        <ActivityIndicator accessibilityLabel={t("settings:storage.loadingLabel")} />
       </View>
     );
   }

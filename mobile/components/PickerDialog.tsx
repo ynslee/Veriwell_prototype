@@ -7,7 +7,7 @@ import { Text } from "./ui/Text";
 import { colors, sizing } from "../constants/tokens";
 
 export function PickerDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const { t } = useTranslation(["common", "navigation"]);
+  const { t } = useTranslation(["common"]);
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <SafeAreaView className="flex-1 bg-black/30">

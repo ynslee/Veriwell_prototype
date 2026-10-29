@@ -11,7 +11,7 @@ import { useClockGesture, useClockPicker } from "../hooks/useClockPicker";
 const center = dial.diameter / 2;
 
 export function ClockPicker({ value, onSelect, onClose }: { value: string; onSelect: (time: string) => void; onClose: () => void }) {
-  const { t } = useTranslation(["common", "navigation"]);
+  const { t } = useTranslation(["common"]);
   const clock = useClockPicker(value);
   const { diameter, scale, onContainerLayout, ...dialGesture } = useClockGesture(clock);
   return (

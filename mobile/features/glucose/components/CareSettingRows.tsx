@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { CaretRightIcon } from "phosphor-react-native";
@@ -36,6 +37,7 @@ export function ToggleRow({
   subtitle,
   tone
 }: ToggleRowProps) {
+  const { t } = useTranslation(["settings"]);
   return (
     <View className={`min-h-setting-row-min flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`} style={{ borderBottomWidth: StyleSheet.hairlineWidth }}>
       <View className="size-avatar-md shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${accentColor}18` }}>
@@ -52,7 +54,7 @@ export function ToggleRow({
 
       <View className="min-h-touch-compact shrink-0 items-center justify-center">
         <Switch
-          accessibilityLabel={`${label} setting`}
+          accessibilityLabel={t("settings:screen.toggleLabel", { label })}
           hitSlop={spacing.sm}
           onValueChange={onToggle}
           thumbColor={colors.surface}
@@ -76,9 +78,10 @@ export function DetailRow({
   subtitle,
   tone
 }: DetailRowProps) {
+  const { t } = useTranslation(["settings"]);
   return (
     <Pressable
-      accessibilityLabel={`${label}, ${status}`}
+      accessibilityLabel={t("settings:screen.detailLabel", { label, status })}
       accessibilityRole="button"
       onPress={onPress}
       className={`min-h-setting-row-min flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md ${getToneClassName(tone)}`}

@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { defaultTimeFormat, type TimeFormat } from "../utils/time";
@@ -22,7 +23,7 @@ export function TimePreferencesProvider({ children }: { children: ReactNode }) {
     void AsyncStorage.getItem(timePreferenceKey).then((saved) => {
       if (active && revision.current === initialRevision && (saved === "12h" || saved === "24h")) setFormat(saved);
     }).catch(() => {
-      if (active && revision.current === initialRevision) setError("Could not load the time format. Choose a format to save it again.");
+      if (active && revision.current === initialRevision) setError(t("settings:time.loadError"));
     });
     return () => { active = false; };
   }, []);
@@ -34,7 +35,7 @@ export function TimePreferencesProvider({ children }: { children: ReactNode }) {
     writes.current = writes.current.then(() => AsyncStorage.setItem(timePreferenceKey, value)).then(() => {
       if (revision.current === currentRevision) setError(null);
     }).catch(() => {
-      if (revision.current === currentRevision) setError("Time format changed, but could not be saved. Tap the format again to retry.");
+      if (revision.current === currentRevision) setError(t("settings:time.saveError"));
     });
   }, []);
   const value = useMemo(() => ({ timeFormat, setTimeFormat, error }), [timeFormat, setTimeFormat, error]);

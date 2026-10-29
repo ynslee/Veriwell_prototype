@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "./ui/Text";
 
 export function ReviewHeader({ active, onSelect }: { active: "History" | "Trends"; onSelect: (tab: "History" | "Trends") => void }) {
-  const { t } = useTranslation(["common", "navigation"]);
+  const { t } = useTranslation(["navigation"]);
   return <>
     <View className="mb-lg"><Text variant="page-title" weight="black">{t("navigation:screens.reviewTab")}</Text></View>
     <View className="mb-lg -mx-screen-x flex-row justify-between border-b border-border px-screen-x md:-mx-xxl md:px-xxl lg:-mx-3xl lg:px-3xl">

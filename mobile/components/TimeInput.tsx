@@ -8,7 +8,7 @@ import { Text } from "./ui/Text";
 
 /** Displays the preference while emitting canonical HH:mm (or an invalid draft). */
 export function TimeInput({ value = "", onChangeText, editable = true, className, ...props }: TextInputProps) {
-  const { t } = useTranslation(["common", "navigation"]);
+  const { t } = useTranslation(["common"]);
   const { timeFormat } = useTimePreferences();
   const [draft, setDraft] = useState(() => ({ value, timeFormat, ...clockInputParts(value, timeFormat) }));
   // A picker, external edit or format change replaces the display without editing the value.
