@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { Link } from "expo-router";
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -7,6 +8,7 @@ import { Text } from "../../../components/ui/Text";
 import { fontScaling, typography } from "../../../constants/tokens";
 
 export function AuthScreen({ mode }: { mode: "login" | "register" }) {
+  const { t } = useTranslation(["common", "navigation", "auth", "glucose", "settings", "today", "history", "trends", "medications", "coach"]);
   const form = useAuthForm(mode);
   const isRegister = mode === "register";
   const errorFor = (name: string) => form.fieldErrors[name]?.join(" ");
@@ -16,43 +18,43 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
       <ScreenContainer maxWidth="form">
         <View className="mb-xl mt-xl">
           <Text variant="headline" className="mb-sm">
-            {isRegister ? "Create your account" : "Welcome back"}
+            {isRegister ? t("auth:screen.registerTitle") : t("auth:screen.loginTitle")}
           </Text>
           <Text variant="small" tone="muted">
-            {isRegister ? "Create an account to keep your health records private and in sync." : "Sign in to access your health records."}
+            {isRegister ? t("auth:screen.registerDescription") : t("auth:screen.loginDescription")}
           </Text>
         </View>
         {isRegister ? (
-          <Field label="Name" value={form.displayName} onChangeText={form.setDisplayName}
+          <Field label={t("auth:screen.nameLabel")} value={form.displayName} onChangeText={form.setDisplayName}
             error={errorFor("displayName")} autoCapitalize="words" />
         ) : null}
-        <Field label="Email" value={form.email} onChangeText={form.setEmail}
+        <Field label={t("auth:screen.emailLabel")} value={form.email} onChangeText={form.setEmail}
           error={errorFor("email")} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-        {isRegister ? <Field label="Repeat email" value={form.emailConfirmation} onChangeText={form.setEmailConfirmation}
+        {isRegister ? <Field label={t("auth:screen.emailConfirmationLabel")} value={form.emailConfirmation} onChangeText={form.setEmailConfirmation}
           error={errorFor("emailConfirmation")} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" /> : null}
-        <Field label="Password" value={form.password} onChangeText={form.setPassword}
+        <Field label={t("auth:screen.passwordLabel")} value={form.password} onChangeText={form.setPassword}
           error={errorFor("password")} secureTextEntry={!form.passwordVisible} autoCapitalize="none" autoCorrect={false} autoComplete={isRegister ? "new-password" : "current-password"} />
-        {isRegister ? <Field label="Repeat password" value={form.passwordConfirmation} onChangeText={form.setPasswordConfirmation}
+        {isRegister ? <Field label={t("auth:screen.passwordConfirmationLabel")} value={form.passwordConfirmation} onChangeText={form.setPasswordConfirmation}
           error={errorFor("passwordConfirmation")} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" /> : (
-          <Pressable accessibilityRole="button" accessibilityLabel={form.passwordVisible ? "Hide password" : "Show password"}
+          <Pressable accessibilityRole="button" accessibilityLabel={form.passwordVisible ? t("auth:screen.hidePasswordButton") : t("auth:screen.showPasswordButton")}
             onPress={form.togglePasswordVisibility} className="mb-lg min-h-touch-compact justify-center">
-            <Text variant="small" weight="bold" tone="primary" constrained>{form.passwordVisible ? "Hide password" : "Show password"}</Text>
+            <Text variant="small" weight="bold" tone="primary" constrained>{form.passwordVisible ? t("auth:screen.hidePasswordButton") : t("auth:screen.showPasswordButton")}</Text>
           </Pressable>
         )}
         {form.message ? (
           <Text accessibilityLiveRegion="polite" variant="small" weight="bold" tone="danger" className="mb-lg">{form.message}</Text>
         ) : null}
         <PrimaryButton
-          label={form.submitting ? "Please wait…" : isRegister ? "Create account" : "Sign in"}
+          label={form.submitting ? t("common:status.waitingMessage") : isRegister ? t("auth:screen.registerButton") : t("auth:screen.loginButton")}
           onPress={() => void form.submit()} disabled={!form.canSubmit}
         />
         <View className="mt-lg flex-row flex-wrap items-center justify-center gap-xs">
-          <Text variant="small" tone="muted" className="max-w-full shrink text-center">{isRegister ? "Already have an account?" : "New to VeriWell?"}</Text>
-          <Link href={(isRegister ? "/auth/login" : "/auth/register") as never} asChild>
-            <Pressable accessibilityRole="link" className="min-h-touch-compact max-w-full justify-center py-sm">
-              <Text variant="small" weight="bold" tone="primary" constrained className="text-center">{isRegister ? "Sign in" : "Create account"}</Text>
-            </Pressable>
-          </Link>
+          <Trans t={t} i18nKey={isRegister ? "auth:screen.existingAccountLink" : "auth:screen.newAccountLink"} components={[
+            <Text key="prompt" variant="small" tone="muted" className="max-w-full shrink text-center" />,
+            <Link key="link" href={(isRegister ? "/auth/login" : "/auth/register") as never} asChild />,
+            <Pressable key="action" accessibilityRole="link" className="min-h-touch-compact max-w-full justify-center py-sm" />,
+            <Text key="label" variant="small" weight="bold" tone="primary" constrained className="text-center" />
+          ]} />
         </View>
       </ScreenContainer>
     </KeyboardAvoidingView>

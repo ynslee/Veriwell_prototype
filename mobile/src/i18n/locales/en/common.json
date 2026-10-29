@@ -42,5 +42,8 @@
   "dates": {
     "todayLabel": "Today",
     "yesterdayLabel": "Yesterday"
+  },
+  "status": {
+    "waitingMessage": "Please wait…"
   }
 }

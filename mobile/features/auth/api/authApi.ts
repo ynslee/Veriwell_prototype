@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import {
   accountProfileSchema, registrationRequestSchema, signInRequestSchema, tokenPairSchema,
   type AccountProfile, type RegistrationRequest, type SignInRequest, type TokenPair
@@ -44,7 +45,7 @@ export function createAuthApi({ baseUrl, fetchImpl = fetch, timeoutMs = DEFAULT_
     } catch (error) {
       if (error instanceof AuthApiError) throw error;
       throw new AuthApiError(undefined, error instanceof Error && error.name === "AbortError"
-        ? "The request timed out." : "Could not reach the VeriWell API.");
+        ? t("auth:errors.requestTimeout") : t("auth:errors.networkFailure"));
     } finally {
       clearTimeout(timeout);
     }
@@ -78,7 +79,7 @@ function getErrorMessage(payload: unknown): string {
     const nonFieldErrors = record.non_field_errors;
     if (Array.isArray(nonFieldErrors) && typeof nonFieldErrors[0] === "string") return nonFieldErrors[0];
   }
-  return "The request could not be completed.";
+  return t("auth:errors.responseFailure");
 }
 
 function collectFieldErrors(payload: unknown): Record<string, string[]> {

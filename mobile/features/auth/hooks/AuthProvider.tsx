@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import { getAppAuthSession, getInitialAuthProfile } from "../services/authSession";
 import { appConfig } from "../../../constants/appConfig";
@@ -40,7 +41,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setProfile(restored);
       setStatus(restored ? "authenticated" : "unauthenticated");
     }).catch((cause: unknown) => {
-      if (active && attempt === revision.current) { setError(cause instanceof Error ? cause : new Error("Could not restore session.")); setStatus("unauthenticated"); }
+      if (active && attempt === revision.current) { setError(cause instanceof Error ? cause : new Error(t("auth:errors.restoreFailed"))); setStatus("unauthenticated"); }
     });
     return () => { active = false; };
   }, [session]);
@@ -50,7 +51,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setError(null);
     const attempt = ++revision.current;
     try { const result = await session.signIn(input); if (attempt === revision.current) { setProfile(result); setStatus("authenticated"); } }
-    catch (cause) { const next = cause instanceof Error ? cause : new Error("Sign-in failed."); if (attempt === revision.current) setError(next); throw next; }
+    catch (cause) { const next = cause instanceof Error ? cause : new Error(t("auth:errors.signInFailed")); if (attempt === revision.current) setError(next); throw next; }
   }, [session]);
 
   const registerAndSignIn = useCallback(async (input: RegistrationRequest) => {
@@ -58,7 +59,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setError(null);
     const attempt = ++revision.current;
     try { const result = await session.registerAndSignIn(input); if (attempt === revision.current) { setProfile(result); setStatus("authenticated"); } }
-    catch (cause) { const next = cause instanceof Error ? cause : new Error("Registration failed."); if (attempt === revision.current) setError(next); throw next; }
+    catch (cause) { const next = cause instanceof Error ? cause : new Error(t("auth:errors.registrationFailed")); if (attempt === revision.current) setError(next); throw next; }
   }, [session]);
 
   const signOut = useCallback(async () => {
@@ -67,7 +68,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setProfile(getInitialAuthProfile());
     setStatus(appConfig.useMocks ? "authenticated" : session ? "unauthenticated" : "demo");
     try { await session?.signOut(); }
-    catch (cause) { setError(cause instanceof Error ? cause : new Error("Could not complete sign-out.")); }
+    catch (cause) { setError(cause instanceof Error ? cause : new Error(t("auth:errors.signOutFailed"))); }
   }, [session]);
 
   const value = useMemo<AuthContextValue>(() => ({

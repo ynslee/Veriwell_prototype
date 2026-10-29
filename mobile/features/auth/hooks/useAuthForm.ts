@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { useRef, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { AuthApiError } from "../types";
@@ -20,8 +21,8 @@ export function useAuthForm(mode: "login" | "register") {
     if (pending.current) return;
     if (isRegister) {
       const errors: Record<string, string[]> = {};
-      if (email.trim() !== emailConfirmation.trim()) errors.emailConfirmation = ["Email addresses must match."];
-      if (password !== passwordConfirmation) errors.passwordConfirmation = ["Passwords must match."];
+      if (email.trim() !== emailConfirmation.trim()) errors.emailConfirmation = [t("auth:errors.emailMismatch")];
+      if (password !== passwordConfirmation) errors.passwordConfirmation = [t("auth:errors.passwordMismatch")];
       if (Object.keys(errors).length) { setFieldErrors(errors); setMessage(""); return; }
     }
     pending.current = true;
@@ -34,9 +35,9 @@ export function useAuthForm(mode: "login" | "register") {
     } catch (cause) {
       if (cause instanceof AuthApiError) {
         setFieldErrors(cause.fieldErrors);
-        setMessage(cause.status === 401 ? "Email or password is incorrect." : cause.message);
+        setMessage(cause.status === 401 ? t("auth:errors.invalidCredentials") : cause.message);
       } else {
-        setMessage(cause instanceof Error ? cause.message : "Could not complete the request.");
+        setMessage(cause instanceof Error ? cause.message : t("auth:errors.requestFailed"));
       }
     } finally {
       setPassword("");

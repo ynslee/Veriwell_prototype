@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { mockUser } from "../../../fixtures/user";
 import { appConfig } from "../../../constants/appConfig";
 import { createMockAuthSession } from "../api/mockAuthSession";
@@ -34,9 +35,9 @@ export function createAuthSession({ tokenStore = createRefreshTokenStore(), ...a
     refreshInFlight = null;
     const pair = await api.signIn(input);
     const profile = await api.getProfile(pair.access);
-    if (attempt !== revision) throw new Error("Sign-in was cancelled.");
+    if (attempt !== revision) throw new Error(t("auth:errors.signInCancelled"));
     await store(async () => { if (attempt === revision) await tokenStore.set(pair.refresh); });
-    if (attempt !== revision) throw new Error("Sign-in was cancelled.");
+    if (attempt !== revision) throw new Error(t("auth:errors.signInCancelled"));
     accessToken = pair.access;
     return profile;
   }
@@ -98,7 +99,7 @@ export function createAuthSession({ tokenStore = createRefreshTokenStore(), ...a
       const attempt = ++revision;
       refreshInFlight = null;
       await api.register(input);
-      if (attempt !== revision) throw new Error("Registration was cancelled.");
+      if (attempt !== revision) throw new Error(t("auth:errors.registrationCancelled"));
       return signIn({ email: input.email, password: input.password });
     },
     signIn,
