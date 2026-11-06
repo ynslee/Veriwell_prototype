@@ -3,7 +3,7 @@
   "compilerOptions": {
     "strict": true,
     "allowImportingTsExtensions": true,
-    "types": ["jest", "node"]
+    "types": ["expo/types", "jest", "node"]
   },
   "include": [
     "**/*.ts",
