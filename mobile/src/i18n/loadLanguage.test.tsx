@@ -51,6 +51,26 @@ it("200 background refresh updates cache and a mounted component without changin
   expect(i18n.language).toBe("fi");
   act(() => renderer.unmount());
 });
+it("refreshes a recently cached empty German bundle on explicit selection", async () => {
+  const germanKey = "app.i18n.bundle.de";
+  await AsyncStorage.setItem(germanKey, JSON.stringify(cache({ resources: {}, lastCheckedAt: Date.now() })));
+  let finish!: (value: Response) => void;
+  fetchMock.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  await loadLanguage("de"); await i18n.changeLanguage("de");
+  function Label() { const { t } = useTranslation(["settings"]); return <Text>{t("settings:screen.title")}</Text>; }
+  let renderer!: ReactTestRenderer;
+  act(() => { renderer = create(<Label />); });
+  expect(renderer.root.findByType(Text).props.children).toBe("Settings");
+  await act(async () => {
+    finish(response(200, { lang: "de", resources: { settings: { screen: { title: "Einstellungen" } } } }, '"german-v1"'));
+    await flush();
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(renderer.root.findByType(Text).props.children).toBe("Einstellungen");
+  expect(JSON.parse((await AsyncStorage.getItem(germanKey))!).etag).toBe('"german-v1"');
+  act(() => renderer.unmount());
+  i18n.removeResourceBundle("de", "settings");
+});
 it("rejects no-cache offline and HTTP failures with typed reasons", async () => {
   fetchMock.mockRejectedValueOnce(new TypeError("network"));
   await expect(loadLanguage("fi")).rejects.toMatchObject({ name: "TranslationLoadError", reason: "offline" });
