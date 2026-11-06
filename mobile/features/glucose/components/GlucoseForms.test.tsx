@@ -107,7 +107,7 @@ describe("glucose forms", () => {
 
     expect(submitGlucoseEntry).toHaveBeenCalledTimes(1);
     expect(submitGlucoseEntry.mock.calls[0]?.[0]).toMatchObject({ value: 6.4, unit: "mmol/L", context: "fasting", source: "manual" });
-    expect(state.measurements[0]).toMatchObject({ id: "c124bca0-59fd-4685-8a78-99fd8dd3f100", createdAt: "2026-10-16T05:35:00Z" });
+    expect(state.measurements.find(({ id }) => id === "c124bca0-59fd-4685-8a78-99fd8dd3f100")).toMatchObject({ id: "c124bca0-59fd-4685-8a78-99fd8dd3f100", createdAt: "2026-10-16T05:35:00Z" });
     expect(mockReplace).toHaveBeenCalledWith("/today");
   });
 

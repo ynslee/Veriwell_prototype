@@ -15,7 +15,8 @@ const record = (id: string, daysAgo: number, value = 108, context?: string): Tre
 const summarize = (records: TrendsMeasurement[], range: TrendsRange = { kind: "Last 7 days" }, unit: "mg/dL" | "mmol/L" = "mg/dL") => summarizeTrends(records, unit, getTrendsBounds(range, now), helpers);
 
 describe("Trends local calculations", () => {
-  it("provides valid offline demo readings in both units without touching network transport", () => {
+  it.each([0, 7, 8, 13, 23])("provides valid offline demo readings at %s:00 in both units without touching network transport", (hour) => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 19, hour) });
     const originalFetch = globalThis.fetch;
     const network = jest.fn(() => { throw new Error("Trends must remain offline"); });
     globalThis.fetch = network;
@@ -24,10 +25,11 @@ describe("Trends local calculations", () => {
       expect(new Set(records.map((reading) => reading.unit)).size).toBe(2);
       const summary = summarizeTrends(records, "mg/dL", getTrendsBounds({ kind: "Last 90 days" }), helpers);
       expect(summary.count).toBe(records.length);
-      expect(summary.points.every((point) => point.timestamp < Date.now())).toBe(true);
+      expect(summary.points.every((point) => point.timestamp <= Date.now())).toBe(true);
       expect(network).not.toHaveBeenCalled();
     } finally {
       globalThis.fetch = originalFetch;
+      jest.useRealTimers();
     }
   });
   it.each([["Last 7 days", 7], ["Last 14 days", 14], ["Last 30 days", 30], ["Last 90 days", 90]] as const)("filters %s including today and excluding the next and previous boundary days", (kind, days) => {

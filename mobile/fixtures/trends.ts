@@ -30,5 +30,5 @@ export function getMockTrendsMeasurements(now = new Date()): TrendsMeasurement[]
       context: entry.context,
       measuredAt: date.toISOString(),
     };
-  });
+  }).filter((entry) => new Date(entry.measuredAt).getTime() <= now.getTime());
 }
