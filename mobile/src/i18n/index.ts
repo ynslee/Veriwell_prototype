@@ -1,3 +1,5 @@
+// Hermes may lack PluralRules; install CLDR rules before i18next caches any.
+import "intl-pluralrules";
 import i18n, { init, changeLanguage } from "i18next";
 import { defaultLanguage } from "./languages";
 
