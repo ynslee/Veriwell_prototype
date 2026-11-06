@@ -1,8 +1,8 @@
 {
   "screen": {
-    "title": "Coach",
-    "description": "Personalized coaching will be added later.",
-    "insightsHeading": "Insights",
-    "emptyInsightsMessage": "Insights are not available in this prototype."
+    "title": "Valmentaja",
+    "description": "Henkilökohtainen valmennus lisätään myöhemmin.",
+    "insightsHeading": "Havainnot",
+    "emptyInsightsMessage": "Havainnot eivät ole käytettävissä tässä prototyypissä."
   }
 }
