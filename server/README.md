@@ -27,6 +27,10 @@ PostgreSQL stays on the private Compose network; use
 `docker compose exec db psql -U veriwell -d veriwell` when direct database
 inspection is needed.
 
+For Expo language testing, first [register a supported local translation manifest](../docs/i18n-backend-contract.md#testing-remote-translations-locally-with-expo).
+Without one, remote language bundles contain no keys and the app falls back to English,
+even when the locale JSON files are translated.
+
 The web container connects as `veriwell_app`, a `NOSUPERUSER NOBYPASSRLS` role.
 PostgreSQL's bootstrap `POSTGRES_USER` is reserved for migrations and local
 administration. The test role alone has `CREATEDB`, allowing pytest to create

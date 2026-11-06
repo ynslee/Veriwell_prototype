@@ -67,6 +67,25 @@ The bundle contains the union of base keys referenced by supported releases, wit
 
 **Bootstrap:** register and explicitly mark the intended launch release supported before relying on remote bundles. With zero supported releases, the union is empty and responses contain empty resources; clients retain English fallback. Support is never inferred from dates, uploads or version ordering.
 
+### Testing remote translations locally with Expo
+
+Only English is bundled by Expo. Editing `mobile/src/i18n/locales/de/*.json` changes the backend source, not Metro's resources. The Compose locale mount serves those edits without rebuilding, but the local database must contain a supported release's key manifest first.
+
+Generate a manifest for the current development checkout, then explicitly import it as supported into the local database. From the repository root:
+
+```bash
+(cd mobile && I18N_RUNTIME_VERSION=development I18N_BUILD_NUMBER=local npm run i18n:manifest)
+docker compose exec -T web python manage.py import_i18n_release - --supported < mobile/artifacts/i18n-release.json
+```
+
+Use your usual Compose arguments on the second command, for example `docker compose -f compose.yaml -f .env.phone.compose.yaml exec ...` when testing on a phone. This trusted management command needs no CI upload token. It validates the same schema and immutable release identity as the HTTP endpoint. Omitting `--supported` registers the release without enabling delivery. Keep development manifests in the local database; deployed releases still use their actual release metadata and explicit operator support decisions.
+
+Regenerate/import after adding or renaming UI keys. Plain edits to existing translation values need no new manifest. If a checkout's key set changes without a new commit, use a distinct development build number rather than rewriting an existing identity. Retire obsolete local manifests with `set_i18n_release_support <uuid> --unsupported` when testing key removal.
+
+Verify `GET /v1/translations/de` includes German values such as `resources.settings.screen.title`, rather than an empty `resources` object. The mobile translation URL defaults to `EXPO_PUBLIC_API_BASE_URL`; a phone must use the computer's reachable LAN address. Restart Expo after changing environment URLs.
+
+Cached bundles revalidate on a 30-minute throttle at startup/foreground. To see a translation edit immediately on an already-open app, choose English and then Deutsch in Settings. Explicit selection bypasses the throttle and refreshes the cached ETag in the background; mounted components update when the response arrives. Clearing app storage is unnecessary.
+
 Keep historical keys in English and the relevant locale files while a supported release needs them. The current-code usage checker warns about unused English keys because non-use by the newest code is insufficient evidence for removal. Parity still rejects non-English keys absent from English.
 
 `GET /v1/i18n/keys` returns `{ "keys": [...] }`. Each row includes `key`, languages containing it, releases referencing it (with version/runtime/build/update/SHA/support metadata), and `removable`. It includes both catalog-only keys and historical release keys. This endpoint is read-only and uses the CI credential; no operator dashboard is included.

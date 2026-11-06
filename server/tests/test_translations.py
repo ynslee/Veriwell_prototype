@@ -1,10 +1,12 @@
 import hashlib
 import json
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
 import pytest
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import Client
 
 from translations.models import Release
@@ -177,3 +179,44 @@ def test_browser_can_send_validator_and_read_etag() -> None:
     response = client.get("/v1/translations/fi", HTTP_ORIGIN="http://localhost:8081")
     assert response.status_code == 200
     assert "etag" in response["Access-Control-Expose-Headers"].lower()
+
+
+@pytest.mark.django_db
+def test_manifest_import_requires_explicit_support_to_deliver_translations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "release.json"
+    source.write_text(json.dumps(manifest()))
+    call_command("import_i18n_release", str(source))
+    assert Release.objects.get().supported is False
+    assert Client().get("/v1/translations/fi").json()["resources"] == {}
+
+    # Local development can register through stdin without configuring a CI token.
+    monkeypatch.setattr("sys.stdin", StringIO(source.read_text()))
+    call_command("import_i18n_release", "-", "--supported")
+    assert Release.objects.count() == 1
+    assert Release.objects.get().supported is True
+    response = Client().get("/v1/translations/fi")
+    assert response.json()["resources"]["common"]["actions"]["save"] == "Save"
+
+
+@pytest.mark.django_db
+def test_manifest_import_rejects_conflicts_without_changing_support(tmp_path: Path) -> None:
+    source = tmp_path / "release.json"
+    source.write_text(json.dumps(manifest()))
+    call_command("import_i18n_release", str(source))
+    source.write_text(json.dumps(manifest(keys=["common:actions.old"])))
+    with pytest.raises(CommandError, match="immutable"):
+        call_command("import_i18n_release", str(source), "--supported")
+    assert Release.objects.get().supported is False
+    assert set(Release.objects.get().keys.values_list("key", flat=True)) == set(manifest()["keys"])
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("content", ["not json", '{"keys":["invalid"]}'])
+def test_manifest_import_rejects_invalid_input(tmp_path: Path, content: str) -> None:
+    source = tmp_path / "release.json"
+    source.write_text(content)
+    with pytest.raises(CommandError):
+        call_command("import_i18n_release", str(source), "--supported")
+    assert not Release.objects.exists()

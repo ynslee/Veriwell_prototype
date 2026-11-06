@@ -3,7 +3,6 @@ import hmac
 import json
 
 from django.conf import settings
-from django.db import transaction
 from django.http import HttpRequest, HttpResponse, HttpResponseNotModified, JsonResponse
 from django.utils.http import parse_etags
 from django.views.decorators.http import require_GET
@@ -13,8 +12,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from translations.catalog import filter_resources, keys_in, read_language, registry
-from translations.models import Release, ReleaseKey, TranslationKey
+from translations.models import TranslationKey
 from translations.serializers import ReleaseManifestSerializer
+from translations.services import ReleaseManifestConflict, register_release
 
 
 @require_GET
@@ -63,26 +63,10 @@ class ReleaseManifestView(APIView):
     def post(self, request: Request) -> Response:
         serializer = ReleaseManifestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
-        with transaction.atomic():
-            release, created = Release.objects.get_or_create(
-                app_version=data["appVersion"],
-                runtime_version=data["runtimeVersion"],
-                build_number=data["buildNumber"],
-                update_id=data["updateId"] or "",
-                git_sha=data["gitSha"],
-                defaults={"generated_at": data["generatedAt"]},
-            )
-            release = Release.objects.select_for_update().get(pk=release.pk)
-            if not created and set(release.keys.values_list("key", flat=True)) != set(data["keys"]):
-                return Response({"error": "Release manifest is immutable."}, status=409)
-            if created:
-                TranslationKey.objects.bulk_create(
-                    [TranslationKey(key=key) for key in data["keys"]], ignore_conflicts=True
-                )
-                ReleaseKey.objects.bulk_create(
-                    [ReleaseKey(release=release, key_id=key) for key in data["keys"]]
-                )
+        try:
+            release, created = register_release(serializer.validated_data)
+        except ReleaseManifestConflict as error:
+            return Response({"error": str(error)}, status=409)
         return Response(
             {"id": str(release.pk), "supported": release.supported}, status=201 if created else 200
         )
