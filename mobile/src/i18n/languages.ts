@@ -5,7 +5,7 @@ export const languages = [
   { code: "en", nativeName: "English", direction: "ltr", enabled: true },
   { code: "fi", nativeName: "Suomi", direction: "ltr", enabled: true },
   { code: "sv", nativeName: "Svenska", direction: "ltr", enabled: true },
-  { code: "de", nativeName: "Deutsch", direction: "ltr", enabled: false },
+  { code: "de", nativeName: "Deutsch", direction: "ltr", enabled: true },
   { code: "ko", nativeName: "한국어", direction: "ltr", enabled: false },
 ] as const;
 

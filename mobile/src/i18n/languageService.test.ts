@@ -91,7 +91,7 @@ it("commits only the latest overlapping choice and rejects disabled languages", 
   await Promise.all([service.setLanguage("fi"), service.setLanguage("en")]);
   expect(storage.writeLanguagePreference.mock.calls).toEqual([["en"]]);
   expect(service.getActiveLanguage()).toBe("en");
-  await expect(service.setLanguage("de")).rejects.toThrow("Unsupported");
+  await expect(service.setLanguage("ko")).rejects.toThrow("Unsupported");
 });
 
 it("follows a changed device preference only in system mode without replacing the sentinel", async () => {
@@ -129,8 +129,8 @@ it("refreshes the picker's detected name without changing an explicit choice", a
 });
 
 it("clears a saved disabled language", async () => {
-  storage.readLanguagePreference.mockResolvedValue("de");
-  device.readDeviceLanguageCodes.mockReturnValue(["de-DE"]);
+  storage.readLanguagePreference.mockResolvedValue("ko");
+  device.readDeviceLanguageCodes.mockReturnValue(["ko-KR"]);
   await service.initLanguage();
   expect(storage.clearLanguagePreference).toHaveBeenCalledTimes(1);
   expect(service.getLanguagePreference()).toBe("system");

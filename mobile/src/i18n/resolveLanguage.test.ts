@@ -1,7 +1,7 @@
 import { getEnabledLanguages, getSupportedLanguageCodes, languages } from "./languages";
 import { resolveLanguage } from "./resolveLanguage";
 
-const supportedCodes = languages.slice(0, 3).map(({ code }) => code);
+const supportedCodes = getSupportedLanguageCodes();
 const resolve = (storedChoice: string | undefined, deviceLanguageCodes: string[]) =>
   resolveLanguage({ storedChoice, deviceLanguageCodes, supportedCodes });
 
@@ -12,17 +12,19 @@ it("derives enabled languages from the registry", () => {
 
 it.each([
   ["fi", ["sv"], "fi"],
-  ["de", ["sv"], "sv"],
+  ["ko", ["sv"], "sv"],
+  ["de", ["sv"], "de"],
   ["system", ["fi"], "fi"],
-  [undefined, ["de", "sv"], "sv"],
+  [undefined, ["ko", "sv"], "sv"],
+  [undefined, ["de-DE"], "de"],
   [undefined, ["fi-FI"], "fi"],
   [undefined, ["fi-SE"], "fi"],
   [undefined, ["sv-SE"], "sv"],
   [undefined, ["SV-se"], "sv"],
-  [undefined, ["ko", "de"], "en"],
+  [undefined, ["ko"], "en"],
   [undefined, [], "en"],
   [undefined, ["en-FI", "fi-FI"], "en"],
-  ["system", ["de", "fi-FI"], "fi"]
+  ["system", ["ko", "fi-FI"], "fi"]
 ])("resolves %s with device languages %j to %s", (stored, device, expected) => {
   expect(resolve(stored, device)).toBe(expected);
 });
