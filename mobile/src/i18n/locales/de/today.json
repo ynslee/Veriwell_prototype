@@ -1,60 +1,60 @@
 {
   "header": {
-    "openMenuLabel": "Open health area menu",
-    "menuTitle": "Health areas",
-    "description": "Here is your summary for today.",
-    "notificationsLabel": "Notifications"
+    "openMenuLabel": "Menü der Gesundheitsbereiche öffnen",
+    "menuTitle": "Gesundheitsbereiche",
+    "description": "Hier ist Ihre heutige Zusammenfassung.",
+    "notificationsLabel": "Benachrichtigungen"
   },
   "insight": {
-    "title": "AI Insight",
-    "description": "Your glucose tends to rise after high-carb lunches. A 10-15 min walk after eating may help.",
-    "openLabel": "Open coach",
-    "openButton": "View in Coach"
+    "title": "KI-Erkenntnis",
+    "description": "Ihr Blutzucker steigt nach kohlenhydratreichen Mittagessen tendenziell an. Ein 10–15-minütiger Spaziergang nach dem Essen kann helfen.",
+    "openLabel": "Coach öffnen",
+    "openButton": "Im Coach ansehen"
   },
   "log": {
-    "title": "Today log",
-    "historyLabel": "See all glucose history",
-    "historyButton": "See all",
-    "breakfastTitle": "Breakfast",
-    "readingLabel": "Glucose measurement {{value}} {{unit}}",
-    "readingDescription": "{{time}} - {{contextLabel}}",
-    "breakfastLabel": "Breakfast, {{time}}, 45 grams carbs",
-    "breakfastDescription": "{{time}} - 45g carbs"
+    "title": "Heutiges Protokoll",
+    "historyLabel": "Gesamten Blutzuckerverlauf ansehen",
+    "historyButton": "Alle anzeigen",
+    "breakfastTitle": "Frühstück",
+    "readingLabel": "Blutzuckermesswert {{value}} {{unit}}",
+    "readingDescription": "{{time}} – {{contextLabel}}",
+    "breakfastLabel": "Frühstück, {{time}}, 45 Gramm Kohlenhydrate",
+    "breakfastDescription": "{{time}} – 45 g Kohlenhydrate"
   },
   "nextReminder": {
-    "openLabel": "View lunch reminder",
-    "title": "Next up",
-    "description": "Lunch reminder",
-    "relativeTime": "in 45 min"
+    "openLabel": "Erinnerung fürs Mittagessen ansehen",
+    "title": "Als Nächstes",
+    "description": "Erinnerung fürs Mittagessen",
+    "relativeTime": "in 45 Min."
   },
   "metrics": {
-    "loadedCaption": "Loaded readings today",
-    "rangeGoalCaption": "Goal: >70%",
-    "readingsLabel": "Readings in range",
-    "timeInRangeLabel": "Time in Range",
-    "stepsLabel": "Steps",
-    "insulinCaption": "On Board",
-    "insulinLabel": "Active Insulin",
-    "stepsGoalCaption": "Goal: {{goal}}"
+    "loadedCaption": "Heute geladene Messwerte",
+    "rangeGoalCaption": "Ziel: >70 %",
+    "readingsLabel": "Messwerte im Zielbereich",
+    "timeInRangeLabel": "Zeit im Zielbereich",
+    "stepsLabel": "Schritte",
+    "insulinCaption": "Noch wirksam",
+    "insulinLabel": "Aktives Insulin",
+    "stepsGoalCaption": "Ziel: {{goal}}"
   },
   "areas": {
-    "glucoseLabel": "Glucose",
-    "mealLabel": "Meal",
-    "medicationLabel": "Medication",
-    "fastingLabel": "Fasting",
-    "activityLabel": "Activity",
-    "glucoseMenuLabel": "Health area Glucose",
-    "mealMenuLabel": "Health area Meal",
-    "medicationMenuLabel": "Health area Medication",
-    "fastingMenuLabel": "Health area Fasting",
-    "activityMenuLabel": "Health area Activity"
+    "glucoseLabel": "Blutzucker",
+    "mealLabel": "Mahlzeit",
+    "medicationLabel": "Medikament",
+    "fastingLabel": "Nüchtern",
+    "activityLabel": "Aktivität",
+    "glucoseMenuLabel": "Gesundheitsbereich Blutzucker",
+    "mealMenuLabel": "Gesundheitsbereich Mahlzeit",
+    "medicationMenuLabel": "Gesundheitsbereich Medikament",
+    "fastingMenuLabel": "Gesundheitsbereich Nüchtern",
+    "activityMenuLabel": "Gesundheitsbereich Aktivität"
   },
   "greeting": {
-    "morning": "Good morning",
-    "afternoon": "Good afternoon",
-    "evening": "Good evening",
-    "morningNamed": "Good morning, {{name}}",
-    "afternoonNamed": "Good afternoon, {{name}}",
-    "eveningNamed": "Good evening, {{name}}"
+    "morning": "Guten Morgen",
+    "afternoon": "Guten Tag",
+    "evening": "Guten Abend",
+    "morningNamed": "Guten Morgen, {{name}}",
+    "afternoonNamed": "Guten Tag, {{name}}",
+    "eveningNamed": "Guten Abend, {{name}}"
   }
 }

@@ -1,22 +1,22 @@
 {
   "screens": {
-    "loginTitle": "Sign in",
-    "registerTitle": "Create account",
-    "addGlucoseTitle": "Add glucose",
-    "glucoseDetailsTitle": "Glucose reading",
-    "glucoseTargetTitle": "Glucose target",
-    "homeTab": "Home",
-    "reviewTab": "Review",
-    "addTab": "Add",
+    "loginTitle": "Anmelden",
+    "registerTitle": "Konto erstellen",
+    "addGlucoseTitle": "Blutzucker hinzufügen",
+    "glucoseDetailsTitle": "Blutzuckermesswert",
+    "glucoseTargetTitle": "Blutzuckerziel",
+    "homeTab": "Start",
+    "reviewTab": "Übersicht",
+    "addTab": "Hinzufügen",
     "coachTab": "Coach",
-    "careTab": "Care",
-    "medicationsTitle": "Medications",
-    "backLabel": "Go back",
-    "historyTab": "History",
+    "careTab": "Versorgung",
+    "medicationsTitle": "Medikamente",
+    "backLabel": "Zurück",
+    "historyTab": "Verlauf",
     "trendsTab": "Trends",
-    "reportsTab": "Reports",
-    "reportsLabel": "Review Reports",
-    "historyLabel": "Review History",
-    "trendsLabel": "Review Trends"
+    "reportsTab": "Berichte",
+    "reportsLabel": "Berichte ansehen",
+    "historyLabel": "Verlauf ansehen",
+    "trendsLabel": "Trends ansehen"
   }
 }

@@ -1,33 +1,33 @@
 {
   "actions": {
-    "cancel": "Cancel",
-    "save": "Save",
-    "back": "Back",
-    "retry": "Retry",
-    "apply": "Apply",
-    "next": "Next",
-    "close": "Close",
-    "continue": "Continue",
-    "delete": "Delete",
-    "done": "Done"
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "back": "Zurück",
+    "retry": "Erneut versuchen",
+    "apply": "Anwenden",
+    "next": "Weiter",
+    "close": "Schließen",
+    "continue": "Fortfahren",
+    "delete": "Löschen",
+    "done": "Fertig"
   },
   "clock": {
-    "pickerTitle": "Choose time",
-    "chooseHoursLabel": "Choose hours",
-    "chooseMinutesLabel": "Choose minutes",
-    "hourPrompt": "Select an hour",
-    "minutePrompt": "Select minutes",
-    "confirmLabel": "Confirm time",
-    "confirmButton": "Use time",
-    "twelveHourHint": "12-hour time, hours and minutes. Choose AM or PM.",
-    "twentyFourHourHint": "24-hour time, hours and minutes.",
-    "inputLabel": "Time",
-    "togglePeriodHint": "Switch between AM and PM",
-    "addHourLabel": "Add one hour",
-    "addMinuteLabel": "Add one minute",
-    "subtractHourLabel": "Subtract one hour",
-    "subtractMinuteLabel": "Subtract one minute",
-    "hourValueLabel": "Hour {{value}}",
+    "pickerTitle": "Uhrzeit auswählen",
+    "chooseHoursLabel": "Stunden auswählen",
+    "chooseMinutesLabel": "Minuten auswählen",
+    "hourPrompt": "Stunde auswählen",
+    "minutePrompt": "Minuten auswählen",
+    "confirmLabel": "Uhrzeit bestätigen",
+    "confirmButton": "Uhrzeit übernehmen",
+    "twelveHourHint": "12-Stunden-Format mit Stunden und Minuten. Wählen Sie AM oder PM.",
+    "twentyFourHourHint": "24-Stunden-Format mit Stunden und Minuten.",
+    "inputLabel": "Uhrzeit",
+    "togglePeriodHint": "Zwischen AM und PM wechseln",
+    "addHourLabel": "Eine Stunde hinzufügen",
+    "addMinuteLabel": "Eine Minute hinzufügen",
+    "subtractHourLabel": "Eine Stunde abziehen",
+    "subtractMinuteLabel": "Eine Minute abziehen",
+    "hourValueLabel": "Stunde {{value}}",
     "minuteValueLabel": "Minute {{value}}",
     "periodLabel": "{{label}} AM/PM",
     "amLabel": "AM",
@@ -36,34 +36,34 @@
     "twentyFourHourPlaceholder": "HH:mm"
   },
   "picker": {
-    "dismissLabel": "Dismiss picker",
-    "closeLabel": "Close picker"
+    "dismissLabel": "Auswahl verwerfen",
+    "closeLabel": "Auswahl schließen"
   },
   "dates": {
-    "todayLabel": "Today",
-    "yesterdayLabel": "Yesterday"
+    "todayLabel": "Heute",
+    "yesterdayLabel": "Gestern"
   },
   "status": {
-    "waitingMessage": "Please wait…"
+    "waitingMessage": "Bitte warten …"
   },
   "calendar": {
-    "title": "Choose date",
-    "previousMonthLabel": "Previous month",
-    "nextMonthLabel": "Next month",
-    "futureHint": "Future dates are unavailable. You can also type the date.",
-    "chooseDateLabel": "Choose date {{date}}",
-    "mondayLabel": "Mon",
-    "tuesdayLabel": "Tue",
-    "wednesdayLabel": "Wed",
-    "thursdayLabel": "Thu",
-    "fridayLabel": "Fri",
-    "saturdayLabel": "Sat",
-    "sundayLabel": "Sun"
+    "title": "Datum auswählen",
+    "previousMonthLabel": "Vorheriger Monat",
+    "nextMonthLabel": "Nächster Monat",
+    "futureHint": "Zukünftige Daten sind nicht verfügbar. Sie können das Datum auch eingeben.",
+    "chooseDateLabel": "Datum {{date}} auswählen",
+    "mondayLabel": "Mo",
+    "tuesdayLabel": "Di",
+    "wednesdayLabel": "Mi",
+    "thursdayLabel": "Do",
+    "fridayLabel": "Fr",
+    "saturdayLabel": "Sa",
+    "sundayLabel": "So"
   },
   "dateValidation": {
-    "invalidDate": "Enter a valid date.",
-    "futureDate": "Future dates are not allowed.",
-    "reversedRange": "End date must be on or after start date.",
-    "rangeTooLong": "Choose a range of 100 days or fewer."
+    "invalidDate": "Geben Sie ein gültiges Datum ein.",
+    "futureDate": "Zukünftige Daten sind nicht zulässig.",
+    "reversedRange": "Das Enddatum muss am selben Tag oder nach dem Startdatum liegen.",
+    "rangeTooLong": "Wählen Sie einen Zeitraum von höchstens 100 Tagen."
   }
 }
