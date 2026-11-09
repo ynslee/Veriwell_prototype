@@ -16,7 +16,7 @@
     "notesPlaceholder": "z. B. mit einer Mahlzeit einnehmen, Alkohol vermeiden usw.",
     "startDateLabel": "Startdatum *",
     "endDateLabel": "Enddatum (optional)",
-    "datePlaceholder": "dd.mm.yyyy",
+    "datePlaceholder": "tt.mm.jjjj",
     "remindersLabel": "Erinnerungen für dieses Medikament aktivieren",
     "backLabel": "Zurück",
     "openClockLabel": "Uhrzeitauswahl für {{label}} öffnen"
