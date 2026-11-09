@@ -49,7 +49,7 @@ Ordinary meal/custom-food deletion is soft deletion. History, source payloads, n
 
 ## Verification
 
-Backend tests cover ownership/RLS, sealed-history constraints, calculations, missing values, idempotency, conditional writes, cursors, source updates and bulk import rollback/deduplication. The normal isolated test role creates its own temporary PostgreSQL database.
+Backend tests cover ownership/RLS, sealed-history constraints, calculations, missing values, idempotency, conditional writes, cursors, source updates and bulk import rollback/deduplication. The normal isolated test role creates its own temporary PostgreSQL database. [Postman tests](../../server/postman/README.md) exercise the installed HTTP API against a separate disposable Compose stack without requiring Fineli data.
 
 From `mobile/`:
 

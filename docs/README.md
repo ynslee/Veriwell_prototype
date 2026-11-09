@@ -25,6 +25,7 @@ flowchart LR
 | [Translation backend contract](i18n-backend-contract.md) | Bundle endpoints, release manifests, ETags and supported-release key retention. |
 | [Design system](design-system.md) | Components, visual tokens and UI conventions. |
 | [Backend operations](../server/README.md) | Compose, migrations, database roles, health checks and API setup. |
+| [Postman API tests](../server/postman/README.md) | Isolated HTTP smoke tests for glucose and meals. |
 
 ## Sources of truth
 

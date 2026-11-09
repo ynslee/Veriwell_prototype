@@ -1,0 +1,2699 @@
+{
+  "info": {
+    "_postman_id": "7bba55d0-d40a-4ee9-aab9-9aa5cafaa2d7",
+    "name": "VeriWell Meals API (isolated smoke tests)",
+    "description": "Run the complete collection in order against the disposable local API-test stack. Creates two synthetic accounts and custom foods; no Fineli import or external nutrition provider is required. Soft deletion and logout leave historical data/accounts in the target database. See server/postman/README.md. Default baseUrl uses the isolated test port 8001.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{mealAccessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8001/api/v1"
+    },
+    {
+      "key": "testPassword",
+      "value": "A-long-unrelated-passphrase-724!"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response is not an unhandled server error',()=>pm.expect(pm.response.code).to.be.below(500));",
+          "if (pm.response.code >= 400) pm.test('Error envelope is structured',()=>{pm.expect(pm.response.json().error.code).to.be.a('string');pm.expect(pm.response.json().error.message).to.be.a('string');});",
+          "if ([200,201].includes(pm.response.code) && !pm.request.url.toString().includes('/auth/')) pm.test('Health responses are private and not stored',()=>pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Authentication and reference data",
+      "item": [
+        {
+          "name": "Unauthenticated meal access is rejected",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const keys = Object.keys(pm.collectionVariables.toObject());",
+                  "keys.filter(key => !['baseUrl', 'testPassword'].includes(key)).forEach(key => pm.collectionVariables.unset(key));",
+                  "const runId = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('ownerEmail', `meal-owner-${runId}@example.test`);",
+                  "pm.collectionVariables.set('otherEmail', `meal-other-${runId}@example.test`);",
+                  "pm.collectionVariables.set('searchQuery', `MealSmoke-${runId.slice(0, 8)}`);",
+                  "pm.collectionVariables.set('saveKey', `meal-${runId}`);",
+                  "pm.collectionVariables.set('partialSaveKey', `partial-${runId}`);",
+                  "pm.collectionVariables.set('loggedAt', new Date().toISOString());",
+                  "pm.collectionVariables.set('rangeEnd', new Date(Date.now() + 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Error code: AUTHENTICATION_REQUIRED', () => pm.expect(pm.response.json().error.code).to.eql('AUTHENTICATION_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Register owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Account identity is a UUID', () => pm.expect(pm.response.json().id).to.match(/^[0-9a-f-]{36}$/i));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"displayName\": \"Meal API smoke owner\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const pair = pm.response.json();",
+                  "pm.test('Bearer tokens are returned', () => { pm.expect(pair.access).to.be.a('string'); pm.expect(pair.refresh).to.be.a('string'); });",
+                  "pm.collectionVariables.set('mealAccessToken', pair.access);",
+                  "pm.collectionVariables.set('ownerToken', pair.access);",
+                  "pm.collectionVariables.set('ownerRefresh', pair.refresh);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/token/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List provider capabilities",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const providers = pm.response.json().items;",
+                  "pm.test('Local defaults and provider capabilities are explicit', () => {",
+                  "  pm.expect(providers.find(p => p.slug === 'fineli').enabled).to.eql(true);",
+                  "  pm.expect(providers.find(p => p.slug === 'user-entered').enabled).to.eql(true);",
+                  "  pm.expect(providers.find(p => p.slug === 'fdc').enabled).to.eql(false);",
+                  "  pm.expect(providers.find(p => p.slug === 'fineli').capabilities.barcode).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/food-providers"
+          }
+        },
+        {
+          "name": "List nutrient definitions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const components = pm.response.json().items;",
+                  "pm.test('Energy and carbohydrate definitions are distinct', () => {",
+                  "  pm.expect(components.find(c => c.code === 'ENERC').unit).to.eql('kJ');",
+                  "  pm.expect(components.find(c => c.code === 'CHOAVL').definition).not.to.eql(components.find(c => c.code === 'CHOCDF').definition);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/nutrient-components"
+          }
+        },
+        {
+          "name": "List simple symptom vocabulary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const symptoms = pm.response.json().items;",
+                  "pm.test('Symptoms have stable codes and frozen-label metadata', () => {",
+                  "  pm.expect(symptoms.length).to.be.above(0);",
+                  "  pm.expect(symptoms[0]).to.have.keys('code','localized_labels','vocabulary_version','retired_at');",
+                  "});",
+                  "pm.collectionVariables.set('symptomCode', symptoms[0].code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/symptoms"
+          }
+        },
+        {
+          "name": "Read initial display preferences",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('New account uses revision 1 and kcal', () => { pm.expect(pm.response.json().revision).to.eql(1); pm.expect(pm.response.json().energy_unit).to.eql('kcal'); });",
+                  "pm.collectionVariables.set('preferencesEtag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/me/nutrition-display-preferences"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Private custom foods and catalogue paging",
+      "item": [
+        {
+          "name": "Reject unknown nutrient code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/custom-foods",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{searchQuery}} primary\",\n  \"basis_unit\": \"g\",\n  \"nutrients\": [\n    {\n      \"component_code\": \"NOT_A_COMPONENT\",\n      \"value_per_100\": \"1\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    }\n  ],\n  \"portions\": [\n    {\n      \"code\": \"PORTM\",\n      \"kind\": \"size\",\n      \"label\": \"Medium\",\n      \"quantity\": \"1\",\n      \"unit\": \"serving\",\n      \"grams\": \"180\",\n      \"millilitres\": null,\n      \"estimated\": true\n    }\n  ],\n  \"density_g_per_ml\": null,\n  \"preparation\": \"raw\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create complete custom food",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const source = pm.response.json();",
+                  "pm.collectionVariables.set('customId', source.id);",
+                  "pm.collectionVariables.set('foodId', source.food.id);",
+                  "pm.collectionVariables.set('sourceId', source.food.source_record_id);",
+                  "pm.collectionVariables.set('portionId', source.food.portions[0].id);",
+                  "pm.collectionVariables.set('customEtag', pm.response.headers.get('ETag'));",
+                  "pm.test('Created food is private with immutable source identity', () => {",
+                  "  pm.expect(source.food.source.provider_slug).to.eql('user-entered');",
+                  "  pm.expect(source.revision).to.eql(1);",
+                  "  pm.expect(pm.response.headers.get('ETag')).to.eql('\"1\"');",
+                  "  pm.expect(pm.response.headers.get('Location')).to.eql(`/api/v1/custom-foods/${source.id}`);",
+                  "  pm.expect(source.food.portions[0].grams).to.eql('180');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/custom-foods",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{searchQuery}} primary\",\n  \"basis_unit\": \"g\",\n  \"nutrients\": [\n    {\n      \"component_code\": \"CHOAVL\",\n      \"value_per_100\": \"30\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    },\n    {\n      \"component_code\": \"PROT\",\n      \"value_per_100\": \"20\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    },\n    {\n      \"component_code\": \"FAT\",\n      \"value_per_100\": \"10\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    },\n    {\n      \"component_code\": \"ENERC\",\n      \"value_per_100\": \"1000\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    }\n  ],\n  \"portions\": [\n    {\n      \"code\": \"PORTM\",\n      \"kind\": \"size\",\n      \"label\": \"Medium\",\n      \"quantity\": \"1\",\n      \"unit\": \"serving\",\n      \"grams\": \"180\",\n      \"millilitres\": null,\n      \"estimated\": true\n    }\n  ],\n  \"density_g_per_ml\": null,\n  \"preparation\": \"raw\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create incomplete food with explicit zero fat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const source = pm.response.json();",
+                  "pm.collectionVariables.set('partialCustomId', source.id);",
+                  "pm.collectionVariables.set('partialFoodId', source.food.id);",
+                  "pm.collectionVariables.set('partialSourceId', source.food.source_record_id);",
+                  "pm.collectionVariables.set('partialPortionId', source.food.portions[0].id);",
+                  "pm.collectionVariables.set('partialCustomEtag', pm.response.headers.get('ETag'));",
+                  "pm.test('Missing and zero remain different', () => {",
+                  "  pm.expect(source.food.nutrients.find(n => n.component.code === 'PROT').value_per_100).to.eql(null);",
+                  "  pm.expect(source.food.nutrients.find(n => n.component.code === 'FAT').value_per_100).to.eql('0');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/custom-foods",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{searchQuery}} partial\",\n  \"basis_unit\": \"g\",\n  \"nutrients\": [\n    {\n      \"component_code\": \"CHOAVL\",\n      \"value_per_100\": \"30\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    },\n    {\n      \"component_code\": \"PROT\",\n      \"value_per_100\": null,\n      \"status\": \"missing\",\n      \"original_label\": null,\n      \"missing_reason\": \"not_reported\"\n    },\n    {\n      \"component_code\": \"FAT\",\n      \"value_per_100\": \"0\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    },\n    {\n      \"component_code\": \"ENERC\",\n      \"value_per_100\": \"1000\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    }\n  ],\n  \"portions\": [\n    {\n      \"code\": \"PORTM\",\n      \"kind\": \"size\",\n      \"label\": \"Medium\",\n      \"quantity\": \"1\",\n      \"unit\": \"serving\",\n      \"grams\": \"180\",\n      \"millilitres\": null,\n      \"estimated\": true\n    }\n  ],\n  \"density_g_per_ml\": null,\n  \"preparation\": \"raw\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List custom foods with a cursor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const page = pm.response.json();",
+                  "pm.test('First custom page is bounded and has a next cursor', () => { pm.expect(page.items).to.have.lengthOf(1); pm.expect(page.next_cursor).to.be.a('string'); });",
+                  "pm.collectionVariables.set('customCursor', encodeURIComponent(page.next_cursor));",
+                  "pm.collectionVariables.set('firstCustomPageId', page.items[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/custom-foods?limit=1"
+          }
+        },
+        {
+          "name": "Read next custom-food page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Pages have distinct records', () => { pm.expect(pm.response.json().items).to.have.lengthOf(1); pm.expect(pm.response.json().items[0].id).not.to.eql(pm.collectionVariables.get('firstCustomPageId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/custom-foods?limit=1&cursor={{customCursor}}"
+          }
+        },
+        {
+          "name": "Read owned custom-food wrapper",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Custom identity and revision are stable', () => { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('customId')); pm.expect(pm.response.headers.get('ETag')).to.eql(pm.collectionVariables.get('customEtag')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/custom-foods/{{customId}}"
+          }
+        },
+        {
+          "name": "Read food through catalogue detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Food detail pins the imported source', () => pm.expect(pm.response.json().source_record_id).to.eql(pm.collectionVariables.get('sourceId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods/{{foodId}}"
+          }
+        },
+        {
+          "name": "Search private catalogue with bounded pages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const page = pm.response.json();",
+                  "pm.test('Search is complete and returns a pinned page', () => { pm.expect(page.items).to.have.lengthOf(1); pm.expect(page.partial).to.eql(false); pm.expect(page.provider_failures).to.eql([]); pm.expect(page.next_cursor).to.be.a('string'); });",
+                  "pm.collectionVariables.set('searchCursor', encodeURIComponent(page.next_cursor));",
+                  "pm.collectionVariables.set('firstSearchId', page.items[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods?q={{searchQuery}}&sources=user-entered&limit=1"
+          }
+        },
+        {
+          "name": "Read pinned next search page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Search pages do not repeat a food', () => { pm.expect(pm.response.json().items).to.have.lengthOf(1); pm.expect(pm.response.json().items[0].id).not.to.eql(pm.collectionVariables.get('firstSearchId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods?q={{searchQuery}}&sources=user-entered&limit=1&cursor={{searchCursor}}"
+          }
+        },
+        {
+          "name": "Reject tampered search cursor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods?q={{searchQuery}}&sources=user-entered&cursor=tampered"
+          }
+        },
+        {
+          "name": "Reject unknown food source",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods?q={{searchQuery}}&sources=unknown-provider"
+          }
+        },
+        {
+          "name": "Report absent barcode provider explicitly",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: BARCODE_PROVIDER_UNAVAILABLE', () => pm.expect(pm.response.json().error.code).to.eql('BARCODE_PROVIDER_UNAVAILABLE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods/barcode/077034085228"
+          }
+        },
+        {
+          "name": "Reject invalid barcode checksum",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods/barcode/077034085229"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Preview calculations and input validation",
+      "item": [
+        {
+          "name": "Preview editable provider portion and macro weights",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = {",
+                  "  name: `${pm.collectionVariables.get('searchQuery')} lunch`, logged_at: pm.collectionVariables.get('loggedAt'), timezone: 'Europe/Helsinki', meal_type: 'lunch', notes: null,",
+                  "  symptoms_answer: 'unanswered', symptoms: [], image_ids: [], analysis_reviews: [],",
+                  "  ingredients: [{entry_id: pm.variables.replaceIn('{{$guid}}'), source_record_id: pm.collectionVariables.get('sourceId'),",
+                  "    portion: {kind: 'defined', quantity: '2', definition_id: pm.collectionVariables.get('portionId'), measured_override: {kind:'measured', quantity:'200', unit:'g'}},",
+                  "    cooking_method: 'raw', cooking_note: null, origin: 'custom', scanned_gtin: null, suggestion_id: null}]",
+                  "};",
+                  "pm.collectionVariables.set('mealBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const preview = pm.response.json();",
+                  "pm.collectionVariables.set('previewNutrients', JSON.stringify(preview.nutrition.nutrients));",
+                  "pm.test('Override is final mass while original default is retained', () => {",
+                  "  pm.expect(preview.ingredients[0].portion.grams).to.eql('200');",
+                  "  pm.expect(preview.ingredients[0].portion.definition_snapshot.grams).to.eql('180');",
+                  "  pm.expect(preview.ingredients[0].portion.input.quantity).to.eql('2');",
+                  "  pm.expect(preview.ingredients[0].portion.conversion.kind).to.eql('user');",
+                  "});",
+                  "pm.test('Macro percentages use macro grams', () => {",
+                  "  pm.expect(preview.nutrition.macro_split.percentage_basis).to.eql('weight');",
+                  "  pm.expect(preview.nutrition.macro_split.denominator_grams).to.eql('120');",
+                  "  pm.expect(preview.nutrition.macro_split.items.map(m => m.percent)).to.eql(['50','33.33333333','16.66666667']);",
+                  "});",
+                  "pm.test('Energy conversion and GI state are explicit', () => {",
+                  "  pm.expect(preview.nutrition.energy_display.value).to.eql('478.01147228');",
+                  "  pm.expect(preview.nutrition.energy_display.unit).to.eql('kcal');",
+                  "  pm.expect(preview.nutrition.gi.status).to.eql('unavailable');",
+                  "  pm.expect(preview.nutrition.gi.value).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{mealBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preview has not created a meal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Meal list remains empty', () => pm.expect(pm.response.json().items).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals"
+          }
+        },
+        {
+          "name": "Reject zero measured portion",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "draft.ingredients[0].portion = {kind:'measured',quantity:'0',unit:'g'};",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject mass-volume conversion without density",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "draft.ingredients[0].portion = {kind:'measured',quantity:'1',unit:'dl'};",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: PORTION_CONVERSION_UNAVAILABLE', () => pm.expect(pm.response.json().error.code).to.eql('PORTION_CONVERSION_UNAVAILABLE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject portion from another source revision",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "draft.ingredients[0].portion.definition_id = pm.collectionVariables.get('partialPortionId');",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject contradictory symptom answer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "draft.symptoms_answer='none'; draft.symptoms=[{symptom_code:pm.collectionVariables.get('symptomCode')}];",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject unsupported symptom severity",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "draft.symptoms_answer='reported'; draft.symptoms=[{symptom_code:pm.collectionVariables.get('symptomCode'),severity:3}];",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject nonempty photo inputs",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "draft.image_ids=[pm.variables.replaceIn('{{$guid}}')];",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preview partial totals without inventing missing protein",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "",
+                  "draft.name += ' partial';",
+                  "draft.logged_at = new Date(new Date(draft.logged_at).getTime()-3600000).toISOString();",
+                  "draft.ingredients[0].portion={kind:'measured',quantity:'100',unit:'g'};",
+                  "draft.ingredients.push({...draft.ingredients[0],entry_id:pm.variables.replaceIn('{{$guid}}'),source_record_id:pm.collectionVariables.get('partialSourceId')});",
+                  "pm.collectionVariables.set('partialMealBody', JSON.stringify(draft));",
+                  "",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const nutrition=pm.response.json().nutrition;",
+                  "pm.test('Partial protein exposes only known subtotal', () => {",
+                  " const protein=nutrition.nutrients.find(n=>n.component.code==='PROT');",
+                  " pm.expect(protein.value).to.eql(null); pm.expect(protein.known_subtotal).to.eql('20');",
+                  " pm.expect(protein.completeness).to.eql('partial'); pm.expect(protein.known_entries).to.eql(1); pm.expect(protein.total_entries).to.eql(2);",
+                  " pm.expect(nutrition.nutrients.find(n=>n.component.code==='FAT').value).to.eql('10');",
+                  " pm.expect(nutrition.macro_split.items.every(m=>m.percent===null)).to.eql(true);",
+                  " pm.expect(nutrition.warnings).to.include('nutrition_incomplete');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{partialMealBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Meal creation, idempotency and history",
+      "item": [
+        {
+          "name": "Creation requires an idempotency key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meals",
+            "body": {
+              "mode": "raw",
+              "raw": "{{mealBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Save previewed meal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const meal=pm.response.json();",
+                  "pm.collectionVariables.set('mealId',meal.id);",
+                  "pm.collectionVariables.set('mealEtag',pm.response.headers.get('ETag'));",
+                  "pm.collectionVariables.set('savedResponse',JSON.stringify(meal));",
+                  "pm.test('Save matches preview and returns concurrency metadata', () => {",
+                  " pm.expect(meal.nutrition.nutrients).to.eql(JSON.parse(pm.collectionVariables.get('previewNutrients')));",
+                  " pm.expect(meal.revision).to.eql(1); pm.expect(pm.response.headers.get('ETag')).to.eql('\"1\"');",
+                  " pm.expect(pm.response.headers.get('Location')).to.eql(`/api/v1/meals/${meal.id}`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{saveKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals",
+            "body": {
+              "mode": "raw",
+              "raw": "{{mealBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Exact creation retry replays original response",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Replay is byte-shape equivalent to original meal', () => pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get('savedResponse'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{saveKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals",
+            "body": {
+              "mode": "raw",
+              "raw": "{{mealBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Changed payload cannot reuse creation key",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "draft.name += ' changed';",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error code: IDEMPOTENCY_MISMATCH', () => pm.expect(pm.response.json().error.code).to.eql('IDEMPOTENCY_MISMATCH'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{saveKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Save incomplete meal with visible partial state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const meal=pm.response.json();",
+                  "pm.collectionVariables.set('partialMealId',meal.id);",
+                  "pm.collectionVariables.set('partialMealEtag',pm.response.headers.get('ETag'));",
+                  "pm.test('Incomplete nutrition is retained rather than zero-filled', () => pm.expect(meal.nutrition.nutrients.find(n=>n.component.code==='PROT').value).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{partialSaveKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals",
+            "body": {
+              "mode": "raw",
+              "raw": "{{partialMealBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List meals with keyset pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const page=pm.response.json();",
+                  "pm.test('Latest logging instant is first without duplicate saves',()=>{pm.expect(page.items).to.have.lengthOf(1);pm.expect(page.items[0].id).to.eql(pm.collectionVariables.get('mealId'));pm.expect(page.next_cursor).to.be.a('string');});",
+                  "pm.collectionVariables.set('mealCursor',encodeURIComponent(page.next_cursor));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals?limit=1"
+          }
+        },
+        {
+          "name": "Read next meal page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Only the older incomplete meal remains',()=>{pm.expect(pm.response.json().items.map(m=>m.id)).to.eql([pm.collectionVariables.get('partialMealId')]);pm.expect(pm.response.json().next_cursor).to.eql(null);});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals?limit=1&cursor={{mealCursor}}"
+          }
+        },
+        {
+          "name": "Meal time range includes lower boundary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Lower bound is inclusive',()=>pm.expect(pm.response.json().items.map(m=>m.id)).to.eql([pm.collectionVariables.get('mealId')]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals?from={{loggedAt}}&to={{rangeEnd}}"
+          }
+        },
+        {
+          "name": "Meal time range excludes upper boundary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Upper bound is exclusive',()=>pm.expect(pm.response.json().items.map(m=>m.id)).to.eql([pm.collectionVariables.get('partialMealId')]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals?to={{loggedAt}}"
+          }
+        },
+        {
+          "name": "Reject cursor with changed filters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals?limit=1&from={{loggedAt}}&cursor={{mealCursor}}"
+          }
+        },
+        {
+          "name": "Read saved meal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Saved meal is stable',()=>pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get('savedResponse'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}"
+          }
+        },
+        {
+          "name": "Meal edit requires If-Match",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 428', () => pm.response.to.have.status(428));",
+                  "pm.test('Error code: PRECONDITION_REQUIRED', () => pm.expect(pm.response.json().error.code).to.eql('PRECONDITION_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meals/{{mealId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"No precondition\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Meal edit rejects stale revision",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 412', () => pm.response.to.have.status(412));",
+                  "pm.test('Error code: REVISION_CONFLICT', () => pm.expect(pm.response.json().error.code).to.eql('REVISION_CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"99\""
+              }
+            ],
+            "url": "{{baseUrl}}/meals/{{mealId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Stale edit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Append notes and simple symptoms revision",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const meal=pm.response.json();",
+                  "pm.test('Edit appends a revision and preserves calculated values',()=>{pm.expect(meal.revision).to.eql(2);pm.expect(meal.notes).to.eql('Updated by Postman');pm.expect(meal.symptoms[0].symptom_code).to.eql(pm.collectionVariables.get('symptomCode'));pm.expect(meal.nutrition.nutrients).to.eql(JSON.parse(pm.collectionVariables.get('previewNutrients')));});",
+                  "pm.collectionVariables.set('mealEtag',pm.response.headers.get('ETag'));",
+                  "pm.collectionVariables.set('frozenNutrition',JSON.stringify(meal.nutrition));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{mealEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals/{{mealId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Updated by Postman\",\n  \"symptoms_answer\": \"reported\",\n  \"symptoms\": [\n    {\n      \"symptom_code\": \"{{symptomCode}}\"\n    }\n  ],\n  \"change_reason\": \"HTTP smoke edit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Page immutable meal revisions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const page=pm.response.json();",
+                  "pm.test('Edited revision and change metadata are visible',()=>{pm.expect(page.items[0].meal.revision).to.eql(2);pm.expect(page.items[0].action).to.eql('edited');pm.expect(page.items[0].changed_paths).to.include('notes');pm.expect(page.next_cursor).to.be.a('string');});",
+                  "pm.collectionVariables.set('revisionCursor',encodeURIComponent(page.next_cursor));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}/revisions?limit=1"
+          }
+        },
+        {
+          "name": "Read older revision page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Created revision remains unchanged',()=>{pm.expect(pm.response.json().items[0].meal).to.eql(JSON.parse(pm.collectionVariables.get('savedResponse')));pm.expect(pm.response.json().items[0].action).to.eql('created');});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}/revisions?limit=1&cursor={{revisionCursor}}"
+          }
+        },
+        {
+          "name": "Read revision one by number",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Historical meal is the original snapshot',()=>pm.expect(pm.response.json().meal).to.eql(JSON.parse(pm.collectionVariables.get('savedResponse'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}/revisions/1"
+          }
+        },
+        {
+          "name": "Creation retry after edit still replays revision one",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Idempotency response does not drift to latest revision',()=>pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get('savedResponse'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{saveKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals",
+            "body": {
+              "mode": "raw",
+              "raw": "{{mealBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Source revisions and display preferences",
+      "item": [
+        {
+          "name": "Custom-food edit requires If-Match",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 428', () => pm.response.to.have.status(428));",
+                  "pm.test('Error code: PRECONDITION_REQUIRED', () => pm.expect(pm.response.json().error.code).to.eql('PRECONDITION_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/custom-foods/{{customId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Missing revision\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Custom-food edit rejects stale revision",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 412', () => pm.response.to.have.status(412));",
+                  "pm.test('Error code: REVISION_CONFLICT', () => pm.expect(pm.response.json().error.code).to.eql('REVISION_CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"99\""
+              }
+            ],
+            "url": "{{baseUrl}}/custom-foods/{{customId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Stale\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update food source without rewriting saved meals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const food=pm.response.json();",
+                  "pm.test('Source revision advances under the same food identity',()=>{pm.expect(food.revision).to.eql(2);pm.expect(food.food.id).to.eql(pm.collectionVariables.get('foodId'));pm.expect(food.food.source_record_id).not.to.eql(pm.collectionVariables.get('sourceId'));pm.expect(food.food.nutrients.find(n=>n.component.code==='PROT').value_per_100).to.eql('99');});",
+                  "pm.collectionVariables.set('newSourceId',food.food.source_record_id);",
+                  "pm.collectionVariables.set('customEtag',pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{customEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/custom-foods/{{customId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nutrients\": [\n    {\n      \"component_code\": \"CHOAVL\",\n      \"value_per_100\": \"30\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    },\n    {\n      \"component_code\": \"PROT\",\n      \"value_per_100\": \"99\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    },\n    {\n      \"component_code\": \"FAT\",\n      \"value_per_100\": \"10\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    },\n    {\n      \"component_code\": \"ENERC\",\n      \"value_per_100\": \"1000\",\n      \"status\": \"known\",\n      \"original_label\": null,\n      \"missing_reason\": null\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read pinned old food revision",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Pinned source still has original protein',()=>pm.expect(pm.response.json().nutrients.find(n=>n.component.code==='PROT').value_per_100).to.eql('20'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods/{{foodId}}?source_record_id={{sourceId}}"
+          }
+        },
+        {
+          "name": "Preferences update requires revision",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 428', () => pm.response.to.have.status(428));",
+                  "pm.test('Error code: PRECONDITION_REQUIRED', () => pm.expect(pm.response.json().error.code).to.eql('PRECONDITION_REQUIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/me/nutrition-display-preferences",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"component_codes\": [\n    \"ENERC\",\n    \"CHOAVL\",\n    \"PROT\",\n    \"FAT\"\n  ],\n  \"show_macro_split\": true,\n  \"show_gi\": false,\n  \"show_ingredient_breakdown\": true,\n  \"energy_unit\": \"kJ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update ordered nutrition display choices",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const choices=pm.response.json();",
+                  "pm.test('Preferences preserve order and advance revision',()=>{pm.expect(choices.revision).to.eql(2);pm.expect(choices.component_codes).to.eql(['ENERC','CHOAVL','PROT','FAT']);pm.expect(choices.energy_unit).to.eql('kJ');pm.expect(choices.show_gi).to.eql(false);});",
+                  "pm.collectionVariables.set('preferencesEtag',pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{preferencesEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/me/nutrition-display-preferences",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"component_codes\": [\n    \"ENERC\",\n    \"CHOAVL\",\n    \"PROT\",\n    \"FAT\"\n  ],\n  \"show_macro_split\": true,\n  \"show_gi\": false,\n  \"show_ingredient_breakdown\": true,\n  \"energy_unit\": \"kJ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject stale preference revision",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 412', () => pm.response.to.have.status(412));",
+                  "pm.test('Error code: REVISION_CONFLICT', () => pm.expect(pm.response.json().error.code).to.eql('REVISION_CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
+              }
+            ],
+            "url": "{{baseUrl}}/me/nutrition-display-preferences",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"component_codes\": [\n    \"ENERC\",\n    \"CHOAVL\",\n    \"PROT\",\n    \"FAT\"\n  ],\n  \"show_macro_split\": true,\n  \"show_gi\": false,\n  \"show_ingredient_breakdown\": true,\n  \"energy_unit\": \"kJ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Source and preferences do not rewrite meal snapshot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Nutrition and saved energy display stay frozen',()=>{pm.expect(pm.response.json().nutrition).to.eql(JSON.parse(pm.collectionVariables.get('frozenNutrition')));pm.expect(pm.response.json().nutrition.energy_display.unit).to.eql('kcal');});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}"
+          }
+        },
+        {
+          "name": "Preview can explicitly select refreshed source",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "draft.ingredients[0].source_record_id=pm.collectionVariables.get('newSourceId');draft.ingredients[0].portion={kind:'measured',quantity:'200',unit:'g'};",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fresh source changes only this calculation',()=>{pm.expect(pm.response.json().nutrition.nutrients.find(n=>n.component.code==='PROT').value).to.eql('198');pm.expect(pm.response.json().nutrition.energy_display.unit).to.eql('kJ');});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Soft-delete changed custom food",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{customEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/custom-foods/{{customId}}"
+          }
+        },
+        {
+          "name": "Deleted custom food is hidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/custom-foods/{{customId}}"
+          }
+        },
+        {
+          "name": "Deleted catalogue food is hidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods/{{foodId}}"
+          }
+        },
+        {
+          "name": "Saved meal survives source deletion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Deleted source cannot change historical nutrition',()=>pm.expect(pm.response.json().nutrition).to.eql(JSON.parse(pm.collectionVariables.get('frozenNutrition'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}"
+          }
+        },
+        {
+          "name": "Explicitly reuse frozen ingredient after source deletion",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const original=JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "pm.variables.set('requestBody',JSON.stringify({notes:'Reused after source deletion',ingredients:[{entry_id:original.ingredients[0].entry_id,reuse_snapshot:true}]}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const meal=pm.response.json();",
+                  "pm.test('Snapshot reuse does not require a live source',()=>{pm.expect(meal.revision).to.eql(3);pm.expect(meal.nutrition.nutrients).to.eql(JSON.parse(pm.collectionVariables.get('previewNutrients')));pm.expect(meal.ingredients[0].portion.definition_snapshot.grams).to.eql('180');});",
+                  "pm.collectionVariables.set('mealEtag',pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{mealEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals/{{mealId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Account isolation",
+      "item": [
+        {
+          "name": "Register second account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{otherEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"displayName\": \"Meal API second account\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login second account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('mealAccessToken',pm.response.json().access);pm.collectionVariables.set('otherToken',pm.response.json().access);pm.collectionVariables.set('otherRefresh',pm.response.json().refresh);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/token/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{otherEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Second account has no owner meals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('List is scoped to current account',()=>pm.expect(pm.response.json().items).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals"
+          }
+        },
+        {
+          "name": "Foreign meal is hidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}"
+          }
+        },
+        {
+          "name": "Foreign meal cannot be edited",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{mealEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals/{{mealId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Foreign write\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Foreign meal cannot be deleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{mealEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals/{{mealId}}"
+          }
+        },
+        {
+          "name": "Foreign revision history is hidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}/revisions"
+          }
+        },
+        {
+          "name": "Foreign custom food is hidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/custom-foods/{{partialCustomId}}"
+          }
+        },
+        {
+          "name": "Foreign food source is hidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods/{{partialFoodId}}"
+          }
+        },
+        {
+          "name": "Private foods do not leak through search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Other-account search is a complete empty page',()=>{pm.expect(pm.response.json().items).to.eql([]);pm.expect(pm.response.json().partial).to.eql(false);});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/foods?q={{searchQuery}}&sources=user-entered"
+          }
+        },
+        {
+          "name": "Foreign meal cursor cannot be replayed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error code: VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals?limit=1&cursor={{mealCursor}}"
+          }
+        },
+        {
+          "name": "Foreign source cannot enter a preview",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const draft = JSON.parse(pm.collectionVariables.get('mealBody'));",
+                  "draft.ingredients[0].source_record_id=pm.collectionVariables.get('partialSourceId');draft.ingredients[0].portion={kind:'measured',quantity:'100',unit:'g'};",
+                  "pm.variables.set('requestBody', JSON.stringify(draft));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/meal-previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Idempotency replay is scoped to its account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{partialSaveKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals",
+            "body": {
+              "mode": "raw",
+              "raw": "{{partialMealBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Display preferences are account-owned",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Other account retains its own defaults',()=>{pm.expect(pm.response.json().revision).to.eql(1);pm.expect(pm.response.json().energy_unit).to.eql('kcal');});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/me/nutrition-display-preferences"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Soft deletion and token cleanup",
+      "item": [
+        {
+          "name": "Owner soft-deletes meal",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('mealAccessToken',pm.collectionVariables.get('ownerToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{mealEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals/{{mealId}}"
+          }
+        },
+        {
+          "name": "Deleted meal is hidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}"
+          }
+        },
+        {
+          "name": "Deleted meal revisions are hidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code: NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}/revisions"
+          }
+        },
+        {
+          "name": "Repeated meal deletion is idempotent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/meals/{{mealId}}"
+          }
+        },
+        {
+          "name": "Deleted meal blocks creation replay",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error code: RESOURCE_DELETED', () => pm.expect(pm.response.json().error.code).to.eql('RESOURCE_DELETED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{saveKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals",
+            "body": {
+              "mode": "raw",
+              "raw": "{{mealBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete incomplete meal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{partialMealEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meals/{{partialMealId}}"
+          }
+        },
+        {
+          "name": "Delete remaining custom food",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{partialCustomEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/custom-foods/{{partialCustomId}}"
+          }
+        },
+        {
+          "name": "No active smoke meals remain",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Only soft-deleted history remains',()=>pm.expect(pm.response.json().items).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meals"
+          }
+        },
+        {
+          "name": "No active smoke custom foods remain",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Custom-food listing is empty',()=>pm.expect(pm.response.json().items).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/custom-foods"
+          }
+        },
+        {
+          "name": "Logout owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{ownerRefresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Logout second account",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('mealAccessToken',pm.collectionVariables.get('otherToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "['mealAccessToken','ownerToken','ownerRefresh','otherToken','otherRefresh'].forEach(key=>pm.collectionVariables.unset(key));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{otherRefresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

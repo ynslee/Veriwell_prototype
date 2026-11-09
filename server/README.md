@@ -240,34 +240,19 @@ grant; construction only permits UPDATE(sealed_at). The bootstrap
 administrator bypasses RLS and must be reserved for migrations and trusted
 database administration.
 
-### Postman smoke tests
+## Postman API tests
 
-Import `postman/veriwell-glucose-api.postman_collection.json` and
-`postman/veriwell-local.postman_environment.json`. The collection registers
-synthetic users on each run, so use its separate Compose project and database
-volume rather than the regular development database:
+The [Postman reference](postman/README.md) covers the glucose and meal collections,
+the shared isolated-test environment, Compose setup and Newman commands. Meal
+coverage includes catalogue paging, deterministic previews, idempotent saves,
+revision conflicts, source-history stability, simple symptoms, preferences,
+account isolation and soft deletion. Its synthetic custom foods require no
+Fineli import or provider credentials.
 
-```bash
-docker compose -p veriwell-api-test --env-file .env.api-test.example up --build -d
-docker compose -p veriwell-api-test --env-file .env.api-test.example exec -e DATABASE_USER=veriwell_api_test -e DATABASE_PASSWORD=veriwell-api-test-only web python manage.py migrate
-docker compose -p veriwell-api-test --env-file .env.api-test.example exec -T db psql -U veriwell_api_test -d veriwell_api_test < server/postgres/grant-local-app-privileges.sql
-```
-
-Select the imported environment, set `baseUrl` to
-`http://localhost:8001/api/v1`, and run the full collection in order. The
-collection covers registration/login, tag creation/normalization/rename/archive/
-restore, glucose decimal conversion and CRUD, filters, validation, and
-cross-account isolation. The example environment contains only synthetic local
-credentials. Postman collection data persists in that isolated database until
-the test stack is removed. To discard only that test database and its volume:
-
-```bash
-docker compose -p veriwell-api-test --env-file .env.api-test.example down --volumes
-```
-
-The automated pytest suite remains the authoritative repeatable test suite;
-Postman provides an interactive HTTP-level smoke test. It does not replace
-PostgreSQL integration tests or prove performance.
+Collection runs create accounts and retained history, so the documented test
+stack uses its own PostgreSQL volume and port 8001. Normal development data stays
+in the regular Compose project. The collections supplement the PostgreSQL pytest
+suite; they do not replace constraint/RLS tests or establish performance.
 
 ## Request concurrency
 

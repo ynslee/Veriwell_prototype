@@ -29,6 +29,7 @@ Macro percentages use the weight of available carbohydrate, protein and fat. Unk
 | [Food providers](providers.md) | Local Fineli import, nutrient mappings, provenance and optional FDC adapter. |
 | [Mobile integration](client.md) | Implemented transport, services, schemas, hooks and account lifetimes. |
 | [Operations and verification](operations.md) | Compose persistence, migrations, source imports, maintenance and checks. |
+| [Postman collections](../../server/postman/README.md) | HTTP-level meal lifecycle and ownership tests. |
 
 ## Source of truth and boundaries
 
