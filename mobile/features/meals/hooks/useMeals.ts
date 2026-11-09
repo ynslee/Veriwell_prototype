@@ -1,0 +1,94 @@
+import { useEffect, useMemo } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createMealBackendLease, type MealBackendOptions } from "../services/mealService";
+import type { FoodSearch, MealDataService, MealRange } from "../services/mealService.types";
+import type { MealChanges, MealDraft, NutritionDisplayChoices } from "../types";
+
+export interface MealBackend { accountId: string; service: MealDataService }
+export function useMealBackend(accountId: string | undefined, options: MealBackendOptions | undefined): MealBackend | undefined {
+  const baseUrl = options?.baseUrl;
+  const getAccessToken = options?.getAccessToken;
+  const refreshAccessToken = options?.refreshAccessToken;
+  const fetchImpl = options?.fetchImpl;
+  const timeoutMs = options?.timeoutMs;
+  const lease = useMemo(() => accountId && baseUrl && getAccessToken
+    ? createMealBackendLease({ baseUrl, getAccessToken, refreshAccessToken, fetchImpl, timeoutMs }) : undefined,
+    [accountId, baseUrl, getAccessToken, refreshAccessToken, fetchImpl, timeoutMs]);
+  useEffect(() => {
+    lease?.activate();
+    return () => lease?.deactivate();
+  }, [lease]);
+  return useMemo(() => accountId && lease ? { accountId, service: lease.service } : undefined, [accountId, lease]);
+}
+export const mealKeys = { root: (id: string) => ["meal-data", id] as const };
+const root = (backend: MealBackend | undefined) => mealKeys.root(backend?.accountId ?? "signed-out");
+function required(backend: MealBackend | undefined): MealBackend {
+  if (!backend) throw new Error("Authenticated meal backend required.");
+  return backend;
+}
+export function useFoodSearch(backend: MealBackend | undefined, filters: Omit<FoodSearch, "cursor">) {
+  return useInfiniteQuery({ queryKey: [...root(backend), "foods", filters], enabled: !!backend && filters.q.trim().length >= 2,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) => required(backend).service.searchFoods({ ...filters, cursor: pageParam }, { signal }),
+    getNextPageParam: page => page.nextCursor ?? undefined, retry: false });
+}
+export function useMealHistory(backend: MealBackend | undefined, range: Omit<MealRange, "cursor"> = {}) {
+  return useInfiniteQuery({ queryKey: [...root(backend), "history", range], enabled: !!backend,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) => required(backend).service.listMeals({ ...range, cursor: pageParam }, { signal }),
+    getNextPageParam: page => page.nextCursor ?? undefined, retry: false });
+}
+export function useSavedMeal(backend: MealBackend | undefined, mealId: string | undefined) {
+  return useQuery({ queryKey: [...root(backend), "meal", mealId], enabled: !!backend && !!mealId,
+    queryFn: ({ signal }) => required(backend).service.getMeal(mealId!, { signal }), retry: false });
+}
+export function useMealPreview(backend: MealBackend | undefined, draft: MealDraft | undefined) {
+  return useQuery({ queryKey: [...root(backend), "preview", draft], enabled: !!backend && !!draft,
+    queryFn: ({ signal }) => required(backend).service.preview(draft!, { signal }), retry: false, gcTime: 0 });
+}
+export function useMealSymptoms(backend: MealBackend | undefined) {
+  return useQuery({ queryKey: [...root(backend), "symptoms"], enabled: !!backend,
+    queryFn: ({ signal }) => required(backend).service.listSymptoms(false, { signal }), retry: false });
+}
+export function useNutritionDisplayPreferences(backend: MealBackend | undefined) {
+  return useQuery({ queryKey: [...root(backend), "preferences"], enabled: !!backend,
+    queryFn: ({ signal }) => required(backend).service.getDisplayPreferences({ signal }), retry: false });
+}
+/** Callers retain one key for one confirmed payload, including uncertain-save retries. */
+export function useSaveMeal(backend: MealBackend | undefined) {
+  const client = useQueryClient();
+  return useMutation({ mutationKey: [...root(backend), "save"], retry: false,
+    mutationFn: ({ draft, idempotencyKey }: { draft: MealDraft; idempotencyKey: string }) => required(backend).service.save(draft, idempotencyKey),
+    onSuccess: () => client.invalidateQueries({ queryKey: root(backend) }) });
+}
+export function useUpdateMeal(backend: MealBackend | undefined) {
+  const client = useQueryClient();
+  return useMutation({ mutationKey: [...root(backend), "update"], retry: false,
+    mutationFn: ({ mealId, changes, revision }: { mealId: string; changes: MealChanges; revision: number }) => required(backend).service.updateMeal(mealId, changes, revision),
+    onSuccess: () => client.invalidateQueries({ queryKey: root(backend) }) });
+}
+export function useDeleteMeal(backend: MealBackend | undefined) {
+  const client = useQueryClient();
+  return useMutation({ mutationKey: [...root(backend), "delete"], retry: false,
+    mutationFn: ({ mealId, revision }: { mealId: string; revision: number }) => required(backend).service.deleteMeal(mealId, revision),
+    onSuccess: () => client.invalidateQueries({ queryKey: root(backend) }) });
+}
+export function useUpdateNutritionPreferences(backend: MealBackend | undefined) {
+  const client = useQueryClient();
+  return useMutation({ mutationKey: [...root(backend), "preferences-update"], retry: false,
+    mutationFn: ({ choices, revision }: { choices: NutritionDisplayChoices; revision: number }) => required(backend).service.updateDisplayPreferences(choices, revision),
+    onSuccess: () => client.invalidateQueries({ queryKey: root(backend) }) });
+}
+
+export function useCustomFoods(backend: MealBackend | undefined) {
+  return useInfiniteQuery({ queryKey: [...root(backend), "custom-foods"], enabled: !!backend,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) => required(backend).service.listCustomFoods({ cursor: pageParam }, { signal }),
+    getNextPageParam: page => page.nextCursor ?? undefined, retry: false });
+}
+export function useMealRevisions(backend: MealBackend | undefined, mealId: string | undefined) {
+  return useInfiniteQuery({ queryKey: [...root(backend), "revisions", mealId], enabled: !!backend && !!mealId,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) => required(backend).service.listRevisions(mealId!, { cursor: pageParam }, { signal }),
+    getNextPageParam: page => page.nextCursor ?? undefined, retry: false });
+}
