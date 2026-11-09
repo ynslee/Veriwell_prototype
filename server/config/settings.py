@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "accounts",
     "glucose",
     "meals",
+    "today",
     "common",
     "translations",
 ]
@@ -135,6 +136,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "meal_read": "120/minute",
+        "today_read": "120/minute",
         "meal_write": "60/minute",
         "registration": "5/hour",
         "login": "10/minute",
