@@ -1,0 +1,3376 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: VeriWell meal logging contract
+  version: 1.0.0-design.2
+  description: 'Design only. /api/v1 breaking changes require /api/v2; additive response fields allowed, clients
+    ignore unknown fields. Closed write schemas reject unknown input. Decimal strings and frozen provenance are
+    normative. UTC timestamp formatting is independent of client display timezone. All owned resources use authenticated
+    account scope. Error envelope follows glucose API; implementation must extend existing error-handler path allowlist.
+    Codes: VALIDATION_ERROR, PORTION_CONVERSION_UNAVAILABLE, SOURCE_UNAVAILABLE, BARCODE_PROVIDER_UNAVAILABLE, IDEMPOTENCY_MISMATCH,
+    IDEMPOTENCY_IN_PROGRESS, RESOURCE_DELETED, INVALID_IMAGE_STATE, ANALYSIS_TERMINAL, REVISION_CONFLICT. No provider
+    enums in the core contract. Unreleased design revised 2026-11-09: macro weight percentages, simple symptom selections
+    and editable Fineli portion defaults; no deployed API migration implied.'
+servers:
+- url: /api/v1
+security:
+- bearerAuth: []
+tags:
+- name: Meal logging
+paths:
+  /food-providers:
+    get:
+      operationId: listFoodProviders
+      summary: List configured provider capabilities
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderList'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+  /nutrient-components:
+    get:
+      operationId: listNutrientComponents
+      summary: List canonical component dictionary
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComponentList'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+  /foods:
+    get:
+      operationId: searchFoods
+      summary: Search multiple food providers
+      tags:
+      - Meal logging
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 200
+        required: true
+      - &id001
+        $ref: '#/components/parameters/Sources'
+      - &id002
+        name: market
+        in: query
+        schema:
+          type: string
+          pattern: ^[A-Z]{2}$
+        description: ISO 3166-1 alpha-2 market; not inferred from GTIN prefix.
+      - &id003
+        name: locale
+        in: query
+        schema:
+          type: string
+          default: fi
+      - &id004
+        $ref: '#/components/parameters/Limit'
+      - &id005
+        $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodPage'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        '503':
+          $ref: '#/components/responses/503'
+        default:
+          $ref: '#/components/responses/default'
+      description: q required. Materialized signed search session expires in 10 minutes, max 500 candidates; page
+        exhaustion returns next_cursor null. Partial source failures remain explicit. All sources unavailable =>
+        503. Search normalizes detail before returning loggable revision IDs.
+  /foods/{food_id}:
+    get:
+      operationId: getFood
+      summary: Get latest live food detail
+      tags:
+      - Meal logging
+      parameters:
+      - name: source_record_id
+        in: query
+        schema:
+          $ref: '#/components/schemas/UUID'
+        description: Optional exact immutable revision of this food; omitted returns current. Deleted foods unavailable
+          for new selection.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Food'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+    parameters:
+    - name: food_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+  /foods/barcode/{gtin}:
+    get:
+      operationId: lookupBarcode
+      summary: Resolve exact GTIN to product candidates
+      tags:
+      - Meal logging
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BarcodeResult'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        '503':
+          $ref: '#/components/responses/503'
+        default:
+          $ref: '#/components/responses/default'
+      description: 8/12/13/14-digit checked GTIN normalized to 14. Empty candidates when all responding providers
+        have no exact match; partial provider errors explicit. All barcode-capable sources failing => 503; no capable
+        configured source => 422 BARCODE_PROVIDER_UNAVAILABLE. Multiple matches require user selection.
+    parameters:
+    - name: gtin
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Gtin'
+  /custom-foods:
+    get:
+      operationId: listCustomFoods
+      summary: List owned active custom foods
+      tags:
+      - Meal logging
+      parameters:
+      - *id004
+      - *id005
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFoodPage'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+    post:
+      operationId: createCustomFood
+      summary: Create private custom food
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFood'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+              description: Current revision, quoted integer.
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomFoodWrite'
+  /custom-foods/{custom_food_id}:
+    get:
+      operationId: getCustomFood
+      summary: Get owned custom food
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFood'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+              description: Current revision, quoted integer.
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+    patch:
+      operationId: updateCustomFood
+      summary: Append custom food source revision
+      tags:
+      - Meal logging
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFood'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+              description: Current revision, quoted integer.
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '412':
+          $ref: '#/components/responses/412'
+        '422':
+          $ref: '#/components/responses/422'
+        '428':
+          $ref: '#/components/responses/428'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomFoodPatch'
+    delete:
+      operationId: deleteCustomFood
+      summary: Soft delete owned custom food
+      tags:
+      - Meal logging
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: No content
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '412':
+          $ref: '#/components/responses/412'
+        '428':
+          $ref: '#/components/responses/428'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: Existing meal snapshots remain readable. Repeated owner delete returns 204.
+    parameters:
+    - name: custom_food_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+  /meal-previews:
+    post:
+      operationId: previewMeal
+      summary: Calculate unsaved meal summary
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPreview'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        '503':
+          $ref: '#/components/responses/503'
+        default:
+          $ref: '#/components/responses/default'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealCreate'
+      description: Same validation/normalization as create. No meal persistence or source refresh of pinned IDs.
+        Preferences affect display conversion only. Ready image and succeeded analysis required when referenced.
+  /meals:
+    post:
+      operationId: createMeal
+      summary: Save a confirmed meal atomically
+      tags:
+      - Meal logging
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meal'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+              description: Current revision, quoted integer.
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        '503':
+          $ref: '#/components/responses/503'
+        default:
+          $ref: '#/components/responses/default'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealCreate'
+      description: Saved snapshots are immutable. Original response body/status/ETag stored with tenant+key. Same-key
+        pending concurrent request waits briefly then 409 IDEMPOTENCY_IN_PROGRESS with Retry-After; retry same key.
+        24-hour replay requires active owner; soft-deleted meal returns 409 RESOURCE_DELETED rather than exposing
+        deleted content.
+    get:
+      operationId: listMeals
+      summary: List active meals by date range
+      tags:
+      - Meal logging
+      parameters:
+      - name: from
+        in: query
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+        description: Inclusive UTC instant.
+      - name: to
+        in: query
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+        description: Exclusive UTC instant; to must be greater than from.
+      - *id004
+      - *id005
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPage'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: Ordered logged_at DESC,id DESC. Client computes local-day bounds in selected IANA timezone, including
+        DST; no implicit server-local dates. Signed cursor binds user/filters. Concurrent edits can move meals between
+        pages; refresh for a consistent current view.
+  /meals/{meal_id}:
+    get:
+      operationId: getMeal
+      summary: Read current frozen meal
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meal'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+              description: Current revision, quoted integer.
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+    patch:
+      operationId: updateMeal
+      summary: Append a saved meal revision
+      tags:
+      - Meal logging
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meal'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+              description: Current revision, quoted integer.
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '412':
+          $ref: '#/components/responses/412'
+        '422':
+          $ref: '#/components/responses/422'
+        '428':
+          $ref: '#/components/responses/428'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealPatch'
+    delete:
+      operationId: deleteMeal
+      summary: Soft delete meal and append deletion event
+      tags:
+      - Meal logging
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: No content
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '412':
+          $ref: '#/components/responses/412'
+        '428':
+          $ref: '#/components/responses/428'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: Marks aggregate deleted; hides list/get/history, revokes unshared image access. Repeated owner
+        delete returns 204 regardless of old supplied revision. Account erasure is separate.
+    parameters:
+    - name: meal_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+  /meals/{meal_id}/revisions:
+    get:
+      operationId: listMealRevisions
+      summary: List active meal edit history
+      tags:
+      - Meal logging
+      parameters:
+      - *id004
+      - *id005
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealRevisionPage'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: number DESC; cursor scoped to meal and owner. Historical entries retain their original frozen
+        provenance. Deleted meals are 404.
+    parameters:
+    - name: meal_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+  /meals/{meal_id}/revisions/{revision}:
+    get:
+      operationId: getMealRevision
+      summary: Read one historical meal revision
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealRevision'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: Returns exact saved metadata/snapshots, not current food values. Deleted aggregate is 404.
+    parameters:
+    - name: meal_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+    - name: revision
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  /meal-images/upload-url:
+    post:
+      operationId: createMealImageUpload
+      summary: Create image metadata and signed direct-upload URL
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadGrant'
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        '503':
+          $ref: '#/components/responses/503'
+        default:
+          $ref: '#/components/responses/default'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+      description: Five-minute PUT grant for private quarantine object. Size verified on confirm; exact signed checksum/type
+        required. Retrying creates another pending upload; expired/unconfirmed objects are reaped.
+  /meal-images/{image_id}/confirm:
+    post:
+      operationId: confirmMealImage
+      summary: Confirm uploaded object for backend validation
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealImage'
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '413':
+          $ref: '#/components/responses/413'
+        '415':
+          $ref: '#/components/responses/415'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        '503':
+          $ref: '#/components/responses/503'
+        default:
+          $ref: '#/components/responses/default'
+      description: 'No request body. HEAD/checksum/type/size validation then async decode/EXIF stripping. Idempotent:
+        returns current status on repeated confirm; pending without object => 409 UPLOAD_NOT_FOUND; expired/rejected
+        => 409 INVALID_IMAGE_STATE.'
+    parameters:
+    - name: image_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+  /meal-images/{image_id}:
+    get:
+      operationId: getMealImage
+      summary: Poll image validation metadata
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealImage'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+    parameters:
+    - name: image_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+  /meal-images/{image_id}/read-url:
+    post:
+      operationId: createMealImageReadUrl
+      summary: Get owned ready image download URL
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageReadGrant'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: No body. 60-second private signed GET; active owned meal attachment or unexpired owned unsaved
+        image required. No persistent URL in meal DTO.
+    parameters:
+    - name: image_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+  /meal-analyses:
+    post:
+      operationId: startMealAnalysis
+      summary: Queue recognition for a ready image
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+            Retry-After:
+              schema:
+                type: string
+              description: Initial polling delay in seconds.
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        '503':
+          $ref: '#/components/responses/503'
+        default:
+          $ref: '#/components/responses/default'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisStart'
+      description: Returns Location and Retry-After. Poll every 2 seconds with backoff. Submission is not idempotent;
+        a separate deliberate request starts a new analysis. Per-user quotas and rate limits apply.
+  /meal-analyses/{analysis_id}:
+    get:
+      operationId: getMealAnalysis
+      summary: Read analysis status and immutable result
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: 200 for queued/running/succeeded/failed/cancelled. Result included only on success; a failed
+        job is a resource state, not HTTP 500. No raw prompts, image keys or raw model responses.
+    parameters:
+    - name: analysis_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+  /meal-analyses/{analysis_id}/cancel:
+    post:
+      operationId: cancelMealAnalysis
+      summary: Cancel queued/running recognition
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: No body. Best effort stops processor; cancelled terminal state cannot publish results. Repeated
+        cancel returns cancelled. Already succeeded/failed => 409 ANALYSIS_TERMINAL.
+    parameters:
+    - name: analysis_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+  /symptoms:
+    get:
+      operationId: listSymptoms
+      summary: List current symptom vocabulary
+      tags:
+      - Meal logging
+      parameters:
+      - name: include_retired
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SymptomList'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: Bounded curated vocabulary (max 200). Simple meal-level selections; no symptom inference, severity
+        or onset fields. Retired codes are read-only on existing selections.
+  /me/nutrition-display-preferences:
+    get:
+      operationId: getNutritionDisplayPreferences
+      summary: Get user nutrition display choices
+      tags:
+      - Meal logging
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisplayPreferences'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+              description: Current revision, quoted integer.
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        '422':
+          $ref: '#/components/responses/422'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      description: On first access returns explicit defaults with revision=1 and updated_at null until persisted.
+        No change to logged values. Default components ENERC/CHOAVL/PROT/FAT; kcal.
+    put:
+      operationId: updateNutritionDisplayPreferences
+      summary: Replace nutrition display preferences
+      tags:
+      - Meal logging
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisplayPreferences'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+              description: Current revision, quoted integer.
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '412':
+          $ref: '#/components/responses/412'
+        '422':
+          $ref: '#/components/responses/422'
+        '428':
+          $ref: '#/components/responses/428'
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/default'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisplayPreferencesWrite'
+components:
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    Timestamp:
+      type: string
+      format: date-time
+      description: RFC3339 with explicit UTC offset; server returns UTC.
+    Decimal:
+      type: string
+      pattern: ^(0|[1-9][0-9]{0,11})(\.[0-9]{1,8})?$
+      description: Exact nonnegative decimal; up to 12 integral and 8 fractional digits. No exponent/comma.
+    PositiveDecimal:
+      allOf:
+      - $ref: '#/components/schemas/Decimal'
+      not:
+        pattern: ^0(\.0+)?$
+    Sha256:
+      type: string
+      pattern: ^[0-9a-f]{64}$
+    Checksum:
+      type: string
+      pattern: ^[A-Za-z0-9+/]{43}=$
+      description: Base64 encoding of the 32-byte SHA-256 checksum.
+    Gtin:
+      type: string
+      pattern: ^([0-9]{8}|[0-9]{12}|[0-9]{13}|[0-9]{14})$
+      description: GTIN, check digit validated; retain leading zeroes. UPC-E is outside v1; scanner must expand
+        to UPC-A.
+    MealType:
+      type: string
+      enum:
+      - breakfast
+      - lunch
+      - dinner
+      - snack
+      - other
+    CookingMethod:
+      type: string
+      enum:
+      - raw
+      - boiled
+      - steamed
+      - fried
+      - baked
+      - grilled
+      - other
+      - unknown
+    Origin:
+      type: string
+      enum:
+      - manual_search
+      - barcode
+      - llm_suggestion
+      - custom
+    NutrientStatus:
+      type: string
+      enum:
+      - known
+      - estimated
+      - missing
+      - not_applicable
+      - below_quantification
+    Completeness:
+      type: string
+      enum:
+      - complete
+      - partial
+      - unavailable
+    Decision:
+      type: string
+      enum:
+      - accepted
+      - edited
+      - rejected
+    SymptomsAnswer:
+      type: string
+      enum:
+      - unanswered
+      - none
+      - reported
+    SourceTrace:
+      type: object
+      properties:
+        provider_slug:
+          type: string
+          maxLength: 80
+        provider_food_id:
+          type: string
+          maxLength: 200
+        dataset_key:
+          type: string
+          maxLength: 120
+        data_type:
+          type: string
+          maxLength: 120
+        dataset_version:
+          type:
+          - string
+          - 'null'
+          maxLength: 160
+        retrieved_at:
+          $ref: '#/components/schemas/Timestamp'
+        licence_id:
+          type: string
+        licence_url:
+          type: string
+          format: uri
+        attribution_text:
+          type: string
+        licence_terms_sha256:
+          $ref: '#/components/schemas/Sha256'
+        mapping_version:
+          type: string
+        raw_payload_sha256:
+          $ref: '#/components/schemas/Sha256'
+        component_catalogue_sha256:
+          anyOf:
+          - $ref: '#/components/schemas/Sha256'
+          - type: 'null'
+      required:
+      - provider_slug
+      - provider_food_id
+      - dataset_key
+      - data_type
+      - dataset_version
+      - retrieved_at
+      - licence_id
+      - licence_url
+      - attribution_text
+      - licence_terms_sha256
+      - mapping_version
+      - raw_payload_sha256
+      - component_catalogue_sha256
+      additionalProperties: true
+    Component:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 64
+        name:
+          type: string
+        definition:
+          type: string
+        tag_system:
+          type: string
+        tag:
+          type: string
+        unit:
+          type: string
+          enum:
+          - g
+          - mg
+          - ug
+          - kJ
+        dictionary_version:
+          type: string
+      required:
+      - code
+      - name
+      - definition
+      - tag_system
+      - tag
+      - unit
+      - dictionary_version
+      additionalProperties: true
+    SourceMetadata:
+      type: object
+      properties:
+        trace:
+          $ref: '#/components/schemas/SourceTrace'
+        original_value:
+          type:
+          - string
+          - 'null'
+        original_unit:
+          type:
+          - string
+          - 'null'
+        original_path:
+          type: string
+        original_basis_quantity:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        original_basis_unit:
+          type:
+          - string
+          - 'null'
+        derivation: &id021
+          type: object
+          additionalProperties: true
+      required:
+      - trace
+      - original_value
+      - original_unit
+      - original_path
+      - original_basis_quantity
+      - original_basis_unit
+      - derivation
+      additionalProperties: true
+    FoodNutrient:
+      type: object
+      properties:
+        component:
+          $ref: '#/components/schemas/Component'
+        value_per_100:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        status:
+          $ref: '#/components/schemas/NutrientStatus'
+        missing_reason:
+          type:
+          - string
+          - 'null'
+        source_metadata:
+          $ref: '#/components/schemas/SourceMetadata'
+      required:
+      - component
+      - value_per_100
+      - status
+      - missing_reason
+      - source_metadata
+      additionalProperties: true
+      description: known/estimated require numeric value, other states require null; zero is known. Missing reasons
+        required for null values.
+      allOf:
+      - if:
+          properties:
+            status:
+              enum:
+              - known
+              - estimated
+          required:
+          - status
+        then:
+          properties:
+            value_per_100:
+              $ref: '#/components/schemas/Decimal'
+        else:
+          properties:
+            value_per_100:
+              type: 'null'
+            missing_reason:
+              type: string
+              minLength: 1
+    ConversionEvidence:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - exact_unit
+          - provider
+          - app_default
+          - user
+        reference:
+          type: string
+        version:
+          type:
+          - string
+          - 'null'
+        retrieved_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+        estimated:
+          type: boolean
+        density_g_per_ml:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        density_source:
+          type:
+          - string
+          - 'null'
+      required:
+      - kind
+      - reference
+      - version
+      - retrieved_at
+      - estimated
+      - density_g_per_ml
+      - density_source
+      additionalProperties: true
+    PortionDefinition:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        code:
+          type: string
+        kind:
+          type: string
+          enum:
+          - household
+          - size
+          - package
+          - serving
+        label:
+          type: string
+        quantity:
+          $ref: '#/components/schemas/PositiveDecimal'
+        unit:
+          type: string
+        grams:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        millilitres:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        estimated:
+          type: boolean
+        provenance:
+          $ref: '#/components/schemas/ConversionEvidence'
+      required:
+      - id
+      - code
+      - kind
+      - label
+      - quantity
+      - unit
+      - grams
+      - millilitres
+      - estimated
+      - provenance
+      additionalProperties: true
+    MeasuredPortion:
+      type: object
+      properties:
+        kind:
+          const: measured
+          type: string
+        quantity:
+          $ref: '#/components/schemas/PositiveDecimal'
+        unit:
+          type: string
+          enum:
+          - g
+          - kg
+          - ml
+          - dl
+          - l
+      required:
+      - kind
+      - quantity
+      - unit
+      additionalProperties: false
+    DefinedPortion:
+      type: object
+      properties:
+        kind:
+          const: defined
+          type: string
+        quantity:
+          $ref: '#/components/schemas/PositiveDecimal'
+        definition_id:
+          $ref: '#/components/schemas/UUID'
+        measured_override:
+          $ref: '#/components/schemas/MeasuredPortion'
+      required:
+      - kind
+      - quantity
+      - definition_id
+      additionalProperties: false
+      description: Multiplier of the selected immutable provider definition (Fineli supplies initial frontend defaults).
+        Optional measured_override is the final total amount for this ingredient entry and replaces the multiplied
+        default; it is never multiplied again. Preserve the original definition and multiplier in the snapshot;
+        edits affect this entry only. Definition must belong to the selected source revision.
+    PortionInput:
+      oneOf:
+      - $ref: '#/components/schemas/MeasuredPortion'
+      - $ref: '#/components/schemas/DefinedPortion'
+      discriminator:
+        propertyName: kind
+        mapping:
+          measured: '#/components/schemas/MeasuredPortion'
+          defined: '#/components/schemas/DefinedPortion'
+    PortionSnapshot:
+      type: object
+      properties:
+        input:
+          $ref: '#/components/schemas/PortionInput'
+        definition_snapshot:
+          anyOf:
+          - $ref: '#/components/schemas/PortionDefinition'
+          - type: 'null'
+        grams:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        millilitres:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        basis_unit:
+          type: string
+          enum:
+          - g
+          - ml
+        resolved_basis_quantity:
+          $ref: '#/components/schemas/PositiveDecimal'
+        estimated:
+          type: boolean
+        conversion:
+          $ref: '#/components/schemas/ConversionEvidence'
+      required:
+      - input
+      - definition_snapshot
+      - grams
+      - millilitres
+      - basis_unit
+      - resolved_basis_quantity
+      - estimated
+      - conversion
+      additionalProperties: true
+      description: Frozen default definition, input multiplier, optional user override and final resolved mass/volume.
+        On override conversion.kind=user; definition_snapshot retains original provider provenance and estimate
+        flag. No default or historical meal is overwritten.
+    PackageSize:
+      type: object
+      properties:
+        quantity:
+          $ref: '#/components/schemas/PositiveDecimal'
+        unit:
+          type: string
+        source:
+          type: string
+      required:
+      - quantity
+      - unit
+      - source
+      additionalProperties: true
+    FoodCompleteness:
+      type: object
+      properties:
+        required_component_codes:
+          type: array
+          items:
+            type: string
+        policy_version:
+          type: string
+        known_component_codes:
+          type: array
+          items:
+            type: string
+        missing_component_codes:
+          type: array
+          items:
+            type: string
+        estimated_component_codes:
+          type: array
+          items:
+            type: string
+      required:
+      - required_component_codes
+      - policy_version
+      - known_component_codes
+      - missing_component_codes
+      - estimated_component_codes
+      additionalProperties: true
+    Food:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        source_record_id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+        localized_names:
+          type: object
+          additionalProperties:
+            type: string
+        source:
+          $ref: '#/components/schemas/SourceTrace'
+        basis_quantity:
+          const: '100'
+          type: string
+        basis_unit:
+          type: string
+          enum:
+          - g
+          - ml
+        nutrients:
+          type: array
+          items:
+            $ref: '#/components/schemas/FoodNutrient'
+        portions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortionDefinition'
+        gtin14s:
+          type: array
+          items:
+            type: string
+            pattern: ^[0-9]{14}$
+        package_size:
+          anyOf:
+          - $ref: '#/components/schemas/PackageSize'
+          - type: 'null'
+        density_g_per_ml:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        preparation:
+          type:
+          - string
+          - 'null'
+        quality_flags:
+          type: array
+          items:
+            type: string
+        completeness:
+          $ref: '#/components/schemas/FoodCompleteness'
+        deleted_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+      required:
+      - id
+      - source_record_id
+      - name
+      - localized_names
+      - source
+      - basis_quantity
+      - basis_unit
+      - nutrients
+      - portions
+      - gtin14s
+      - package_size
+      - density_g_per_ml
+      - preparation
+      - quality_flags
+      - completeness
+      - deleted_at
+      additionalProperties: true
+    ProviderFailure:
+      type: object
+      properties:
+        provider_slug:
+          type: string
+        code:
+          type: string
+          enum:
+          - timeout
+          - rate_limited
+          - unavailable
+          - invalid_payload
+          - licence_disabled
+        retryable:
+          type: boolean
+      required:
+      - provider_slug
+      - code
+      - retryable
+      additionalProperties: true
+    FoodPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Food'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        partial:
+          type: boolean
+        provider_failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderFailure'
+      required:
+      - items
+      - next_cursor
+      - partial
+      - provider_failures
+      additionalProperties: true
+    BarcodeResult:
+      type: object
+      properties:
+        gtin14:
+          type: string
+          pattern: ^[0-9]{14}$
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Food'
+        partial:
+          type: boolean
+        provider_failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderFailure'
+      required:
+      - gtin14
+      - candidates
+      - partial
+      - provider_failures
+      additionalProperties: true
+      description: Exact matches only; may contain multiple providers/markets. Empty successful result means unresolved,
+        not provider outage. User chooses; do not silently combine candidates.
+    Provider:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        capabilities:
+          type: object
+          properties:
+            search:
+              type: boolean
+            detail:
+              type: boolean
+            barcode:
+              type: boolean
+            bulk:
+              type: boolean
+          required:
+          - search
+          - detail
+          - barcode
+          - bulk
+          additionalProperties: false
+        enabled:
+          type: boolean
+      required:
+      - slug
+      - name
+      - capabilities
+      - enabled
+      additionalProperties: true
+    ProviderList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Provider'
+      required:
+      - items
+      additionalProperties: true
+    ComponentList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Component'
+      required:
+      - items
+      additionalProperties: true
+    CustomNutrientInput:
+      type: object
+      properties:
+        component_code:
+          type: string
+        value_per_100:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - known
+          - estimated
+          - missing
+          - not_applicable
+          - below_quantification
+        original_label:
+          type:
+          - string
+          - 'null'
+        missing_reason:
+          type:
+          - string
+          - 'null'
+      required:
+      - component_code
+      - value_per_100
+      - status
+      - original_label
+      - missing_reason
+      additionalProperties: false
+    CustomPortionInput:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 100
+        kind:
+          type: string
+          enum:
+          - household
+          - size
+          - package
+          - serving
+        label:
+          type: string
+          maxLength: 160
+        quantity:
+          $ref: '#/components/schemas/PositiveDecimal'
+        unit:
+          type: string
+          maxLength: 32
+        grams:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        millilitres:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        estimated:
+          type: boolean
+      required:
+      - code
+      - kind
+      - label
+      - quantity
+      - unit
+      - grams
+      - millilitres
+      - estimated
+      additionalProperties: false
+    CustomFoodWrite:
+      type: object
+      properties: &id006
+        name:
+          type: string
+          minLength: 1
+          maxLength: 240
+        basis_unit:
+          type: string
+          enum:
+          - g
+          - ml
+        nutrients:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomNutrientInput'
+          maxItems: 200
+        portions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomPortionInput'
+          maxItems: 50
+        density_g_per_ml:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        preparation:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+      required:
+      - name
+      - basis_unit
+      - nutrients
+      - portions
+      - density_g_per_ml
+      - preparation
+      additionalProperties: false
+      description: User-scoped. Canonical units come from dictionary; basis is 100. Unspecified core components
+        become missing. No user-provided GI.
+    CustomFoodPatch:
+      type: object
+      properties: *id006
+      required: []
+      additionalProperties: false
+      minProperties: 1
+    CustomFood:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        revision:
+          type: integer
+          minimum: 1
+        food:
+          $ref: '#/components/schemas/Food'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        updated_at:
+          $ref: '#/components/schemas/Timestamp'
+        deleted_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+      required:
+      - id
+      - revision
+      - food
+      - created_at
+      - updated_at
+      - deleted_at
+      additionalProperties: true
+    CustomFoodPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomFood'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - items
+      - next_cursor
+      additionalProperties: true
+    IngredientInput:
+      type: object
+      properties:
+        entry_id:
+          $ref: '#/components/schemas/UUID'
+        source_record_id:
+          $ref: '#/components/schemas/UUID'
+        portion:
+          $ref: '#/components/schemas/PortionInput'
+        cooking_method:
+          $ref: '#/components/schemas/CookingMethod'
+        cooking_note:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+        origin:
+          $ref: '#/components/schemas/Origin'
+        scanned_gtin:
+          anyOf:
+          - $ref: '#/components/schemas/Gtin'
+          - type: 'null'
+        suggestion_id:
+          anyOf:
+          - $ref: '#/components/schemas/UUID'
+          - type: 'null'
+      required:
+      - entry_id
+      - source_record_id
+      - portion
+      - cooking_method
+      - cooking_note
+      - origin
+      - scanned_gtin
+      - suggestion_id
+      additionalProperties: false
+      description: entry_id is client UUID stable across edits. Exact source revision must be visible and valid.
+        Barcode origin requires verified GTIN/source match; LLM origin requires suggestion and review. Server creates
+        provenance.
+    ReuseIngredient:
+      type: object
+      properties:
+        entry_id:
+          $ref: '#/components/schemas/UUID'
+        reuse_snapshot:
+          type: boolean
+          const: true
+      required:
+      - entry_id
+      - reuse_snapshot
+      additionalProperties: false
+      description: Only an entry in current meal revision. Copies frozen snapshot verbatim without requiring live
+        food.
+    IngredientPatchInput:
+      oneOf:
+      - $ref: '#/components/schemas/IngredientInput'
+      - $ref: '#/components/schemas/ReuseIngredient'
+    SuggestionDecision:
+      type: object
+      properties:
+        suggestion_id:
+          $ref: '#/components/schemas/UUID'
+        decision:
+          $ref: '#/components/schemas/Decision'
+        entry_id:
+          anyOf:
+          - $ref: '#/components/schemas/UUID'
+          - type: 'null'
+      required:
+      - suggestion_id
+      - decision
+      - entry_id
+      additionalProperties: false
+      description: Rejected => entry_id null; accepted/edited => final entry ID. Must cover every suggestion in
+        analysis, without duplicate decisions.
+      allOf:
+      - if:
+          properties:
+            decision:
+              enum:
+              - rejected
+          required:
+          - decision
+        then:
+          properties:
+            entry_id:
+              type: 'null'
+        else:
+          properties:
+            entry_id:
+              $ref: '#/components/schemas/UUID'
+    AnalysisReview:
+      type: object
+      properties:
+        analysis_id:
+          $ref: '#/components/schemas/UUID'
+        name_decision:
+          $ref: '#/components/schemas/Decision'
+        ingredient_decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestionDecision'
+          maxItems: 100
+      required:
+      - analysis_id
+      - name_decision
+      - ingredient_decisions
+      additionalProperties: false
+    AnalysisNameReview:
+      type: object
+      properties:
+        analysis_id:
+          $ref: '#/components/schemas/UUID'
+        decision:
+          $ref: '#/components/schemas/Decision'
+        original_name:
+          type:
+          - string
+          - 'null'
+        confirmed_name:
+          type: string
+        actor_id:
+          $ref: '#/components/schemas/UUID'
+        reviewed_at:
+          $ref: '#/components/schemas/Timestamp'
+      required:
+      - analysis_id
+      - decision
+      - original_name
+      - confirmed_name
+      - actor_id
+      - reviewed_at
+      additionalProperties: true
+    SymptomInput:
+      type: object
+      properties:
+        symptom_code:
+          type: string
+      required:
+      - symptom_code
+      additionalProperties: false
+      description: Simple meal-level symptom selection. No separate observation/onset time or severity. The meal
+        timestamp provides context without asserting symptom onset.
+    MealCreate:
+      type: object
+      properties:
+        name: &id007
+          type: string
+          minLength: 1
+          maxLength: 160
+        logged_at: &id008
+          $ref: '#/components/schemas/Timestamp'
+        timezone: &id009
+          type: string
+          maxLength: 64
+          description: Valid IANA timezone; explicit timestamp offset resolves DST ambiguity.
+        meal_type: &id010
+          $ref: '#/components/schemas/MealType'
+        notes: &id011
+          type:
+          - string
+          - 'null'
+          maxLength: 10000
+        symptoms_answer: &id012
+          $ref: '#/components/schemas/SymptomsAnswer'
+        symptoms: &id013
+          type: array
+          items:
+            $ref: '#/components/schemas/SymptomInput'
+          maxItems: 50
+          uniqueItems: true
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredientInput'
+          minItems: 1
+          maxItems: 100
+        image_ids: &id014
+          type: array
+          items:
+            $ref: '#/components/schemas/UUID'
+          maxItems: 10
+          uniqueItems: true
+        analysis_reviews: &id015
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisReview'
+          maxItems: 10
+      required:
+      - name
+      - logged_at
+      - timezone
+      - meal_type
+      - notes
+      - symptoms_answer
+      - symptoms
+      - ingredients
+      - image_ids
+      - analysis_reviews
+      additionalProperties: false
+      description: All values confirmed by user. Computed nutrients/model metadata are not writable. symptoms_answer=reported
+        requires selected codes; other states require an empty list. Duplicate symptom codes are rejected.
+      allOf:
+      - if:
+          properties:
+            symptoms_answer:
+              enum:
+              - reported
+          required:
+          - symptoms_answer
+        then:
+          properties:
+            symptoms:
+              minItems: 1
+        else:
+          properties:
+            symptoms:
+              maxItems: 0
+    MealPatch:
+      type: object
+      properties:
+        name: *id007
+        logged_at: *id008
+        timezone: *id009
+        meal_type: *id010
+        notes: *id011
+        symptoms_answer: *id012
+        symptoms: *id013
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredientPatchInput'
+          minItems: 1
+          maxItems: 100
+        image_ids: *id014
+        analysis_reviews: *id015
+        change_reason:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+      required: []
+      additionalProperties: false
+      minProperties: 1
+      description: Omitted fields copy current frozen revision. Supplied arrays replace arrays; retained suggestion
+        provenance must be supplied/inherited consistently. Snapshot reuse explicit per entry. Server preserves
+        all original suggestions.
+    UnavailableGI:
+      type: object
+      properties:
+        status:
+          type: string
+          const: unavailable
+        value:
+          type: 'null'
+        category:
+          type: 'null'
+        reason:
+          type: string
+          enum:
+          - policy_disabled
+          - no_gi_source
+          - missing_gi
+          - missing_carbohydrate
+          - zero_carbohydrate
+          - incompatible_preparation
+        algorithm_version:
+          type: string
+        missing_entry_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/UUID'
+      required:
+      - status
+      - value
+      - category
+      - reason
+      - algorithm_version
+      - missing_entry_ids
+      additionalProperties: true
+    EstimatedGI:
+      type: object
+      properties:
+        status:
+          type: string
+          const: estimated
+        value:
+          $ref: '#/components/schemas/Decimal'
+        category:
+          type: string
+          enum:
+          - low
+          - moderate
+          - high
+        algorithm_version:
+          type: string
+        evidence_entry_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/UUID'
+        limitations:
+          type: array
+          items:
+            type: string
+      required:
+      - status
+      - value
+      - category
+      - algorithm_version
+      - evidence_entry_ids
+      - limitations
+      additionalProperties: true
+      description: Reserved for clinically reviewed future policy; initial release returns unavailable.
+    GI:
+      oneOf:
+      - $ref: '#/components/schemas/UnavailableGI'
+      - $ref: '#/components/schemas/EstimatedGI'
+      discriminator:
+        propertyName: status
+    GIInput:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - available
+          - unavailable
+        value:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        reference_scale:
+          type:
+          - string
+          - 'null'
+        preparation:
+          type:
+          - string
+          - 'null'
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/SourceTrace'
+          - type: 'null'
+        reason:
+          type:
+          - string
+          - 'null'
+      required:
+      - status
+      - value
+      - reference_scale
+      - preparation
+      - source
+      - reason
+      additionalProperties: true
+      description: Available requires value, glucose_100 reference scale and independently licensed source. Unavailable
+        requires null value/source and explicit reason.
+      allOf:
+      - if:
+          properties:
+            status:
+              enum:
+              - available
+          required:
+          - status
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/Decimal'
+            source:
+              $ref: '#/components/schemas/SourceTrace'
+            reference_scale:
+              const: glucose_100
+            reason:
+              type: 'null'
+        else:
+          properties:
+            value:
+              type: 'null'
+            source:
+              type: 'null'
+            reason:
+              type: string
+              minLength: 1
+    IngredientNutrientSnapshot:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        component:
+          $ref: '#/components/schemas/Component'
+        per_100_value:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        value:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        status:
+          $ref: '#/components/schemas/NutrientStatus'
+        missing_reason:
+          type:
+          - string
+          - 'null'
+        provenance:
+          $ref: '#/components/schemas/SourceMetadata'
+        calculation_version:
+          type: string
+      required:
+      - id
+      - component
+      - per_100_value
+      - value
+      - status
+      - missing_reason
+      - provenance
+      - calculation_version
+      additionalProperties: true
+      allOf:
+      - if:
+          properties:
+            status:
+              enum:
+              - known
+              - estimated
+          required:
+          - status
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/Decimal'
+            per_100_value:
+              $ref: '#/components/schemas/Decimal'
+        else:
+          properties:
+            value:
+              type: 'null'
+            missing_reason:
+              type: string
+              minLength: 1
+            per_100_value:
+              type: 'null'
+    IngredientSnapshot:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        entry_id:
+          $ref: '#/components/schemas/UUID'
+        food_id:
+          anyOf:
+          - $ref: '#/components/schemas/UUID'
+          - type: 'null'
+        source_record_id:
+          anyOf:
+          - $ref: '#/components/schemas/UUID'
+          - type: 'null'
+        name:
+          type: string
+        cooking_method:
+          $ref: '#/components/schemas/CookingMethod'
+        cooking_note:
+          type:
+          - string
+          - 'null'
+        origin:
+          $ref: '#/components/schemas/Origin'
+        scanned_gtin:
+          anyOf:
+          - $ref: '#/components/schemas/Gtin'
+          - type: 'null'
+        suggestion_id:
+          anyOf:
+          - $ref: '#/components/schemas/UUID'
+          - type: 'null'
+        source:
+          $ref: '#/components/schemas/SourceTrace'
+        portion:
+          $ref: '#/components/schemas/PortionSnapshot'
+        gi_input:
+          $ref: '#/components/schemas/GIInput'
+        nutrients:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredientNutrientSnapshot'
+      required:
+      - id
+      - entry_id
+      - food_id
+      - source_record_id
+      - name
+      - cooking_method
+      - cooking_note
+      - origin
+      - scanned_gtin
+      - suggestion_id
+      - source
+      - portion
+      - gi_input
+      - nutrients
+      additionalProperties: true
+    NutrientTotal:
+      type: object
+      properties:
+        component:
+          $ref: '#/components/schemas/Component'
+        value:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        known_subtotal:
+          $ref: '#/components/schemas/Decimal'
+        known_entries:
+          type: integer
+          minimum: 0
+        total_entries:
+          type: integer
+          minimum: 1
+        completeness:
+          $ref: '#/components/schemas/Completeness'
+        estimated:
+          type: boolean
+        missing_entry_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/UUID'
+        calculation_version:
+          type: string
+      required:
+      - component
+      - value
+      - known_subtotal
+      - known_entries
+      - total_entries
+      - completeness
+      - estimated
+      - missing_entry_ids
+      - calculation_version
+      additionalProperties: true
+      allOf:
+      - if:
+          properties:
+            completeness:
+              enum:
+              - complete
+          required:
+          - completeness
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/Decimal'
+        else:
+          properties:
+            value:
+              type: 'null'
+    MacroItem:
+      type: object
+      properties:
+        component_code:
+          type: string
+          enum:
+          - CHOAVL
+          - PROT
+          - FAT
+        grams:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        known_subtotal_grams:
+          $ref: '#/components/schemas/Decimal'
+        percent:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+      required:
+      - component_code
+      - grams
+      - known_subtotal_grams
+      - percent
+      additionalProperties: true
+    MacroSplit:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MacroItem'
+          minItems: 3
+          maxItems: 3
+        denominator_definition:
+          type: string
+          description: Identifies CHOAVL_g + PROT_g + FAT_g as the denominator.
+        reason:
+          type:
+          - string
+          - 'null'
+        algorithm_version:
+          type: string
+          description: macro-weight-v1 for the initial implementation.
+        denominator_grams:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        percentage_basis:
+          type: string
+          const: weight
+      required:
+      - items
+      - denominator_grams
+      - denominator_definition
+      - reason
+      - algorithm_version
+      - percentage_basis
+      additionalProperties: true
+      description: 'macro-weight-v1: percent_i = grams_i / (CHOAVL_g + PROT_g + FAT_g) * 100. Weight share of the
+        three macros, not share of total meal mass or energy. No kcal factors. If any required input is missing
+        or denominator is zero, percentages and denominator_grams are null with an explicit reason; known gram subtotals
+        remain visible. CHOCDF is never silently substituted for CHOAVL.'
+    Derivation:
+      type: object
+      properties:
+        algorithm_version:
+          type: string
+        algorithm_sha256:
+          $ref: '#/components/schemas/Sha256'
+        decimal_policy:
+          type: string
+        input_snapshot_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/UUID'
+      required:
+      - algorithm_version
+      - algorithm_sha256
+      - decimal_policy
+      - input_snapshot_ids
+      additionalProperties: true
+    EnergyDisplay:
+      type: object
+      properties:
+        value:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        known_subtotal:
+          $ref: '#/components/schemas/Decimal'
+        unit:
+          type: string
+          enum:
+          - kJ
+          - kcal
+        completeness:
+          $ref: '#/components/schemas/Completeness'
+        estimated:
+          type: boolean
+        derived_from_component:
+          type: string
+          const: ENERC
+        conversion_version:
+          type: string
+      required:
+      - value
+      - known_subtotal
+      - unit
+      - completeness
+      - estimated
+      - derived_from_component
+      - conversion_version
+      additionalProperties: true
+    NutritionSummary:
+      type: object
+      properties:
+        nutrients:
+          type: array
+          items:
+            $ref: '#/components/schemas/NutrientTotal'
+        energy_display:
+          $ref: '#/components/schemas/EnergyDisplay'
+        macro_split:
+          $ref: '#/components/schemas/MacroSplit'
+        gi:
+          $ref: '#/components/schemas/GI'
+        derivation:
+          $ref: '#/components/schemas/Derivation'
+        warnings:
+          type: array
+          items:
+            type: string
+      required:
+      - nutrients
+      - energy_display
+      - macro_split
+      - gi
+      - derivation
+      - warnings
+      additionalProperties: true
+    SuggestionReview:
+      type: object
+      properties:
+        suggestion_id:
+          $ref: '#/components/schemas/UUID'
+        analysis_id:
+          $ref: '#/components/schemas/UUID'
+        decision:
+          $ref: '#/components/schemas/Decision'
+        entry_id:
+          anyOf:
+          - $ref: '#/components/schemas/UUID'
+          - type: 'null'
+        actor_id:
+          $ref: '#/components/schemas/UUID'
+        reviewed_at:
+          $ref: '#/components/schemas/Timestamp'
+      required:
+      - suggestion_id
+      - analysis_id
+      - decision
+      - entry_id
+      - actor_id
+      - reviewed_at
+      additionalProperties: true
+    SymptomObservation:
+      type: object
+      properties:
+        symptom_code:
+          type: string
+        label_snapshot:
+          type: object
+          additionalProperties:
+            type: string
+        vocabulary_version:
+          type: string
+      required:
+      - symptom_code
+      - label_snapshot
+      - vocabulary_version
+      additionalProperties: true
+      description: Simple meal-level symptom selection. No separate observation/onset time or severity. The meal
+        timestamp provides context without asserting symptom onset.
+    Meal:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        revision:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        logged_at:
+          $ref: '#/components/schemas/Timestamp'
+        timezone:
+          type: string
+        meal_type:
+          $ref: '#/components/schemas/MealType'
+        notes:
+          type:
+          - string
+          - 'null'
+        symptoms_answer:
+          $ref: '#/components/schemas/SymptomsAnswer'
+        symptoms:
+          type: array
+          items:
+            $ref: '#/components/schemas/SymptomObservation'
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredientSnapshot'
+        image_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/UUID'
+        analysis_name_reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisNameReview'
+        suggestion_reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestionReview'
+        nutrition:
+          $ref: '#/components/schemas/NutritionSummary'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        updated_at:
+          $ref: '#/components/schemas/Timestamp'
+        deleted_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+      required:
+      - id
+      - revision
+      - name
+      - logged_at
+      - timezone
+      - meal_type
+      - notes
+      - symptoms_answer
+      - symptoms
+      - ingredients
+      - image_ids
+      - analysis_name_reviews
+      - suggestion_reviews
+      - nutrition
+      - created_at
+      - updated_at
+      - deleted_at
+      additionalProperties: true
+    MealPreview:
+      type: object
+      properties:
+        input_hash:
+          $ref: '#/components/schemas/Sha256'
+        calculated_at:
+          $ref: '#/components/schemas/Timestamp'
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredientSnapshot'
+        nutrition:
+          $ref: '#/components/schemas/NutritionSummary'
+      required:
+      - input_hash
+      - calculated_at
+      - ingredients
+      - nutrition
+      additionalProperties: true
+      description: No persisted meal. Input hash covers canonical confirmed inputs and algorithm version, not generated
+        snapshot IDs. Preview snapshot IDs are ephemeral.
+    MealPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Meal'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - items
+      - next_cursor
+      additionalProperties: true
+    MealRevision:
+      type: object
+      properties:
+        meal:
+          $ref: '#/components/schemas/Meal'
+        action:
+          type: string
+          enum:
+          - created
+          - edited
+          - deleted
+        actor_id:
+          $ref: '#/components/schemas/UUID'
+        saved_at:
+          $ref: '#/components/schemas/Timestamp'
+        change_reason:
+          type:
+          - string
+          - 'null'
+        changed_paths:
+          type: array
+          items:
+            type: string
+      required:
+      - meal
+      - action
+      - actor_id
+      - saved_at
+      - change_reason
+      - changed_paths
+      additionalProperties: true
+    MealRevisionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MealRevision'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - items
+      - next_cursor
+      additionalProperties: true
+    UploadRequest:
+      type: object
+      properties:
+        content_type:
+          type: string
+          enum:
+          - image/jpeg
+          - image/png
+        byte_length:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        checksum_sha256:
+          $ref: '#/components/schemas/Checksum'
+      required:
+      - content_type
+      - byte_length
+      - checksum_sha256
+      additionalProperties: false
+    UploadGrant:
+      type: object
+      properties:
+        image_id:
+          $ref: '#/components/schemas/UUID'
+        upload_url:
+          type: string
+          format: uri
+        method:
+          type: string
+          const: PUT
+        required_headers:
+          type: object
+          additionalProperties:
+            type: string
+        expires_at:
+          $ref: '#/components/schemas/Timestamp'
+        max_bytes:
+          type: integer
+          const: 10485760
+      required:
+      - image_id
+      - upload_url
+      - method
+      - required_headers
+      - expires_at
+      - max_bytes
+      additionalProperties: true
+      description: Secret URL. required_headers include signed Content-Type and x-amz-checksum-sha256; no bearer
+        auth sent to S3.
+    MealImage:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        status:
+          type: string
+          enum:
+          - pending
+          - validating
+          - ready
+          - rejected
+          - expired
+          - deleted
+          - purged
+        content_type:
+          type: string
+          enum:
+          - image/jpeg
+          - image/png
+        ready_content_type:
+          anyOf:
+          - type: string
+            enum:
+            - image/jpeg
+          - type: 'null'
+        byte_length:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+        uploaded_checksum_sha256:
+          $ref: '#/components/schemas/Checksum'
+        ready_checksum_sha256:
+          anyOf:
+          - $ref: '#/components/schemas/Checksum'
+          - type: 'null'
+        width:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+        height:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+        error_code:
+          type:
+          - string
+          - 'null'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        retention_expires_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+      required:
+      - id
+      - status
+      - content_type
+      - ready_content_type
+      - byte_length
+      - uploaded_checksum_sha256
+      - ready_checksum_sha256
+      - width
+      - height
+      - error_code
+      - created_at
+      - retention_expires_at
+      additionalProperties: true
+    ImageReadGrant:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        expires_at:
+          $ref: '#/components/schemas/Timestamp'
+      required:
+      - url
+      - expires_at
+      additionalProperties: true
+    AnalysisStart:
+      type: object
+      properties:
+        image_id:
+          $ref: '#/components/schemas/UUID'
+      required:
+      - image_id
+      additionalProperties: false
+      description: Ready, sanitized, owned image only. Backend selects approved processor/model/prompt; client cannot
+        override them.
+    SuggestedValues:
+      type: object
+      properties:
+        name:
+          type: string
+        source_record_id:
+          anyOf:
+          - $ref: '#/components/schemas/UUID'
+          - type: 'null'
+        portion:
+          anyOf:
+          - $ref: '#/components/schemas/PortionInput'
+          - type: 'null'
+        estimated_grams:
+          anyOf:
+          - $ref: '#/components/schemas/PositiveDecimal'
+          - type: 'null'
+        cooking_method:
+          $ref: '#/components/schemas/CookingMethod'
+        original_description:
+          type: string
+      required:
+      - name
+      - source_record_id
+      - portion
+      - estimated_grams
+      - cooking_method
+      - original_description
+      additionalProperties: true
+      description: Untrusted original suggestion, not an authoritative nutrition value. Unmatched source/portion
+        may be null. Matching to a food is subject to user confirmation.
+    AnalysisSuggestion:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        position:
+          type: integer
+          minimum: 0
+        suggested_values:
+          $ref: '#/components/schemas/SuggestedValues'
+        confidence:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        quality_flags:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - position
+      - suggested_values
+      - confidence
+      - quality_flags
+      additionalProperties: true
+    AnalysisError:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - timeout
+          - provider_unavailable
+          - unreadable_image
+          - invalid_result
+          - policy_blocked
+        message:
+          type: string
+        retryable:
+          type: boolean
+      required:
+      - code
+      - message
+      - retryable
+      additionalProperties: true
+    AnalysisResult:
+      type: object
+      properties:
+        suggested_name:
+          type:
+          - string
+          - 'null'
+        name_confidence:
+          anyOf:
+          - $ref: '#/components/schemas/Decimal'
+          - type: 'null'
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisSuggestion'
+          maxItems: 100
+      required:
+      - suggested_name
+      - name_confidence
+      - suggestions
+      additionalProperties: true
+    Analysis:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        image_id:
+          $ref: '#/components/schemas/UUID'
+        image_checksum_sha256:
+          $ref: '#/components/schemas/Checksum'
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - succeeded
+          - failed
+          - cancelled
+        llm_provider:
+          type: string
+        requested_model:
+          type: string
+        resolved_model_version:
+          type:
+          - string
+          - 'null'
+        provider_request_id:
+          type:
+          - string
+          - 'null'
+        prompt_version:
+          type: string
+        prompt_sha256:
+          $ref: '#/components/schemas/Sha256'
+        output_schema_version:
+          type: string
+        result:
+          anyOf:
+          - $ref: '#/components/schemas/AnalysisResult'
+          - type: 'null'
+        error:
+          anyOf:
+          - $ref: '#/components/schemas/AnalysisError'
+          - type: 'null'
+        attempts:
+          type: integer
+          minimum: 0
+          maximum: 3
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        started_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+        completed_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+      required:
+      - id
+      - image_id
+      - image_checksum_sha256
+      - status
+      - llm_provider
+      - requested_model
+      - resolved_model_version
+      - provider_request_id
+      - prompt_version
+      - prompt_sha256
+      - output_schema_version
+      - result
+      - error
+      - attempts
+      - created_at
+      - started_at
+      - completed_at
+      additionalProperties: true
+      description: result only when succeeded, error only when failed; otherwise null. Confidence is uncalibrated
+        0..1 or null. Terminal payloads immutable.
+      allOf:
+      - if:
+          properties:
+            status:
+              enum:
+              - succeeded
+          required:
+          - status
+        then:
+          properties:
+            result:
+              $ref: '#/components/schemas/AnalysisResult'
+            error:
+              type: 'null'
+        else:
+          properties:
+            result:
+              type: 'null'
+      - if:
+          properties:
+            status:
+              enum:
+              - failed
+          required:
+          - status
+        then:
+          properties:
+            error:
+              $ref: '#/components/schemas/AnalysisError'
+        else:
+          properties:
+            error:
+              type: 'null'
+      - if:
+          properties:
+            status:
+              enum:
+              - succeeded
+              - failed
+              - cancelled
+          required:
+          - status
+        then:
+          properties:
+            completed_at:
+              $ref: '#/components/schemas/Timestamp'
+        else:
+          properties:
+            completed_at:
+              type: 'null'
+    Symptom:
+      type: object
+      properties:
+        code:
+          type: string
+        localized_labels:
+          type: object
+          additionalProperties:
+            type: string
+        vocabulary_version:
+          type: string
+        retired_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+      required:
+      - code
+      - localized_labels
+      - vocabulary_version
+      - retired_at
+      additionalProperties: true
+    SymptomList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Symptom'
+      required:
+      - items
+      additionalProperties: true
+    DisplayPreferencesWrite:
+      type: object
+      properties:
+        component_codes: &id016
+          type: array
+          items:
+            type: string
+          maxItems: 200
+          uniqueItems: true
+        show_macro_split: &id017
+          type: boolean
+        show_gi: &id018
+          type: boolean
+        show_ingredient_breakdown: &id019
+          type: boolean
+        energy_unit: &id020
+          type: string
+          enum:
+          - kJ
+          - kcal
+      required:
+      - component_codes
+      - show_macro_split
+      - show_gi
+      - show_ingredient_breakdown
+      - energy_unit
+      additionalProperties: false
+      description: Ordered visible component codes. Empty array allowed. Does not hide missing-data warnings or
+        change stored calculations.
+    DisplayPreferences:
+      type: object
+      properties:
+        component_codes: *id016
+        show_macro_split: *id017
+        show_gi: *id018
+        show_ingredient_breakdown: *id019
+        energy_unit: *id020
+        revision:
+          type: integer
+          minimum: 1
+        updated_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+      required:
+      - component_codes
+      - show_macro_split
+      - show_gi
+      - show_ingredient_breakdown
+      - energy_unit
+      - revision
+      - updated_at
+      additionalProperties: true
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: *id021
+          required:
+          - code
+          - message
+          - details
+          additionalProperties: false
+      required:
+      - error
+      additionalProperties: true
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+      description: Opaque signed cursor, scoped to user and filters. Invalid/expired cursor => 422.
+    Sources:
+      name: sources
+      in: query
+      schema:
+        type: array
+        items:
+          type: string
+      style: form
+      explode: false
+      description: Comma-separated enabled provider slugs, e.g. fineli,fdc. Omitted uses configured providers, never
+        a hardcoded provider enum. Unsupported filter => 422.
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema:
+        type: string
+        pattern: ^"[1-9][0-9]*"$
+      description: Strong revision ETag, e.g. "3". Stale => 412; absent => 428.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        pattern: ^[A-Za-z0-9._:-]+$
+      description: Tenant+operation scoped, persisted 24 hours. Same normalized body/key replays original 201 body
+        and ETag, even after later edits; deleted aggregate returns 409 RESOURCE_DELETED. Different body => 409.
+        Concurrent requests serialize on unique key. No automatic retry with new key after an uncertain response;
+        after expiry duplicates are possible.
+  responses:
+    '400':
+      description: Malformed JSON/request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '401':
+      description: Missing/invalid bearer token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '403':
+      description: Operation not permitted
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '404':
+      description: Not found or not owned
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '409':
+      description: Idempotency mismatch or invalid resource state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '412':
+      description: Revision conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '413':
+      description: Image too large
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '415':
+      description: Unsupported image format
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '422':
+      description: Validation, unknown source, unavailable portion conversion or invalid selection
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '428':
+      description: If-Match required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '429':
+      description: Rate limit, see Retry-After
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        Retry-After:
+          schema:
+            type: string
+          description: Retry delay in seconds.
+    '503':
+      description: Selected providers or required infrastructure unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    default:
+      description: Unexpected failure; sanitized error envelope, no health payload/processor raw error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

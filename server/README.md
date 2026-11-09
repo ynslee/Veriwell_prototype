@@ -291,3 +291,19 @@ limits; this development setup has no load-test results or performance claim.
   compliance solution. Production backup retention, restore testing, access
   controls, encryption, and regulatory obligations require deployment-specific
   decisions.
+
+## Deterministic meal logging
+
+The `meals` app implements provider food revisions, private custom foods, portion
+previews, immutable saved meals/edit history, simple symptoms and display preferences.
+Photo upload and recognition are deferred. Apply the additive migrations with the
+migration role and reapply `postgres/grant-local-app-privileges.sql` before using the
+new endpoints. The runtime role keeps RLS and cannot rewrite sealed snapshots.
+
+See [implementation/setup](../docs/meal-logging/implementation.md) for endpoint scope,
+Fineli/FDC limitations, explicit source imports, retention maintenance and validation.
+The proof of concept uses `python manage.py import_fineli ARCHIVE --retrieved-at TIMESTAMP`
+to load the official Fineli ZIP and select local-only Fineli search. Add `--dry-run`
+to validate without writes. No API key or additional service is needed for this path.
+The existing `/api/schema/` publishes OpenAPI 3.1 and the same meal schemas used by
+runtime request validation. FDC credentials are server-only and optional.
