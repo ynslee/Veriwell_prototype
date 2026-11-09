@@ -164,6 +164,7 @@ class FoodSearchView(MealAPIView):
                 )
                 if (
                     local.exists()
+                    or provider.cache_policy.get("lookup_mode") == "local"
                     or not provider.capabilities.get("search")
                     or not provider.adapter_key.startswith("meals.providers.")
                 ):

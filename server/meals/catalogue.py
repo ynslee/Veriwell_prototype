@@ -177,6 +177,7 @@ def persist_food(
         basis_unit=item["basis_unit"],
         raw_payload=raw,
         raw_sha256=raw_hash,
+        component_catalogue_sha256=item.get("component_catalogue_sha256"),
         mapping_version=item["mapping_version"],
         quality_flags=item.get("quality_flags", []),
         density_g_per_ml=item.get("density_g_per_ml"),
