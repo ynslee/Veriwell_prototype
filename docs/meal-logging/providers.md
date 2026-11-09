@@ -1,75 +1,42 @@
-# Provider research and normalization
+# Food providers and provenance
 
-Verified against official pages on 2026-11-06. Links identify the actual checked resources; opaque/missing fields are not inferred from memory.
+Provider metadata selects an adapter through a dotted `adapter_key` under `meals.providers`. Capabilities describe search/detail/barcode/bulk support; `enabled` controls availability. Each provider food has one stable local Food identity and append-only source revisions. Meals pin those revisions instead of looking up current provider values during calculation.
 
-## Current deterministic adapter scope (2026-11-09)
+## Fineli local catalogue
 
-The runtime adapters and explicit import paths are documented in [implementation.md](implementation.md). The proof of concept uses the official Fineli CSV ZIP with local-only searches after import. Component codes/units, multilingual names and food-specific serving weights are validated; source release, archive/catalogue hashes, raw values and method metadata are preserved. The eight core components are exposed; other source rows remain in raw provenance. The retained API adapter uses reviewed keyed fields rather than positional nutrient arrays. Direct HTTP requests here returned Cloudflare challenges (403), so live availability is not claimed. FDC is opt-in and conservatively limits supported units/data shapes. The mappings below also describe broader planned coverage; unsupported current values remain missing.
+The proof of concept imports the official Fineli CSV ZIP into the existing PostgreSQL database. A successful import sets `cache_policy.lookup_mode=local`; searches, including unmatched queries, use only the stored catalogue. The import requires no API credentials. The retained API adapter is a separate ingestion path; direct requests from this environment received Cloudflare browser challenges. Supported THL API access is not a runtime dependency of the local catalogue.
 
-## Fineli
+The supplied release 20.0 archive contains 4,232 nutrient-bearing foods, 74 component definitions and 20,043 portion rows. Six additional food metadata rows have no nutrient rows and are skipped with an explicit count. Names and portion labels cover Finnish, Swedish and English. The ZIP is approximately 1.95 MB and its files total 11.06 MB unpacked; a local PostgreSQL import occupies about 88 MB including indexes and retained provenance. Database storage depends on revisions and PostgreSQL layout.
 
-THL publishes search (`GET /fineli/api/v1/foods?q=...`), detail (`/foods/{id}`), components (`/components`), bulk CSV/household measures and Swagger links. Fineli attribution must identify THL/Fineli without implying endorsement. Open data is CC BY 4.0; API terms link THL's licence/disclaimer. Persist attribution, licence URL, terms hash and transformations in dataset and snapshots. [Official open-data/API entrypoint](https://fineli.fi/fineli/fi/avoin-data), [THL licence](https://yhteistyotilat.fi/wiki08/spaces/THLKA/pages/27557991/THL+n+avoimen+datan+lisenssi+ja+vastuuvapauslauseke).
+[Fineli's open-data page](https://fineli.fi/fineli/en/avoin-data) publishes the downloads and CC BY 4.0 attribution terms. The importer reads the release from `descript.txt`, validates semicolon CSV/Windows-1252 text, explicit component units, foreign references, duplicate identities and decimal-comma values. It reads bounded ZIP members in memory without extracting paths.
 
-The linked [Swagger UI](https://fineli.fi/fineli/swagger-ui/index.html) has no readable schema in this research environment; guessed `/v3/api-docs` could not be retrieved. Therefore route/payload checks below are verified live examples, not a claim of a fully validated generated API spec. **OPEN QUESTION:** obtain and pin Fineli's machine-readable Swagger schema and documented array-order guarantee before production adapter completion. Fail closed on unrecognized structure/order.
+| Core component | Fineli CSV code | Source unit |
+| --- | --- | --- |
+| Energy `ENERC` | ENERC | KJ |
+| Protein `PROT` | PROT | G |
+| Fat `FAT` | FAT | G |
+| Available carbohydrate `CHOAVL` | CHOAVL | G |
+| By-difference carbohydrate `CHOCDF` | CHOCDF | G |
+| Dietary fibre `FIBTG` | FIBT | G |
+| Total sugars `SUGAR` | SUGAR | G |
+| Sodium `NA` | NA | MG |
 
-| Checked detail field | Canonical mapping |
-|---|---|
-| `id`, `name.fi/sv/en` | opaque provider ID and localized names |
-| `unit`, `amount` | basis; normalize only verified mass/volume units |
-| `data[]` | nutrient array paired with pinned component catalogue; preserve index in provenance |
-| `units[].code`, `.mass` | per-food serving key and gram equivalence; PORTS/M/L -> S/M/L |
-| `preparationMethod[].code` | source preparation; no automatic cooking transform |
-| named `energy`, `energyKcal`, `carbohydrate`, `protein`, `fat`, `fiber` | cross-check only; conflicts with array block affected components |
+All original component rows remain in raw provenance; the API exposes the eight core definitions. FIBC/FIBINS are not substituted for FIBT, CHOCDF is not substituted for CHOAVL and salt is not relabelled as sodium. Empty/absent values stay missing; explicit zero stays zero with a legacy-zero quality flag. Original numeric tokens and acquisition/method codes are retained. EDPORT remains source metadata; no extra edible-weight multiplier is applied to the nutrient basis. Cooking preparation retains the source PROCESS code.
 
-The current [food example 11060](https://fineli.fi/fineli/api/v1/foods/11060) includes these fields. Never hardcode its component indices or serving weights globally.
+Food-specific PORTS/PORTM/PORTL and household measures become immutable portion definitions. The user can override a selected amount per meal; imports and meal edits never rewrite the shared provider default. No density or missing serving weight is invented.
 
-[Component catalogue](https://fineli.fi/fineli/api/v1/components) supplies `id`, `code`, `unitOfMeasurement.code`, `eufdName.code` and `eurofirName.code`. Adapter map: ENERC→ENERC/kJ; FAT→FAT/g; PROT→PROT/g; CHO with eufdName CHOAVL→CHOAVL/g; fibre→FIBTG only after semantic/unit verification. Catalogue order/content hash and mapping version accompany each import. No positional matching by nutrient name or assumptions that named aliases have identical precision. App dictionary tags are normalized identifiers, not invented claims that every upstream code is INFOODS.
+## Source revisions
 
-Fineli's inspected endpoints provide no verified GTIN/package lookup or explicit dataset release version. Adapter capability barcode=false; retrieval time + payload/catalogue hash records freshness without fabricating a dataset version. Fineli is a composition source, not assumed to be a Nordic branded-product catalogue.
+The importer commits atomically and can validate without writes. Each source revision records the archive SHA-256, component catalogue hash, release, mapping version, retrieval timestamp, source rows and attribution. The import date is not a dataset release date. Identical archive/locale/mapping imports create no additional revisions; a changed archive checksum creates revisions even for unchanged food values. Foods absent from a later archive are not automatically removed.
 
-## USDA FoodData Central
+The HTTP adapter accepts only reviewed 100 g keyed fields and serving weights. It does not infer the order of Fineli's positional nutrient array. Unmapped/ambiguous fields remain missing. Imported/API data share the same local identities and meal snapshot mechanism.
 
-The [official API guide](https://fdc.nal.usda.gov/api-guide/) documents server-side API keys, search/detail, public-domain CC0 data and requested USDA attribution. Default quota is 1,000 requests/hour/IP; observe runtime quota headers. Do not send the key from mobile or include it in stored request URLs/logs. Caching/transforming is allowed under CC0; retain requested attribution in our provenance.
+## Optional FoodData Central
 
-The user's [HTML API spec](https://fdc.nal.usda.gov/api-spec/fdc_api.html) is a renderer; the guide links this [machine-readable official JSON specification](https://api.nal.usda.gov/fdc/v1/json-spec?api_key=DEMO_KEY), which was inspected directly. Its examples/required lists contain inconsistencies (including Survey `datatype` vs `dataType`); real fixture validation remains necessary.
+The FDC adapter is installed but disabled in provider metadata. Enabling it requires a server-only FDC_API_KEY and an explicit provider configuration change. It maps reviewed full-detail responses, preserves source units/method metadata and supports explicitly mass-based branded servings. By-difference carbohydrate remains distinct from available carbohydrate. Uncertain liquid bases and unmapped energy variants are not inferred.
 
-| FDC detail/search field | Canonical mapping |
-|---|---|
-| `fdcId`, `description`, `dataType` | source ID, name, dataset type |
-| `publicationDate`, `modifiedDate` | metadata, not a global dataset version |
-| `foodNutrients[].nutrient.id/number/unitName`, `.amount` | full-response nutrient lookup, unit/value/path |
-| search's `nutrientId`, `unitName`, `value` | abridged search only; fetch full detail before logging |
-| `foodNutrientDerivation` | retained source derivation metadata |
-| `gtinUpc` | checksum-validated GTIN mapping; Branded only |
-| `servingSize`, `servingSizeUnit`, `householdServingFullText` | labelled serving, not package mass |
-| `foodPortions[].amount/gramWeight/measureUnit/portionDescription` | serving equivalence; grams for the stated amount |
-| `labelNutrients` | per-serving label values; never treat as per-100g |
+GTINs are validated strings with leading zeros preserved and normalized to GTIN-14. Barcode responses can contain several source candidates. Fineli has no verified barcode capability, and no barcode-capable provider is enabled by default. No Open Food Facts, GS1 or commercial provider is configured.
 
-Full details are mapped before persistence; do not deserialize all data types as Branded. Foundation, SR Legacy, Branded and Survey (FNDDS) remain distinct dataset/type strings. Foundation includes analytical context; SR is legacy; Survey is prepared/consumed foods; Branded is label/manufacturer data. [Official data-type documentation](https://fdc.nal.usda.gov/data-documentation/).
+## Custom foods
 
-Proposed initial adapter map includes nutrient 1003→PROT, 1004→FAT, 1005→CHOCDF (not CHOAVL), 1008 kcal→ENERC kJ using 4.184, and direct kJ energy only when its definition matches. The [USDA FNDDS nutrient-ID table](https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/fndds/2021_2023_FNDDS_Doc.pdf) documents these IDs; fixtures must still verify each API response shape. Match ID plus expected unit/definition, not a text label. Do not add multiple energy variants together or silently switch between Atwater-specific/general definitions. Retain method/factor and reject conflicts. Foundation energy variants 2047/2048 use general/specific Atwater factors; preserve the distinction, select one by reviewed policy and never sum them. [Foundation energy documentation](https://fdc.nal.usda.gov/Foundation_Foods_Documentation/). Unknown nutrient IDs are retained raw but excluded from canonical totals until mapped.
-
-Use `/foods/search` with query + `dataType` + pageNumber/pageSize, then `/food/{fdcId}?format=full`. Barcode support is an adapter search followed by **exact normalized** `gtinUpc` equality (or local imported GTIN index), not an invented dedicated FDC barcode route. Never select a fuzzy text hit. Some FDC schemas don't expose package size: return it unavailable, not servingSize repurposed as package size. Branded values may be per 100 g **or 100 ml**; identify the basis from source derivation metadata and independently identify label serving basis; liquid/label ambiguities must fail normalization rather than assume density. [Official branded-data documentation](https://fdc.nal.usda.gov/GBFPD_Documentation/) explains label data and derivations.
-
-## Nordic packaged-product candidates (not selected)
-
-Budget decision, 2026-11-09: evaluate free/freemium options for the initial release; defer paid-only integrations. The existing Open Food Facts candidate remains on the barcode evaluation track, subject to the licence and coverage gates below. GS1 remains a documented future alternative, not an initial paid dependency. This budget decision does not select a barcode provider or change the adapter boundary. Prefer Fineli's food-specific serving data for editable frontend defaults; preserve original provider definitions and user overrides separately rather than overwriting the cache. Missing Fineli defaults do not justify inventing portion weights.
-
-| Candidate | Trade-offs / enablement gate |
-|---|---|
-| Open Food Facts | Open, barcode-first, community coverage can be benchmarked for Finland/Sweden/Norway/Denmark. Accuracy/completeness varies. ODbL database, DbCL contents and CC BY-SA images have different obligations; assess combined/derived database and redistribution obligations before enabling, including exports and snapshots. Keep attribution/licence per record; do not upload meal photos or private custom foods. |
-| GS1 Finland Synkka / GS1 Data | Supplier/GDSN product data; paid/contractual access and market/private-label subscriptions may be needed. GS1 documentation announces transition to GS1 Data in autumn 2026: verify current integration and commercial terms, Nordic cross-pool coverage, caching, historical snapshots, user exports, post-termination rights and product-image rights. No assumption of a public unrestricted GTIN REST endpoint. |
-
-[OFF official developer documentation](https://openfoodfacts.github.io/openfoodfacts-server/api/) identifies licence categories, User-Agent and rate limits, and now recommends v3 for product reads while search support differs by version. A local product cache/bulk import can reduce dependence on rate-limited search; pin the chosen version in that adapter. [GS1 official current integration documentation](https://gs1.fi/en/customersupport/synkka/documentation) distinguishes My Products, Public Products and Media APIs. Obtain a representative barcode test set and written snapshot rights before selecting either candidate. No coverage percentage or SLA is assumed here.
-
-## Extension, persistence and cache policy
-
-The [Python protocol](provider.py) defines search, detail, barcode and version_info; all return canonical Decimal values and provenance. Decode numeric source tokens directly to Decimal, preserve their original lexical value, and quantize canonical storage under the mapping/calculation version; do not round-trip through binary floats. Capability false yields no unsupported network call; provider failures are typed (unsupported, not_found, rate_limited, timeout, unavailable, invalid_payload, licence_disabled) at the orchestrator boundary. Not found is distinct from provider unavailable. Provider cursor is opaque. **ASSUMPTION:** the adapter resolver discovers entrypoints keyed by `adapter_key`; adding an adapter package plus a FoodProvider seed row is sufficient. Dataset rows and mapped nutrient/serving data are created through normal import, with no core-table migration, provider-specific columns or provider enum. Adapter-owned mapping constants/reviewed fixtures handle new components against dictionary seeds.
-
-Search persistence: normalize public search candidates into the shared catalog only after complete details, using one Food per provider/ID; unnormalized search hits are not loggable. Store each retrieved payload as a new immutable FoodSourceRecord and advance Food.current_source_record_id atomically. Never overwrite old values. Dedupe identical payload/catalogue/mapping hashes when safe, retaining the actual retrieval metadata for the selected revision. API selection pins a specific revision, so a cache refresh cannot change a draft silently. Custom records are private and never in public caches. Do not merge FDC branded and Fineli generic nutrients to “complete” a food.
-
-**ASSUMPTION:** search cache TTL 5 minutes, detail freshness 7 days, barcode negative cache 15 minutes, configurable per provider and subordinate to licence. Saved meal snapshots have the approved health-record retention, independent of freshness TTL. Cache expiry is not deletion of retained source evidence. If a provider's terms disallow immutable snapshots/export, disable that provider for logging; do not pretend a link alone satisfies traceability. Save can use a pinned stale revision with an explicit source-age warning; deleted/invalid/unlicensed new selections return 422. Historical snapshot reads remain local during outages.
-
-Multi-provider search materializes a bounded result session (10 minutes, max 500 fully resolved foods), ranks deterministically by reviewed locale/market relevance, then pages with a signed owner/query/filter/session cursor. Do not blindly mix upstream page numbers into a cross-provider cursor. Partial success returns per-provider failures and partial=true; all selected providers unavailable returns 503. Search session IDs/cache values reveal user queries and are user-scoped, short-lived, absent from analytics. Stateless list cursors for saved meals use logged_at DESC,id DESC; concurrent edits can move records across pages (documented eventual list consistency).
-
-Raw payload retention is governed by provider terms; it must be enough to reproduce normalization, with body hash and mapping version. A hash without retained evidence is insufficient. Private custom/LLM payloads follow erasure rules, not a public food cache policy. Freeze licence/version/attribution into snapshots even if provider rows or source payloads later disappear.
+The seeded user-entered provider stores private account-owned foods. Edits append source revisions; deleting a custom food hides it from new selection. Previously saved ingredients retain their old values and can reuse their snapshots without reading the deleted source. Private foods never become public search results or fill missing nutrients in a different provider's food.

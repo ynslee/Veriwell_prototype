@@ -241,7 +241,7 @@ their owning feature.
   errors and callbacks from hooks. Schemas may reuse pure service helpers and
   shared utilities, but do not import React, navigation, UI, or data sources.
 - `api/` is the only layer that touches data sources. It contains repositories,
-  mock data, fixtures, and future HTTP clients. Keep its public functions
+  mock data, fixtures, and HTTP clients. Keep its public functions
   typed so a mock backend can be replaced without changing hooks or components.
 - Dependencies must point downward. Do not import sideways between feature
   layers or upward from services and APIs into hooks, components, or routes.
@@ -256,7 +256,7 @@ navigation imports from services and APIs. `npm run lint` checks app, components
 features, hooks, shared source, primitive type contracts, and the custom lint
 rules. Do not bypass the rule by reaching through another layer. Design-system
 guardrails and their legacy allowlist are documented in
-[the design-system guide](../docs/design-system.md#guardrails).
+[the design-system guide](../docs/design-system.md#use-the-guardrails).
 
 ### Styling
 
@@ -268,23 +268,17 @@ styles. Inline `style` values remain appropriate for runtime geometry,
 progress widths, chart positions, and other values that cannot be known at
 build time.
 
-### Adding a feature or screen
+### Feature composition
 
-1. Keep the Expo Router file in `app/` and make it a thin route wrapper.
-2. Put feature-specific UI in `features/<feature>/components/`. For a
-   cross-domain screen, put composition-only UI in a screen feature such as
-   `features/today/components/` and keep domain UI in its owning feature.
-3. Put screen state and event handlers in `features/<feature>/hooks/`.
-4. Put domain decisions and transformations in
-   `features/<feature>/services/`.
-5. Put persistence, mock data, fixtures, and transport clients in
-   `features/<feature>/api/`.
-6. Keep feature types in `features/<feature>/types.ts` unless they are truly
-   shared by multiple features.
+Expo Router files in `app/` are thin route wrappers. Feature components render
+UI, hooks own screen state/actions, services own domain transformations, and
+API adapters own transport/persistence. Feature types live beside those layers.
+Screen-composition features such as Today combine other features' public
+components and hooks without reaching into their services or APIs.
 
-For glucose and medication data, preserve existing conversion, dose, schedule,
-and validation rules when moving or extending code. Structural changes should
-not change those rules or the values presented to users.
+Conversion, dose, schedule and validation rules stay in their owning domain.
+Changing composition or persistence does not change those rules or the values
+presented to users.
 
 ### Why these boundaries matter
 
@@ -292,7 +286,7 @@ not change those rules or the values presented to users.
   home in services, reducing accidental duplication or UI-specific variants.
 - **Testability:** services can be tested with plain inputs and typed API fakes,
   without rendering React Native components or configuring navigation.
-- **Replaceable data sources:** mock data, AsyncStorage, and future backend
+- **Replaceable data sources:** mock data, AsyncStorage, and backend
   clients are isolated in `api/`, so changing persistence does not require a
   screen rewrite.
 - **Predictable UI:** components stay focused on presentation, while hooks
@@ -341,24 +335,13 @@ screen expectations. It does not yet cover authenticated login, submission,
 history or persistence against PostgreSQL. That full flow still needs to be
 implemented and verified with a reachable backend and a dedicated test account.
 
-## Phase Scope
+## System scope
 
-Included:
+The mobile app combines an authenticated glucose flow with local prototype features. Registration, session restoration, token rotation, glucose submission and paginated read-only server history use the Django API. English is bundled; enabled non-English languages use the translation backend and validated public-resource cache.
 
-- Expo + React Native + TypeScript
-- Expo Router navigation
-- Today, History, and Settings tabs
-- Add Glucose screen
-- Mock glucose data and in-memory state
+`features/meals/` provides validated transport, services, schemas and account-scoped query hooks for the meal API. Meal screens and image recognition are absent. Medication and other prototype UI do not imply corresponding backend resources. Demo mode keeps its local behavior separate from authenticated server state.
 
-Not included yet:
-
-- Backend
-- REST API
-- Database
-- Authentication
-- Medication, habit, meal, activity, notification, HealthKit, Health Connect, or AI features
-
+[System documentation](../docs/README.md) links the [authentication patterns](../docs/mobile-api-auth.md), [localisation architecture](../docs/i18n-architecture.md) and [meal data layer](../docs/meal-logging/client.md).
 
 ## History
 
@@ -523,12 +506,12 @@ on later launches. Keep the recommendation object stable while the provider is
 mounted.
 
 `saveSettingsToBackend` is a typed async callback (`GlucoseSettingsBackend`).
-Implement it in an API service once an endpoint and authentication exist; it must
-reject on unsuccessful HTTP responses. The repository first persists locally,
+The default app has no connected glucose-settings endpoint. The repository
+first persists locally,
 then passes the complete snapshot to that callback. With no callback, no network
 request occurs and Care shows “Saved on this device. Backend not connected.”
 
-Example payload (proposed frontend contract, not an existing API):
+The callback receives the local settings snapshot, rather than an HTTP contract:
 
 ```json
 {
@@ -543,10 +526,10 @@ Example payload (proposed frontend contract, not an existing API):
 
 Backend errors retain local settings and expose a retry action. Writes are
 serialized and previously saved settings replay on launch when a callback is
-connected. Before production backend integration, add authenticated account
-scoping to local storage, load existing server settings at login, and agree on
-server validation, recommendation logic, and conflict/version handling. Backend
-sync is tested with an injected fake service; no live endpoint exists.
+connected. These settings are installation-local: there is no account-scoped
+server load, HTTP validation contract or cross-device conflict handling for this
+callback. Sync behavior is tested with an injected fake service; no live
+glucose-settings endpoint exists.
 
 Manual verification: open the app root to reach Home, open the target editor in
 Care, try an invalid range, save a custom range, check Home, switch units, and reload. In a custom
@@ -604,7 +587,7 @@ shown as form errors.
 
 Password reset is deferred and tracked by `TODO(auth)` in
 `server/accounts/urls.py`; email verification and password reset are also on the
-checklist in `docs/mobile_api_auth_integration_plan.md`.
+[authentication reference](../docs/mobile-api-auth.md).
 
 Auth follows the same feature layers as glucose:
 
@@ -674,8 +657,8 @@ deliberately; loopback-only publication is not reachable over Wi-Fi.
   retain their three-place precision until display formatting.
 - API records have a read-only detail view. Direct links to older records require
   loading their history page first; individual record fetching, server edits,
-  deletion, and server tag management remain follow-ups. Demo mode retains the
-  local editor.
+  deletion, and server tag management are not connected in the mobile UI. Demo
+  mode retains the local editor.
 
 These choices follow [TanStack's React Native guidance](https://tanstack.com/query/latest/docs/framework/react/react-native)
 and [query invalidation guidance](https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation).

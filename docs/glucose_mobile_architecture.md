@@ -1,4 +1,4 @@
-# Glucose feature implementation golden path
+# Glucose mobile architecture
 
 Keep the glucose feature organized under `features/glucose/`:
 
@@ -64,6 +64,6 @@ do not import TanStack, API clients, or services directly.
 
 ## Glucose precision contract
 
-The API request schema should accept submitted glucose values with up to two fractional digits. The response schema should allow canonical glucose values in mg/dL with up to three fractional digits. Keep the request and response schemas separate so the response schema does not accidentally limit the precision returned by the backend.
+The API request schema accepts submitted glucose values with up to two fractional digits. The response schema permits canonical glucose values in mg/dL with up to three fractional digits. Keep the request and response schemas separate so the response schema does not accidentally limit the precision returned by the backend.
 
-The API client can map backend field names to the mobile app's model where they differ, such as snake_case API fields to camelCase mobile fields.
+The API/service boundary maps snake_case backend fields to camelCase mobile records while retaining original entered values and units.

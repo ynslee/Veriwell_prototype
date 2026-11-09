@@ -47,7 +47,7 @@ export interface ImageUploadGrant { imageId: string; uploadUrl: string; method: 
 export type MealServiceErrorKind = "authentication" | "network" | "timeout" | "http" | "invalid_response";
 export interface MealServiceError { kind: MealServiceErrorKind; status?: number; code?: string; details?: unknown }
 
-/** Operational phase-one contract. Photo/recognition methods stay deferred. */
+/** Implemented deterministic service surface. Image/recognition methods are excluded. */
 export type MealDataService = Omit<MealService,
   "createUpload" | "confirmImage" | "getImage" | "getImageReadUrl" |
   "startAnalysis" | "getAnalysis" | "cancelAnalysis">;

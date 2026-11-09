@@ -15,7 +15,7 @@ Implemented by `server/translations/`, with URL wiring in `server/config/urls.py
 }
 ```
 
-Resources are nested JSON objects with string leaves. English is permanently bundled by the app; only non-English languages need downloading. Finnish and Swedish currently contain **English placeholders, needing translation**.
+Resources are nested JSON objects with string leaves. English is permanently bundled by the app; only non-English languages need downloading. English, Finnish, Swedish and German have locale resources; availability follows the enabled language registry. See [localisation architecture](i18n-architecture.md) for selection and cache behavior.
 
 The server serializes deterministically as UTF-8, hashes the exact response bytes with SHA-256 and returns a quoted strong `ETag`. It honors `If-None-Match`, including validator lists, weak comparison for GET, and `*`, with an empty 304 response. Both 200 and 304 carry `ETag` and `Cache-Control: no-cache`. Browser CORS configuration permits `If-None-Match` and exposes `ETag`. No CDN configuration is required by this implementation.
 
@@ -30,7 +30,7 @@ cd mobile
 npm run i18n:server-assets
 ```
 
-Local Python execution reads `server/translation-assets/` by default; `I18N_TRANSLATIONS_ROOT` can override it. Docker uses a repository-root build context and a small Node build stage to generate `/opt/translations/`. The final Python image includes those assets without requiring Node at runtime. Compose mounts locale source read-only for local editing. Rebuild after changing registry availability. A separate backend repository is not currently involved; a future split would need an explicit package/publish contract.
+Local Python execution reads `server/translation-assets/` by default; `I18N_TRANSLATIONS_ROOT` can override it. Docker uses a repository-root build context and a small Node build stage to generate `/opt/translations/`. The final Python image includes those assets without requiring Node at runtime. Compose mounts locale source read-only for local editing. Rebuild after changing registry availability. Client locale source and backend packaging share this repository.
 
 ## Release manifests
 
@@ -92,7 +92,7 @@ Keep historical keys in English and the relevant locale files while a supported 
 
 ## Release tooling and CI
 
-The scripts are provider-independent. No EAS package, account, project configuration or publishing workflow is introduced. A future EAS hook can call the same commands with the same metadata.
+The scripts are provider-independent. No EAS package, account, project configuration or publishing workflow is introduced. The scripts expose the same release metadata independently of a store/OTA provider.
 
 From `mobile/`, configure `I18N_APP_VERSION`, `I18N_RUNTIME_VERSION`, `I18N_BUILD_NUMBER`, `I18N_RELEASE_KIND` (`build` or `update`), and `I18N_UPDATE_ID` for updates. `I18N_GIT_SHA` defaults to the checked-out commit; `I18N_MANIFEST_PATH` defaults to `artifacts/i18n-release.json`.
 
@@ -111,6 +111,6 @@ Existing store/OTA publishing automation does not exist in this repo, so connect
 
 ## Operations
 
-Apply the new Django migration and reapply `server/postgres/grant-local-app-privileges.sql` before deploying this version. The new translation tables contain release/key metadata, not account preferences or health records. App profile language synchronization is not implemented. Enabling Finnish/Swedish in native OS language settings requires a **new native build**, not an OTA update.
+Translation tables store release/key metadata, independently of account preferences and health records. Schema and grants follow the [backend setup](../server/README.md#migrations-and-checks). App profile language synchronization is not implemented. Changes to native supported locales require a **new native build**, not an OTA update.
 
-Translators' submission/review process and minimum client-schema enforcement remain decisions documented in the Phase 3 report.
+Translators edit the repository locale JSON. There is no translator submission/review service or minimum-client-schema enforcement endpoint.

@@ -1,6 +1,6 @@
 # Glucose Entries, Contexts, and Tags — Data Model & API Specification
 
-**Status:** Adopted design  
+**Status:** Implemented REST contract<br>
 **Version:** 1.3<br>
 **API base path:** `/api/v1`
 **Database:** PostgreSQL  
@@ -40,12 +40,12 @@ A glucose entry has one context and zero or more tags. A tag can be assigned to 
 
 Constraints:
 
-- `glucose_mg_dl > 0`; additional physiologically appropriate validation is enforced at the API boundary.
+- `glucose_mg_dl > 0`; API numeric range and precision checks are technical input limits, not clinical validation.
 - `measured_at` must be a valid timestamp with timezone.
 - `glucose_mg_dl` is canonical and always uses `mg/dL`, independent of display preferences.
 - `original_value` and `original_unit` are required for every entry. They preserve the submitted/source value and unit; integrations that receive canonical mg/dL store that value with `original_unit="mg/dL"`.
 - `created_at` and `updated_at` are server-maintained.
-- `source=device` is permitted only through an authorized device ingestion flow; the standard manual-entry endpoint uses `source=manual`.
+- The standard endpoint accepts only `source=manual`. The model can represent `device`, but no device-ingestion API is installed.
 
 ### 2.2 `glucose_context` enum
 
@@ -65,7 +65,7 @@ The canonical identifiers are `after_meal` and `bedtime` (not `after_emeal` or `
 | Value | Meaning |
 |---|---|
 | `manual` | Entered manually by the user |
-| `device` | Received through an authorized device integration |
+| `device` | Reserved device-origin records; no ingestion endpoint is installed |
 
 ### 2.4 `tags`
 
@@ -357,7 +357,7 @@ Updates the measurement and/or its tag assignments atomically.
 - `[]`: remove all associations.
 - Nonempty array: replace associations with the specified set.
 
-Existing archived-tag assignments may be retained during unrelated edits or included unchanged in a replacement set. Archived tags cannot be newly assigned to an entry; they must first be restored. Updates to measurements with `source=device` are subject to the device-data policy.
+Existing archived-tag assignments may be retained during unrelated edits or included unchanged in a replacement set. Archived tags cannot be newly assigned to an entry; they must first be restored. The manual API rejects updates and deletion of measurements with `source=device`.
 
 **Response: `200 OK`** — Updated entry resource.
 
@@ -421,14 +421,8 @@ ON glucose_entry_tags (tag_id, glucose_entry_id);
 
 All API queries are user-scoped. Tag ownership and active status are validated transactionally when assigning tags.
 
-## 8. Scope and follow-up specifications
+## 8. Current boundaries
 
-The following are not part of this API version and require separate specifications before implementation:
+The API implements manual glucose/tag operations and the numeric conversion rules above. It has no device-ingestion endpoint, creation idempotency key, offline write queue or clinical recommendation engine. Device-origin rows can be represented by the model but cannot be created, edited or deleted through the manual endpoint.
 
-- Device integration, trusted provenance, and device-measurement update rules.
-- Clinical validation thresholds, unit-conversion precision, and measurement rounding policy.
-- Data-retention, audit logging, and permanent deletion requirements.
-- Maximum tags per measurement and any future changes to the usage-based ranking rules.
-- Optional tag colors, icons, and historical label snapshots.
-
-These extensions do not change the core relational model or the defined tag-assignment semantics.
+Tag colors/icons and frozen historical tag labels are absent. Account export/erasure and a physical health-data retention/purge workflow are not implemented. These limits are independent of the RLS and relational checks that enforce the existing API's account boundaries.

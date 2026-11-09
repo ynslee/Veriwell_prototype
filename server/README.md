@@ -111,7 +111,7 @@ For Python tooling outside Docker, first run `npm run i18n:server-assets` in `mo
   unavailable.
 - `GET /api/schema/` serves the OpenAPI schema.
 - `GET /api/docs/` serves Swagger UI for the schema.
-- Identity and glucose endpoints use the `/api/v1/` prefix and require bearer
+- Identity, glucose and meal endpoints use the `/api/v1/` prefix and require bearer
   authentication, except registration and token endpoints.
 
 Health responses contain no database or environment details. Liveness does not
@@ -152,8 +152,9 @@ blacklist records should be pruned periodically with Django's
 `python manage.py flushexpiredtokens` command. Email verification, password
 recovery, account deletion, and compliance review are outside this identity
 foundation.
-Password reset is tracked by `TODO(auth)` in `accounts/urls.py` and the deferred
-checklist in `docs/mobile_api_auth_integration_plan.md` at the repository root.
+Password reset is tracked by `TODO(auth)` in `accounts/urls.py`. The
+[authentication reference](../docs/mobile-api-auth.md) describes the current
+session and account boundaries.
 
 The Expo client registers at `/auth/register`, signs in at `/auth/login`, and
 stores only the rotating refresh token in iOS Keychain/Android Keystore. Expo
@@ -196,7 +197,7 @@ docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell <
 
 ## Glucose and tags API
 
-The glucose/tag contract is in [`../../docs/glucose_entries_tags_api_spec.md`](../../docs/glucose_entries_tags_api_spec.md).
+The glucose/tag contract is in [`../docs/glucose_entries_tags_api_spec.md`](../docs/glucose_entries_tags_api_spec.md).
 Implemented resources are:
 
 - `GET`, `POST /api/v1/tags`
@@ -233,7 +234,9 @@ PostgreSQL enforces tenant policies on glucose entries, tags, and their join
 table. Each authenticated request sets a transaction-local account UUID after
 authentication. The web container uses `veriwell_app`, which is `NOSUPERUSER
 NOBYPASSRLS` and has DML access only to auth, account-profile, token-blacklist,
-and glucose/tag tables and the sequences those writes require. The bootstrap
+glucose/tag, translation and meal tables with the specific privileges those
+features require. Immutable meal/source history has no general UPDATE/DELETE
+grant; construction only permits UPDATE(sealed_at). The bootstrap
 administrator bypasses RLS and must be reserved for migrations and trusted
 database administration.
 
@@ -292,18 +295,26 @@ limits; this development setup has no load-test results or performance claim.
   controls, encryption, and regulatory obligations require deployment-specific
   decisions.
 
-## Deterministic meal logging
+## Meal logging
 
-The `meals` app implements provider food revisions, private custom foods, portion
-previews, immutable saved meals/edit history, simple symptoms and display preferences.
-Photo upload and recognition are deferred. Apply the additive migrations with the
-migration role and reapply `postgres/grant-local-app-privileges.sql` before using the
-new endpoints. The runtime role keeps RLS and cannot rewrite sealed snapshots.
+The `meals` app stores the food catalogue, private custom foods, meal revisions,
+portion/nutrition snapshots, simple symptoms and display preferences in the same
+PostgreSQL database as the rest of the API. Saved revisions are immutable;
+conditional edits append history. Creation uses idempotency keys. Meal screens,
+photo storage and recognition are absent.
 
-See [implementation/setup](../docs/meal-logging/implementation.md) for endpoint scope,
-Fineli/FDC limitations, explicit source imports, retention maintenance and validation.
-The proof of concept uses `python manage.py import_fineli ARCHIVE --retrieved-at TIMESTAMP`
-to load the official Fineli ZIP and select local-only Fineli search. Add `--dry-run`
-to validate without writes. No API key or additional service is needed for this path.
-The existing `/api/schema/` publishes OpenAPI 3.1 and the same meal schemas used by
-runtime request validation. FDC credentials are server-only and optional.
+The Fineli catalogue is loaded by the `import_fineli` management command with
+its archive path and `--retrieved-at` timestamp; `--dry-run` validates it. Successful import
+selects local-only Fineli search, including empty results without remote calls.
+The catalogue persists in the existing Compose database volume; imports are
+explicit setup/refresh operations, not startup downloads. Optional FDC credentials
+remain server-only and its provider is disabled by default.
+
+[Meal documentation](../docs/meal-logging/README.md) covers the data model,
+[REST API](../docs/meal-logging/api.md),
+[providers](../docs/meal-logging/providers.md),
+[mobile layer](../docs/meal-logging/client.md) and
+[operations](../docs/meal-logging/operations.md).
+`server/meals/contract.json` defines runtime meal validation, published OpenAPI 3.1
+schemas and generated client validators. There is no second documentation-only
+ORM/schema to apply.

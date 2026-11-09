@@ -1,4 +1,5 @@
-/** Design-only wire DTOs derived from docs/meal-logging/openapi.yaml. */
+/** Wire declarations; deterministic runtime schemas derive from server/meals/contract.json.
+ * Reserved image/analysis types have no installed endpoints. */
 /** Decimal/UUID/time constraints require runtime validation when transport is implemented. */
 
 export type UUIDDto = string;
