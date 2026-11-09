@@ -1,0 +1,106 @@
+import { useEffect } from "react";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { Text as NativeText, TextInput } from "react-native";
+import { demoFoods } from "../../../fixtures/meals";
+import { useMealFlow, type MealFlow } from "../hooks/useMealFlow";
+import { IngredientPortion, ManualMeal } from "./ManualMeal";
+import { MealSummary } from "./MealSummary";
+import { LogMeal } from "./LogMeal";
+import { PrimaryButton } from "../../../components/PrimaryButton";
+
+jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: false } }));
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+
+let model: MealFlow;
+let renderer: ReactTestRenderer;
+function Harness({ startAtLog = false }: { startAtLog?: boolean }) {
+  const current = useMealFlow("manual-test", jest.fn());
+  useEffect(() => { model = current; });
+  return startAtLog && current.step === "log" ? <LogMeal model={current} />
+    : current.step === "portion" ? <IngredientPortion model={current} />
+    : current.step === "summary" ? <MealSummary model={current} /> : <ManualMeal model={current} />;
+}
+function press(label: string) {
+  const target = renderer.root.findAll(node => (node.props.accessibilityLabel === label || node.props.label === label) && typeof node.props.onPress === "function")[0];
+  act(() => target.props.onPress());
+}
+const texts = () => renderer.root.findAllByType(NativeText).map(node => node.props.children);
+afterEach(() => act(() => renderer?.unmount()));
+
+it.each([
+  ["Log manually", "search"],
+  ["Add a photo", "photo"]
+])("requires a meal name before %s, focuses it, then continues", async (label, nextStep) => {
+  await act(async () => { renderer = create(<Harness startAtLog />); });
+  const focus = jest.fn();
+  const scrollTo = jest.fn();
+  Object.defineProperty(model.mealNameRef, "current", { value: { focus }, writable: true });
+  Object.defineProperty(model.scrollViewRef, "current", { value: { scrollTo }, writable: true });
+  expect(texts()).not.toContain("Please fill in the meal name.");
+  const button = renderer.root.findAllByType(PrimaryButton).find(node => node.props.label === label)!;
+  expect(button.props.disabled).not.toBe(true);
+  act(() => button.props.onPress());
+  expect(model.step).toBe("log");
+  expect(texts()).toContain("Please fill in the meal name.");
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
+  act(() => model.changeMetadata("name", "   "));
+  press(label);
+  expect(model.step).toBe("log");
+  act(() => model.changeMetadata("name", "Rice lunch"));
+  expect(texts()).not.toContain("Please fill in the meal name.");
+  press(label);
+  expect(model.step).toBe(nextStep);
+});
+
+it("offers three rice fixtures, searches the catalog, and restores examples on clearing", async () => {
+  await act(async () => { renderer = create(<Harness />); });
+  expect(model.results.map(food => food.name)).toEqual(["Brown rice, cooked", "White rice, cooked", "Basmati rice, cooked"]);
+  const search = renderer.root.findByType(TextInput);
+  await act(async () => { search.props.onChangeText("CHICKEN"); });
+  expect(model.results.map(food => food.id)).toEqual(["chicken"]);
+  await act(async () => { search.props.onChangeText("rice"); });
+  expect(model.results).toHaveLength(3);
+  await act(async () => { search.props.onChangeText(""); });
+  expect(model.results).toHaveLength(3);
+});
+
+it("adds servings, changes preparation, edits a portion and reviews without mutating fixtures", async () => {
+  const original = JSON.stringify(demoFoods);
+  await act(async () => { renderer = create(<Harness />); });
+  act(() => { model.changeMetadata("name", "Rice lunch"); model.go("search"); });
+  press("Add Brown rice, cooked");
+  press("Serving");
+  expect(model.amount).toBe("1");
+  act(() => renderer.root.findByType(TextInput).props.onChangeText("2"));
+  expect(model.grams).toBe(300);
+  press("Change cooking method");
+  press("Steamed");
+  press("Add to meal");
+  expect(model.step).toBe("search");
+  expect(model.session.draft.ingredients[0]).toMatchObject({ grams: 300, method: "steamed", source: "manual" });
+  const id = model.session.draft.ingredients[0].id;
+  press("Edit Brown rice, cooked");
+  act(() => renderer.root.findByType(TextInput).props.onChangeText("200"));
+  press("Update ingredient");
+  expect(model.session.draft.ingredients).toHaveLength(1);
+  expect(model.session.draft.ingredients[0]).toMatchObject({ id, grams: 200, method: "steamed" });
+  press("Review meal");
+  expect(model.step).toBe("summary");
+  expect(texts()).toContain("Brown rice, cooked");
+  expect(JSON.stringify(demoFoods)).toBe(original);
+});
+
+it("blocks invalid portions and cancels without adding an ingredient", async () => {
+  await act(async () => { renderer = create(<Harness />); });
+  act(() => model.go("search"));
+  press("Add White rice, cooked");
+  act(() => renderer.root.findByType(TextInput).props.onChangeText("0"));
+  expect(model.grams).toBeNull();
+  expect(texts()).toContain("Enter a positive portion of up to 10,000 g.");
+  act(() => model.addPortion());
+  expect(model.session.draft.ingredients).toEqual([]);
+  press("Back to ingredients");
+  expect(model.step).toBe("search");
+  expect(model.session.draft.ingredients).toEqual([]);
+});

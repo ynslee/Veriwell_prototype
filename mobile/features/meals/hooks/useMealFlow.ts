@@ -1,26 +1,30 @@
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, Keyboard, type ScrollViewInstance } from "react-native";
+import { BackHandler, Keyboard, type ScrollViewInstance, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
 import { customFoodNameSchema, mealNameSchema, validMealTimestamp } from "../schema/meal";
-import { amountInGrams, analysePhoto, convertPortion, beginMealEditor, cancelMealEditor, hasDemoGi, loadMealSession, newMeal, nutrients, searchFoods, saveMeal, canSaveMeals, setMealCaloriePreference, mealMetadataPatch, upsertMealIngredient, removeMealIngredient, photoMealIngredients, mergeReviewedPhotoIngredients, createCustomMealFood, toggleMealSymptom } from "../services/meals";
+import { amountInGrams, analysePhoto, convertPortion, beginMealEditor, cancelMealEditor, hasDemoGi, loadMealSession, newMeal, nutrients, searchFoods, saveMeal, canSaveMeals, setMealCaloriePreference, mealMetadataPatch, upsertMealIngredient, removeMealIngredient, photoMealIngredients, mergeReviewedPhotoIngredients, createCustomMealFood, toggleMealSymptom, filterSavedMeals, deleteSavedMeal } from "../services/meals";
 import type { Food, Ingredient, MealSession, MealStep, PortionUnit, SavedMeal } from "../types";
 
 export function useMealFlow(accountId: string, onExit?: () => void) {
   const { t } = useTranslation(["today", "common"]);
   const timePreferences = useTimePreferences();
   const [session, setSession] = useState(() => loadMealSession(accountId));
+  const mealNameRef = useRef<TextInputInstance>(null);
+  const [nameAttempted, setNameAttempted] = useState(false);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const sessionRef = useRef(session);
   const [step, setStep] = useState<MealStep>(() => session.editor ? "editor" : "log");
   const [trail, setTrail] = useState<MealStep[]>([]);
   const [metadata, setMetadata] = useState(() => ({ name: session.draft.name, ...getMeasurementDateTimeInputs(session.draft.measuredAt) }));
+  const [savedQuery, setSavedQuery] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<SavedMeal | null>(null);
   const [query, updateQuery] = useState("");
   const [results, setResults] = useState<Food[]>([]);
   const [searchLoading, setSearchLoading] = useState(true);
-  const [error, setError] = useState<"search" | "analysis" | "save" | null>(null);
+  const [error, setError] = useState<"search" | "analysis" | "save" | "delete" | null>(null);
   const [searchAttempt, setSearchAttempt] = useState(0);
   const [food, setFood] = useState<Food | null>(null);
   const [ingredientId, setIngredientId] = useState<string | null>(null);
@@ -56,10 +60,12 @@ export function useMealFlow(accountId: string, onExit?: () => void) {
   function go(next: MealStep) {
     Keyboard.dismiss();
     if (next === "summary") setAdvanced(true);
+    setPendingDelete(null);
     setTrail(history => [...history, step]); setStep(next); setError(null);
   }
   function back() {
     Keyboard.dismiss();
+    if (pendingDelete) { if (!savingRef.current) setPendingDelete(null); return; }
     if (analysing) { operation.current++; setAnalysing(false); }
     setGiOpen(false); setCaloriesOpen(false); setError(null);
     if (step === "editor") {
@@ -91,6 +97,16 @@ export function useMealFlow(accountId: string, onExit?: () => void) {
   const timestamp = validMealTimestamp(metadata.date, metadata.time);
   const nameValid = mealNameSchema.safeParse(metadata.name).success;
   const metadataValid = nameValid && !!timestamp;
+  function beginLogging(next: "photo" | "search") {
+    if (!nameValid) {
+      setNameAttempted(true);
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      mealNameRef.current?.focus();
+      return;
+    }
+    setNameAttempted(false);
+    go(next);
+  }
   function changeMetadata(field: "name" | "date" | "time", value: string) {
     const next = { ...metadata, [field]: value }; setMetadata(next);
     updateDraft(mealMetadataPatch(next, field));
@@ -151,11 +167,33 @@ export function useMealFlow(accountId: string, onExit?: () => void) {
     } catch { if (mounted.current) setError("save"); }
     finally { savingRef.current = false; if (mounted.current) setSaving(false); }
   }
+  function requestDelete(meal: SavedMeal) {
+    if (!canSaveMeals() || savingRef.current) return;
+    setError(null); setPendingDelete(meal);
+  }
+  function cancelDelete() {
+    if (savingRef.current) return;
+    setPendingDelete(null); setError(null);
+  }
+  async function confirmDelete() {
+    if (!pendingDelete || savingRef.current || !canSaveMeals()) return;
+    savingRef.current = true; setSaving(true);
+    try {
+      const records = await deleteSavedMeal(accountId, pendingDelete.id);
+      if (!mounted.current) return;
+      commit({ ...sessionRef.current, ...records });
+      if (viewed?.id === pendingDelete.id) setViewed(null);
+      setPendingDelete(null); setError(null);
+    } catch { if (mounted.current) setError("delete"); }
+    finally { savingRef.current = false; if (mounted.current) setSaving(false); }
+  }
   function startNew() {
+    setNameAttempted(false);
     const draft = newMeal(); commit({ ...cancelMealEditor(sessionRef.current), draft }); setMetadata({ name: draft.name, ...getMeasurementDateTimeInputs(draft.measuredAt) });
     setViewed(null); setAdvanced(false); setPhoto(null); setSuggestions([]); setTrail([]); setStep("log");
   }
   function openEditor(meal: SavedMeal, mode: "edit" | "reuse") {
+    setNameAttempted(false);
     const next = beginMealEditor(sessionRef.current, meal, mode);
     editorViewed.current = viewed;
     commit(next);
@@ -169,7 +207,8 @@ export function useMealFlow(accountId: string, onExit?: () => void) {
   }
   const activeMeal = viewed && step === "summary" ? viewed : session.draft;
   return {
-    t, step, go, back, scrollViewRef, session, metadata, metadataValid, nameValid, timestamp, changeMetadata,
+    t, step, go, back, scrollViewRef, mealNameRef, nameError: nameAttempted && !nameValid, beginLogging, session, metadata, metadataValid, nameValid, timestamp, changeMetadata,
+    savedQuery, setSavedQuery, filteredSavedMeals: filterSavedMeals(session.saved, savedQuery), pendingDelete, requestDelete, cancelDelete, confirmDelete,
     query, setQuery: (value: string) => { setSearchLoading(true); updateQuery(value); }, results, searchLoading, retrySearch: () => { setSearchLoading(true); setSearchAttempt(x => x + 1); }, error,
     food, amount, setAmount, unit, changeUnit, method, setMethod, grams, openFood, addPortion, ingredientId, removeIngredient,
     photo, setPhoto, analysing, analyse, suggestions, setSuggestions, acceptPhoto,

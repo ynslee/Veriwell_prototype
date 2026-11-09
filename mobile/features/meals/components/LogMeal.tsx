@@ -18,23 +18,24 @@ export function LogMeal({ model: m }: { model: MealFlow }) {
     <Text variant="body" tone="muted">{t("today:meal.startDescription")}</Text>
     <MealDetails model={m} />
     <MealCard>
-      <Text variant="title">{t("today:meal.manualTitle")}</Text>
-      <Text variant="small" tone="muted">{t("today:meal.manualDescription")}</Text>
-      <MealAction label={t("today:meal.logManually")} disabled={!m.metadataValid} onPress={() => m.go("search")} />
-    </MealCard>
-    <MealCard>
       <Text variant="title">{t("today:meal.aiTitle")}</Text>
       <Text variant="small" tone="muted">{t("today:meal.aiDescription")}</Text>
-      <MealAction label={t("today:meal.addPhoto")} disabled={!m.metadataValid} onPress={() => m.go("photo")} />
+      <MealAction label={t("today:meal.addPhoto")} onPress={() => m.beginLogging("photo")} />
+    </MealCard>
+    <MealCard>
+      <Text variant="title">{t("today:meal.manualTitle")}</Text>
+      <Text variant="small" tone="muted">{t("today:meal.manualDescription")}</Text>
+      <MealAction label={t("today:meal.logManually")} onPress={() => m.beginLogging("search")} />
     </MealCard>
     <MealCard>
       <Text variant="section-title">{t("today:meal.recentTitle")}</Text>
       <Text variant="small" tone="muted">{t("today:meal.recentDescription")}</Text>
       {m.session.saved.length ? m.session.saved.slice(0, 3).map(meal => <View key={meal.id} className="flex-row items-center gap-md py-sm">
-        <View className="min-w-0 flex-1 gap-sm">
+        <Pressable accessibilityRole="button" accessibilityLabel={meal.name} accessibilityHint={t("today:meal.viewSaved")}
+          onPress={() => m.viewSaved(meal)} className="min-h-touch-compact min-w-0 flex-1 justify-center gap-sm">
           <Text variant="body" weight="semibold">{meal.name}</Text>
           <Text variant="caption" tone="muted">{m.formatDateTime(meal.measuredAt)}</Text>
-        </View>
+        </Pressable>
         <MealUseButton mealName={meal.name} onPress={() => m.reuse(meal)} />
       </View>) : <Text variant="small" tone="muted">{t("today:meal.noRecent")}</Text>}
       <MealAction secondary label={t("today:meal.seeAllSavedMeals")} onPress={() => m.go("history")} />
@@ -45,8 +46,7 @@ export function LogMeal({ model: m }: { model: MealFlow }) {
 export function MealDetails({ model: m, hint }: { model: MealFlow; hint?: string }) {
   const { t } = m;
   return <MealCard>
-      <MealField label={t("today:meal.mealName")} value={m.metadata.name} maxLength={100} placeholder={t("today:meal.namePlaceholder")} onChangeText={value => m.changeMetadata("name", value)} />
-      {!m.nameValid ? <Text variant="caption" tone="muted">{t("today:meal.nameRequired")}</Text> : null}
+      <MealField inputRef={m.mealNameRef} error={m.nameError ? t("today:meal.nameRequired") : undefined} label={t("today:meal.mealName")} value={m.metadata.name} maxLength={100} placeholder={t("today:meal.namePlaceholder")} onChangeText={value => m.changeMetadata("name", value)} />
       <View className="gap-sm py-sm" accessibilityRole="radiogroup" accessibilityLabel={t("today:meal.mealType")}>
         <Text variant="label">{t("today:meal.mealType")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"

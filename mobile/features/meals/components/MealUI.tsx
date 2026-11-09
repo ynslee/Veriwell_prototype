@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps, type TextInputInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "../../../components/ui/Text";
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -11,13 +11,16 @@ import type { Ingredient } from "../types";
 export function MealCard({ children }: { children: ReactNode }) {
   return <View className="gap-sm rounded-md border border-border bg-surface p-lg">{children}</View>;
 }
-export function MealField({ label, ...props }: TextInputProps & { label: string }) {
-  return <View className="min-w-0 gap-xs">
-    <Text variant="caption" tone="muted">{label}</Text>
-    <TextInput accessibilityLabel={label} {...props} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax}
+export function MealField({ label, inset = false, error, inputRef, ...props }: TextInputProps & { label: string; inset?: boolean; error?: string; inputRef?: Ref<TextInputInstance> }) {
+  return <View className={inset ? "min-w-0 gap-xs rounded-xl border border-border bg-surface p-lg" : "min-w-0 gap-xs"}>
+    <View className="flex-row flex-wrap items-center gap-sm">
+      <Text variant="caption" tone="muted">{label}</Text>
+      {error ? <Text variant="caption" tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text> : null}
+    </View>
+    <TextInput ref={inputRef} aria-invalid={!!error} accessibilityLabel={label} {...props} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax}
       placeholderTextColor={colors.disabled}
-      className={`min-h-input rounded-md border border-border bg-surface px-md py-sm text-text ${props.multiline ? "min-h-notes-min" : ""}`}
-      style={{ fontSize: typography.body.size, lineHeight: typography.body.lineHeight }} />
+      className={`bg-surface text-text ${inset ? "min-h-touch-compact" : "min-h-input rounded-md border border-border px-md py-sm"} ${props.multiline ? "min-h-notes-min" : ""}`}
+      style={{ fontSize: inset ? typography["section-title"].size : typography.body.size, lineHeight: inset ? typography["section-title"].lineHeight : typography.body.lineHeight }} />
   </View>;
 }
 export function MealAction({ label, onPress, disabled, secondary = false }: { label: string; onPress: () => void; disabled?: boolean; secondary?: boolean }) {
@@ -37,7 +40,7 @@ export function MealChip({ label, selected = false, onPress, disabled = false }:
     <Text variant="small" constrained weight="semibold" tone={selected ? "inverse" : "default"}>{label}</Text>
   </Pressable>;
 }
-export function MealDialog({ title, open, close, children }: { title: string; open: boolean; close: () => void; children: ReactNode }) {
+export function MealDialog({ title, open, close, children, closeLabel }: { title: string; open: boolean; close: () => void; children: ReactNode; closeLabel?: string }) {
   const { t } = useTranslation(["today"]);
   return <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
     <KeyboardAvoidingView behavior={Platform.select({ ios: "padding", android: undefined })} className="flex-1">
@@ -47,7 +50,7 @@ export function MealDialog({ title, open, close, children }: { title: string; op
           <ScrollView className="w-full shrink grow-0" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-lg p-lg">
             <Text variant="section-title" accessibilityRole="header">{title}</Text>
             {children}
-            <MealAction secondary label={t("today:meal.close")} onPress={close} />
+            <MealAction secondary label={closeLabel ?? t("today:meal.close")} onPress={close} />
           </ScrollView>
         </View>
       </SafeAreaView>

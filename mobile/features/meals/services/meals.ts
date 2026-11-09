@@ -1,4 +1,4 @@
-import { analyseDemoPhoto, newMockMealId, canSaveMockMeals, readMockMealRecords, resetMockMeals, searchDemoFoods, upsertMockMeal, writeMockCaloriePreference } from "../api/mockMeals";
+import { analyseDemoPhoto, newMockMealId, canSaveMockMeals, readMockMealRecords, resetMockMeals, searchDemoFoods, upsertMockMeal, writeMockCaloriePreference, deleteMockMeal } from "../api/mockMeals";
 import { customFoodNameSchema, mealDraftSchema, mealNameSchema, portionSchema, validMealTimestamp } from "../schema/meal";
 import type { Food, Ingredient, MealDraft, MealSession, PortionUnit, SavedMeal } from "../types";
 
@@ -62,6 +62,14 @@ export function loadMealSession(accountId: string): MealSession {
 export const canSaveMeals = canSaveMockMeals;
 export const resetMealMocks = resetMockMeals;
 export const setMealCaloriePreference = writeMockCaloriePreference;
+export const deleteSavedMeal = deleteMockMeal;
+export function filterSavedMeals(meals: SavedMeal[], query: string): SavedMeal[] {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return meals.filter(meal => {
+    const searchable = [meal.name, ...meal.ingredients.map(item => item.food.name)].join(" ").toLowerCase();
+    return terms.every(term => searchable.includes(term));
+  });
+}
 export async function saveMeal(accountId: string, session: MealSession): Promise<{ meal: SavedMeal; session: MealSession }> {
   const parsed = mealDraftSchema.safeParse(session.draft);
   if (!parsed.success) throw new Error("INVALID_MEAL");

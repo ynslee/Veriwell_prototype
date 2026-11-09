@@ -10,6 +10,9 @@ export const demoFoods: Food[] = [
   { id: "broccoli", name: "Broccoli", servingGrams: 80, carbs: 7, protein: 2.4, fat: 0.4, method: "steamed" }
 ];
 
+/** Featured examples on the manual ingredient search screen. */
+export const manualFoodExamples = demoFoods.filter(food =>
+  ["brown-rice", "white-rice", "basmati"].includes(food.id));
 
 const ingredient = (food: Food, grams: number): Ingredient => ({
   id: `example-${food.id}`, food: { ...food }, grams, method: food.method, source: "manual"

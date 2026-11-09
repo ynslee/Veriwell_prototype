@@ -54,3 +54,33 @@ it("shows the viewed saved meal's symptoms rather than the current draft's", asy
   expect(text()).not.toContain("Bloating");
   expect(text()).not.toContain("No symptoms");
 });
+
+it("shows calories inside meal composition only when enabled", async () => {
+  await act(async () => { renderer = create(<Harness />); });
+  act(() => model.reuse(createDemoMeals()[0]));
+  act(() => model.review());
+  expect(text()).not.toContain("Estimated energy");
+  expect(text()).not.toContain("Demo estimate from ingredients and portions.");
+  const toggle = renderer.root.findAll(node => node.props.accessibilityLabel === "Show kcal"
+    && typeof node.props.onValueChange === "function")[0];
+  await act(async () => { await toggle.props.onValueChange(true); });
+  expect(model.session.showCalories).toBe(true);
+  expect(text()).toContain("Demo estimate from ingredients and portions.");
+  const ordered = renderer.root.findAll(node => node.props.accessibilityLabel === "Meal composition"
+    || (typeof node.props.accessibilityLabel === "string" && node.props.accessibilityLabel.startsWith("Estimated energy:")));
+  expect(ordered[0].props.accessibilityLabel).toMatch(/^Estimated energy:/);
+  expect(renderer.root.findAll(node => typeof node.props.accessibilityLabel === "string"
+    && node.props.accessibilityLabel.startsWith("Estimated energy:")).length).toBeGreaterThan(0);
+  await act(async () => { await toggle.props.onValueChange(false); });
+  expect(text()).not.toContain("Demo estimate from ingredients and portions.");
+});
+
+it("does not show a partial energy total when an ingredient has unknown nutrients", async () => {
+  await act(async () => { renderer = create(<Harness />); });
+  const meal = createDemoMeals()[0];
+  act(() => model.reuse({ ...meal, ingredients: [{ ...meal.ingredients[0], food: { ...meal.ingredients[0].food, carbs: null } }] }));
+  act(() => model.review());
+  await act(async () => { await model.toggleCalories(); });
+  expect(text()).toContain("Energy is unavailable because one or more ingredients have unknown nutrients.");
+  expect(text()).not.toContain("Demo estimate from ingredients and portions.");
+});

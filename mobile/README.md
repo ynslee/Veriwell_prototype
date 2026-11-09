@@ -394,6 +394,17 @@ implementation lives in `features/meals/`.
 - Editable meal dialogs use keyboard avoidance inside the modal, bounded scrolling,
   and the shared dialog radius so their fields and actions can remain reachable.
 
+On Log meal, Add a photo and Log manually require a meal name. Pressing either
+with an empty name scrolls to and focuses the name field, with an error beside
+its label.
+
+Manual ingredient search opens with three rice examples from `fixtures/meals.ts`:
+Brown rice, cooked; White rice, cooked; and Basmati rice, cooked. Searching
+filters the full fixture catalog; clearing the query restores these examples.
+Add opens a portion editor with grams/servings, a cooking-method picker, and
+scaled demo nutrients. Confirmed ingredients can be edited or removed before
+review. The initial meal stays empty until ingredients are confirmed.
+
 Meal logging supports fixture-backed saves and edits in **mock mode**, using the
 same pattern as `features/glucose/api/mockGlucoseEntriesApi.ts`. Run
 `npm run start:mock`. The feature API module initializes account-scoped
@@ -405,8 +416,14 @@ portions, cooking methods, notes, and symptoms in this in-memory mock repository
 The blue text-only Edit action opens an existing record; Save changes retains
 its ID and original measurement/saved timestamps and updates updatedAt. Use this
 meal creates a new ID and clears notes and symptoms from the prior occasion.
-Recent and saved meal cards place a transparent blue Use text action at the
-right of the meal details, with an accessible label naming the meal.
+Saved meals can be searched by meal name or ingredient, ignoring case. Each
+saved card places Edit, Use, and a red trash icon together at the top right.
+Deletion requires confirmation, and Cancel keeps the meal. Confirmed deletions
+update only the current account’s in-memory mock records and reset on reload.
+Recent meal cards place a transparent blue Use text action at the right of the
+meal details, with an accessible label naming the meal. Tapping a
+recent meal’s name or date opens its read-only summary; Use starts a new meal
+from that entry.
 Calorie-display preferences are separate from meal records and account-scoped.
 
 Unsaved inputs are discarded when leaving the meal flow or switching tabs.
@@ -420,8 +437,10 @@ Supported portion units are grams and a food-specific serving when a fixture
 defines its weight. Unit switching retains the underlying grams. Custom foods
 have unknown nutrients; summary totals then show unavailable rather than
 presenting partial totals as complete. Macro proportions are by grams, not
-calories. Calories are hidden until explicitly enabled in Nutrition display
-preferences. These values come from illustrative fixtures, not a food service.
+calories. Meal composition includes a Show kcal toggle and displays enabled
+calories above the macro bar. Calories remain hidden until enabled there or in Nutrition display preferences;
+both controls share the same preference. Unknown ingredient nutrients make the
+energy estimate unavailable. These values come from illustrative fixtures, not a food service.
 
 No clinical GI algorithm is implemented. Only the exact 150 g brown rice,
 100 g chicken, 50 g avocado demo recipe displays the fixed **Moderate · Demo**
