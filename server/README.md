@@ -303,3 +303,11 @@ remain server-only and its provider is disabled by default.
 `server/meals/contract.json` defines runtime meal validation, published OpenAPI 3.1
 schemas and generated client validators. There is no second documentation-only
 ORM/schema to apply.
+
+## Today overview
+
+[Today documentation](../docs/today.md) describes the authenticated read-only
+`GET /api/v1/today` summary and `GET`/`PATCH /api/v1/me/today-preferences`.
+Daily totals cover all local-day records independently of the short log feed.
+Carb limits are user-entered and nullable; apply the accounts migration with the
+normal migration role. Activity and insulin sources are not connected.

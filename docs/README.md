@@ -20,6 +20,7 @@ flowchart LR
 | [Authentication and API access](mobile-api-auth.md) | Session lifecycle, token storage, request recovery, account boundaries and development networking. |
 | [Glucose mobile architecture](glucose_mobile_architecture.md) | Form/service/API responsibilities, account-scoped queries and precision. |
 | [Glucose and tags contract](glucose_entries_tags_api_spec.md) | Implemented glucose/tag resources and validation. |
+| [Today overview](today.md) | Local-day summary, glucose/meal logs, widget calculations and daily carb limits. |
 | [Meal logging](meal-logging/README.md) | Food catalogue, immutable meal revisions, calculations, client integration and operations. |
 | [Localisation architecture](i18n-architecture.md) | Language resolution, bundled English, remote bundles, cache and key ownership. |
 | [Translation backend contract](i18n-backend-contract.md) | Bundle endpoints, release manifests, ETags and supported-release key retention. |
