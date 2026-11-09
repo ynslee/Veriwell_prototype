@@ -19,7 +19,13 @@
     "readingLabel": "Blutzuckermesswert {{value}} {{unit}}",
     "readingDescription": "{{time}} – {{contextLabel}}",
     "breakfastLabel": "Frühstück, {{time}}, 45 Gramm Kohlenhydrate",
-    "breakfastDescription": "{{time}} – 45 g Kohlenhydrate"
+    "breakfastDescription": "{{time}} – 45 g Kohlenhydrate",
+    "loading": "Heutige Einträge werden geladen",
+    "loadError": "Heute konnte nicht aktualisiert werden. Angezeigte Werte stammen vom letzten erfolgreichen Laden.",
+    "empty": "Heute noch keine Einträge.",
+    "mealCarbs": "{{grams}} g Kohlenhydrate",
+    "mealKnownCarbs": "Mindestens {{grams}} g Kohlenhydrate",
+    "carbsUnavailable": "Kohlenhydratangaben fehlen"
   },
   "nextReminder": {
     "openLabel": "Erinnerung fürs Mittagessen ansehen",
@@ -35,7 +41,17 @@
     "stepsLabel": "Schritte",
     "insulinCaption": "Noch wirksam",
     "insulinLabel": "Aktives Insulin",
-    "stepsGoalCaption": "Ziel: {{goal}}"
+    "stepsGoalCaption": "Ziel: {{goal}}",
+    "unavailable": "Keine Daten verfügbar",
+    "activityUnavailable": "Keine Aktivitätsquelle verbunden",
+    "insulinUnavailable": "Keine Quelle für Insulinprotokolle verbunden",
+    "insulinIntakeLabel": "Insulinzufuhr",
+    "carbsLabel": "Kohlenhydratzufuhr",
+    "carbLimit": "Tägliche Obergrenze: {{limit}} g",
+    "carbLimitUnset": "Tagesgrenze unter Betreuung festlegen",
+    "carbsPartial": "Bei einigen Mahlzeiten fehlen Kohlenhydratangaben",
+    "carbsEstimated": "Enthält geschätzte Werte",
+    "readingCount": "{{matched}} von {{total}} Messungen"
   },
   "areas": {
     "glucoseLabel": "Blutzucker",
@@ -56,5 +72,19 @@
     "morningNamed": "Guten Morgen, {{name}}",
     "afternoonNamed": "Guten Tag, {{name}}",
     "eveningNamed": "Guten Abend, {{name}}"
+  },
+  "preferences": {
+    "title": "Tägliche Kohlenhydratgrenze",
+    "description": "Lege deine eigene tägliche Obergrenze fest. Bis dahin wird keine Grenze angenommen.",
+    "loading": "Kohlenhydratgrenze wird geladen",
+    "loadError": "Deine Kohlenhydratgrenze konnte nicht geladen werden.",
+    "limitLabel": "Tägliche Obergrenze (g)",
+    "unsetPlaceholder": "Nicht festgelegt",
+    "clearHint": "Zum Entfernen das Feld leeren und speichern.",
+    "invalidLimit": "Gib eine positive Zahl mit höchstens zwei Nachkommastellen ein.",
+    "saveError": "Die Grenze konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "saved": "Kohlenhydratgrenze gespeichert.",
+    "saving": "Wird gespeichert…",
+    "save": "Grenze speichern"
   }
 }

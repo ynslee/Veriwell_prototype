@@ -6,7 +6,7 @@ interface DashboardMetricTileProps {
   accentColor: string;
   caption: string;
   label: string;
-  progress: number;
+  progress: number | null;
   tone?: "mock";
   unit?: string;
   value: string;
@@ -36,12 +36,12 @@ export function DashboardMetricTile({
         {unit ? <Text variant="caption" weight="black">{unit}</Text> : null}
       </View>
       <Text variant="caption" weight="bold" tone="muted" className="mb-lg">{caption}</Text>
-      <View className="mt-auto h-progress-track overflow-hidden rounded-xs bg-surface-muted">
+      {progress !== null ? <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(Math.max(0, Math.min(1, progress)) * 100) }} className="mt-auto h-progress-track overflow-hidden rounded-xs bg-surface-muted">
         <View
           className="h-progress-track rounded-xs"
-          style={{ backgroundColor: accentColor, width: `${Math.round(progress * 100)}%` }}
+          style={{ backgroundColor: accentColor, width: `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%` }}
         />
-      </View>
+      </View> : null}
     </View>
   );
 }

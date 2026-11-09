@@ -19,7 +19,13 @@
     "readingLabel": "Verensokerimittaus {{value}} {{unit}}",
     "readingDescription": "{{time}} - {{contextLabel}}",
     "breakfastLabel": "Aamiainen, {{time}}, 45 grammaa hiilihydraatteja",
-    "breakfastDescription": "{{time}} - 45 g hiilihydraatteja"
+    "breakfastDescription": "{{time}} - 45 g hiilihydraatteja",
+    "loading": "Ladataan tämän päivän kirjauksia",
+    "loadError": "Päivitys epäonnistui. Näkyvät arvot ovat edelliseltä onnistuneelta latauskerralta.",
+    "empty": "Ei vielä kirjauksia tänään.",
+    "mealCarbs": "{{grams}} g hiilihydraatteja",
+    "mealKnownCarbs": "Vähintään {{grams}} g hiilihydraatteja",
+    "carbsUnavailable": "Hiilihydraattitiedot puuttuvat"
   },
   "nextReminder": {
     "openLabel": "Näytä lounasmuistutus",
@@ -35,7 +41,17 @@
     "stepsLabel": "Askeleet",
     "insulinCaption": "Elimistössä vaikuttava",
     "insulinLabel": "Aktiivinen insuliini",
-    "stepsGoalCaption": "Tavoite: {{goal}}"
+    "stepsGoalCaption": "Tavoite: {{goal}}",
+    "unavailable": "Tietoja ei saatavilla",
+    "activityUnavailable": "Aktiivisuustietojen lähdettä ei ole yhdistetty",
+    "insulinUnavailable": "Insuliinikirjausten lähdettä ei ole yhdistetty",
+    "insulinIntakeLabel": "Otettu insuliini",
+    "carbsLabel": "Hiilihydraatit",
+    "carbLimit": "Päivittäinen yläraja: {{limit}} g",
+    "carbLimitUnset": "Aseta päiväkohtainen raja Hoito-osiossa",
+    "carbsPartial": "Joidenkin aterioiden hiilihydraattitiedot puuttuvat",
+    "carbsEstimated": "Sisältää arvioituja arvoja",
+    "readingCount": "{{matched}} / {{total}} mittausta"
   },
   "areas": {
     "glucoseLabel": "Verensokeri",
@@ -56,5 +72,19 @@
     "morningNamed": "Hyvää huomenta, {{name}}",
     "afternoonNamed": "Hyvää iltapäivää, {{name}}",
     "eveningNamed": "Hyvää iltaa, {{name}}"
+  },
+  "preferences": {
+    "title": "Päivittäinen hiilihydraattiraja",
+    "description": "Aseta oma päiväkohtainen ylärajasi. Rajaa ei oleteta ennen sen asettamista.",
+    "loading": "Ladataan hiilihydraattirajaa",
+    "loadError": "Hiilihydraattirajan lataus epäonnistui.",
+    "limitLabel": "Päivittäinen yläraja (g)",
+    "unsetPlaceholder": "Ei asetettu",
+    "clearHint": "Poista raja jättämällä kenttä tyhjäksi ja tallentamalla.",
+    "invalidLimit": "Anna positiivinen luku, jossa on enintään kaksi desimaalia.",
+    "saveError": "Rajan tallennus epäonnistui. Yritä uudelleen.",
+    "saved": "Hiilihydraattiraja tallennettu.",
+    "saving": "Tallennetaan…",
+    "save": "Tallenna raja"
   }
 }

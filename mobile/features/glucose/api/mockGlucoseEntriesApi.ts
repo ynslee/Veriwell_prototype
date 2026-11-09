@@ -1,12 +1,10 @@
 import { t } from "i18next";
-import { getMockGlucoseEntries } from "../../../fixtures/glucose";
-import { mockTags } from "../../../fixtures/tags";
+import { mockGlucoseStore } from "../../../fixtures/mockGlucoseStore";
 import { GlucoseApiError, type GlucoseEntriesApi } from "./glucoseEntriesApi";
 import { glucoseEntryCreateRequestSchema, type GlucoseEntryCreateRequest, type GlucoseEntryResponse } from "../schemas/glucoseApi";
 
 /** One store per JS session; returned snapshots cannot mutate stored fixtures. */
-const entries = getMockGlucoseEntries();
-const tags = mockTags.map(tag => ({ ...tag }));
+const { entries, tags } = mockGlucoseStore;
 let sequence = 10000;
 const nextId = () => `00000000-0000-4000-8000-${String(sequence++).padStart(12, "0")}`;
 const snapshot = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
