@@ -1,6 +1,6 @@
 import { t } from "i18next";
 import type { GlucoseContext, GlucoseTrend, GlucoseMeasurement, GlucoseTarget, GlucoseUnit, NewGlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
-import { createGlucoseMeasurementSchema } from "../schema/glucoseMeasurement";
+import { createGlucoseMeasurementSchema } from "../schemas/glucoseMeasurement";
 import { convertGlucose } from "./glucoseConversion";
 
 export { convertGlucose } from "./glucoseConversion";

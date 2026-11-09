@@ -206,7 +206,7 @@ features/<feature>/
   components/                Feature UI components and screen compositions
   hooks/                     Feature state, providers, and UI-facing hooks
   services/                  Feature business rules and orchestration
-  schema/                    Feature Zod schemas and input validation
+  schemas/                   Feature Zod schemas and input validation (some features use schema/)
   api/                       Feature data sources and typed data access
   types.ts                   Feature-owned types
 ```
@@ -236,8 +236,9 @@ their owning feature.
   orchestration such as conversion, validation, scheduling, formatting, and
   mapping. Services do not import React. When data is needed, they call typed
   functions from the feature's `api/` layer.
-- `schema/` contains feature-owned Zod schemas, input validation, and validation
-  error mapping. Hooks and services call these validators; components receive
+- `schemas/` (or `schema/` in existing features) contains feature-owned Zod
+  schemas, input validation, and validation error mapping. Hooks and services
+  call these validators; components receive
   errors and callbacks from hooks. Schemas may reuse pure service helpers and
   shared utilities, but do not import React, navigation, UI, or data sources.
 - `api/` is the only layer that touches data sources. It contains repositories,
@@ -562,7 +563,7 @@ native development build, rebuild after adding the AsyncStorage dependency.
   Blank, zero, negative, exponent, hexadecimal, malformed, and overflowing values
   are rejected. Dates use DD-MM-YYYY and must be real local calendar dates with
   valid times, no later than now. Shared service validation at the state boundary
-  uses `schema/glucoseMeasurement.ts` to check prepared values, metadata, and
+  uses `schemas/glucoseMeasurement.ts` to check prepared values, metadata, and
   timestamps; Add and Edit share form schema
   validation and show field errors on blur or Save.
 - Target-range status is informational and never prevents saving. The PDF's
@@ -749,10 +750,10 @@ the input, so the format remains visible when a date is already filled in.
 - `services/glucoseForm.ts` owns draft initialization, unit conversion, payload
   preparation, tag toggling, and preservation of original measurement precision,
   timestamps, and legacy context values. Final record validation stays in the
-  existing glucose service, which calls `schema/glucoseMeasurement.ts`;
+  existing glucose service, which calls `schemas/glucoseMeasurement.ts`;
   data-source contracts stay in `api/`. `services/glucoseConversion.ts` contains
   the shared conversion helper used by services and schemas.
-- `schema/glucoseForm.ts` owns the shared Add/Edit Glucose Zod schema, draft validation,
+- `schemas/glucoseForm.ts` owns the shared Add/Edit Glucose Zod schema, draft validation,
   and field error mapping. Its validation tests live beside it. Form draft and
   error types live in `features/glucose/types.ts`.
 - `GlucoseForms.test.tsx` clears mocked AsyncStorage before each test so unit
@@ -769,7 +770,7 @@ See more opens `components/GlucoseTagPicker.tsx` on both Add and Edit. All tags
 appear initially; typing filters names without clearing selections. Icons use
 Phosphor. `components/GlucoseTagDialog.tsx` renders the management steps inside
 the popup. `hooks/useGlucoseTagPicker.ts` owns search, pending selections, dialogs,
-and confirmation handlers. `schema/glucoseTag.ts` owns Zod validation for required
+and confirmation handlers. `schemas/glucoseTag.ts` owns Zod validation for required
 tag names, allowed characters, and the 40-character limit. `services/glucoseTags.ts`
 normalizes names before calling the schema and owns duplicate-name checks,
 filtering, usage counting, rename, and guarded deletion rules.

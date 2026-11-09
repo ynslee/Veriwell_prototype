@@ -165,7 +165,7 @@ module.exports = [
     }
   },
   {
-    files: ["features/*/schema/**/*.{js,jsx,ts,tsx}"],
+    files: ["features/*/{schema,schemas}/**/*.{js,jsx,ts,tsx}"],
     rules: {
       "no-restricted-imports": restrictedImports([
         "../components/**",
@@ -199,15 +199,6 @@ module.exports = [
         "../../../app/**",
         "../../../components/**",
         ...featureCrossImports
-      ], ["react", "react-native", "expo-router"])
-    }
-  },
-  {
-    files: ["features/*/schemas/**/*.{js,jsx,ts,tsx}"],
-    rules: {
-      "no-restricted-imports": restrictedImports([
-        "../components/**", "../hooks/**", "../services/**", "../api/**",
-        "../../app/**", "../../../app/**", ...featureCrossImports
       ], ["react", "react-native", "expo-router"])
     }
   },

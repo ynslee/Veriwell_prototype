@@ -2,7 +2,7 @@ import { t } from "i18next";
 import type { GlucoseFormDraft, GlucoseMeasurement, GlucoseMeasurementChanges, GlucoseTrend, GlucoseUnit, NewGlucoseMeasurement } from "../types";
 import { buildMeasuredAt, getMeasurementDateTimeInputs } from "../../../utils/date";
 import { convertGlucose, formatGlucose, formatMeasurementValue, getEditingGlucoseContext, normalizeGlucoseTags, parseGlucoseValue } from "./glucose";
-import { validateNewGlucoseForm } from "../schema/glucoseForm";
+import { validateNewGlucoseForm } from "../schemas/glucoseForm";
 
 export function createGlucoseFormDraft(unit: GlucoseUnit, measurement?: GlucoseMeasurement): GlucoseFormDraft {
   const when = getMeasurementDateTimeInputs(measurement?.measuredAt ?? new Date().toISOString());

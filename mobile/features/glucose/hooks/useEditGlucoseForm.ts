@@ -10,7 +10,7 @@ import { useGlucoseFormFields } from "./useGlucoseFormFields";
 import { useGlucoseTrendSuggestion } from "./useGlucoseTrendSuggestion";
 import { changeGlucoseDraftUnit, createGlucoseFormDraft, getGlucoseDraftEquivalent, getGlucoseDraftReading, prepareGlucoseMeasurementChanges } from "../services/glucoseForm";
 import { getGlucoseTrendLabels, glucoseTrendOptions } from "../services/glucose";
-import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schema/glucoseForm";
+import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schemas/glucoseForm";
 import type { GlucoseFormDraft, GlucoseFormErrors, GlucoseUnit } from "../types";
 
 export function useEditGlucoseForm(measurementId?: string) {
