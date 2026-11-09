@@ -1564,7 +1564,176 @@
       ]
     },
     {
-      "name": "05 Source revisions and display preferences",
+      "name": "05 Today overview",
+      "item": [
+        {
+          "name": "Daily carb limit is initially unset",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me/today-preferences",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                  "pm.test('No daily default is invented',()=>pm.expect(pm.response.json().daily_carbohydrate_limit_g).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set a user-entered daily carb limit",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/me/today-preferences",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"daily_carbohydrate_limit_g\": \"150\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                  "pm.test('Daily upper limit is persisted',()=>pm.expect(pm.response.json().daily_carbohydrate_limit_g).to.eql('150'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Today totals cover current meal snapshots beyond the short log feed",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/today?timezone=UTC&glucose_low_mg_dl=90&glucose_high_mg_dl=126&limit=1",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                  "const summary=pm.response.json();",
+                  "const expected=[JSON.parse(pm.collectionVariables.get('mealBody')),JSON.parse(pm.collectionVariables.get('partialMealBody'))].filter(meal=>meal.logged_at.slice(0,10)===summary.date);",
+                  "pm.test('Carbs are summed for all current-day meals',()=>{pm.expect(summary.widgets.carbohydrate_intake.meal_count).to.eql(expected.length);pm.expect(summary.widgets.carbohydrate_intake.total_grams).to.eql(String(expected.length*60));pm.expect(summary.widgets.carbohydrate_intake.daily_upper_limit_grams).to.eql('150');pm.expect(summary.widgets.carbohydrate_intake.completeness).to.eql('complete');});",
+                  "pm.test('Feed is bounded while source availability is explicit',()=>{pm.expect(summary.recent_logs.length).to.eql(Math.min(expected.length,1));pm.expect(summary.widgets.activity.status).to.eql('not_connected');pm.expect(summary.widgets.insulin_intake.status).to.eql('not_connected');});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a zero carb limit",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/me/today-preferences",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"daily_carbohydrate_limit_g\": \"0\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422',()=>pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clear daily carb limit",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/me/today-preferences",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"daily_carbohydrate_limit_g\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                  "pm.test('Limit can be explicitly removed',()=>pm.expect(pm.response.json().daily_carbohydrate_limit_g).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unset limit preserves intake but has no percentage",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/today?timezone=UTC",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                  "pm.test('Unset is distinct from zero and no target is inferred',()=>{pm.expect(pm.response.json().widgets.carbohydrate_intake.daily_upper_limit_grams).to.eql(null);pm.expect(pm.response.json().widgets.carbohydrate_intake.percent).to.eql(null);pm.expect(pm.response.json().widgets.readings_in_range.status).to.eql('target_unset');});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Source revisions and display preferences",
       "item": [
         {
           "name": "Custom-food edit requires If-Match",
@@ -2013,7 +2182,7 @@
       ]
     },
     {
-      "name": "06 Account isolation",
+      "name": "07 Account isolation",
       "item": [
         {
           "name": "Register second account",
@@ -2397,7 +2566,7 @@
       ]
     },
     {
-      "name": "07 Soft deletion and token cleanup",
+      "name": "08 Soft deletion and token cleanup",
       "item": [
         {
           "name": "Owner soft-deletes meal",
