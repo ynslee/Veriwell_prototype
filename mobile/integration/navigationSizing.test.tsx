@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { ScrollView, StyleSheet, Text as NativeText, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, Text as NativeText, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Tabs, router } from "expo-router";
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from "expo-router/js-tabs";
@@ -17,7 +17,8 @@ jest.mock("expo-router", () => {
   return { Tabs: Object.assign(Navigator, { Screen: () => null }), router: { push: jest.fn() } };
 });
 jest.mock("phosphor-react-native", () => ({
-  HouseIcon: () => null, ChartBarIcon: () => null, PlusIcon: () => null, ChatCircleDotsIcon: () => null
+  HouseIcon: () => null, ChartBarIcon: () => null, PlusIcon: () => null, ChatCircleDotsIcon: () => null,
+  DropIcon: () => null, ForkKnifeIcon: () => null, XIcon: () => null
 }));
 jest.mock("../assets/icons/care-team.svg", () => () => null);
 
@@ -65,13 +66,53 @@ describe("navigation sizing and safe-area ownership", () => {
     expect(props.navigateToTab).toHaveBeenCalledWith("history");
     jest.mocked(props.navigateToTab).mockClear();
     act(() => press("Add").props.onPress());
-    expect(router.push).toHaveBeenCalledWith("/glucose/add");
+    expect(props.emitter.emit).toHaveBeenCalledWith({ type: "tabPress", target: "add", canPreventDefault: true });
+    expect(router.push).not.toHaveBeenCalled();
     expect(props.navigateToTab).not.toHaveBeenCalled();
     act(() => press("Care").props.onLongPress());
     expect(props.emitter.emit).toHaveBeenCalledWith({ type: "tabLongPress", target: "settings" });
     act(() => renderer.update(<AppTabBar {...props} state={{ ...props.state, index: 1 }} />));
     expect(press("Review").props.accessibilityState.selected).toBe(true);
     expect(press("Home").props.accessibilityState.selected).toBe(false);
+  });
+
+  function openChooser() {
+    const addScreen = renderer.root.findAllByType(Tabs.Screen).find(node => node.props.name === "add")!;
+    const event = { preventDefault: jest.fn() };
+    act(() => addScreen.props.listeners.tabPress(event));
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(renderer.root.findByType(Modal).props.visible).toBe(true);
+    expect(router.push).not.toHaveBeenCalled();
+  }
+
+  it.each([
+    ["Add glucose", "/glucose/add"],
+    ["Log meal", { pathname: "/today", params: { area: "meal" } }]
+  ])("opens the chooser before navigating through %s", (label, destination) => {
+    act(() => { renderer = create(<TabsLayout />); });
+    expect(renderer.root.findByType(Modal).props.visible).toBe(false);
+    openChooser();
+    const choice = renderer.root.find(node => node.props.accessibilityLabel === label
+      && typeof node.props.onPress === "function" && typeof node.type !== "string");
+    act(() => choice.props.onPress());
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith(destination);
+    expect(renderer.root.findByType(Modal).props.visible).toBe(false);
+  });
+
+  it.each(["backdrop", "close button", "native back"])("dismisses the chooser using %s without navigation", dismissal => {
+    act(() => { renderer = create(<TabsLayout />); });
+    openChooser();
+    const closeControls = renderer.root.findAll(node => node.props.accessibilityLabel === "Close"
+      && typeof node.props.onPress === "function" && typeof node.type !== "string");
+    expect(closeControls).toHaveLength(2);
+    act(() => {
+      if (dismissal === "native back") renderer.root.findByType(Modal).props.onRequestClose();
+      else closeControls[dismissal === "backdrop" ? 0 : 1].props.onPress();
+    });
+    expect(renderer.root.findByType(Modal).props.visible).toBe(false);
+    expect(router.push).not.toHaveBeenCalled();
+    openChooser(); // Dismissal leaves the chooser usable on the next Add press.
   });
 
   it("allows labels to wrap and reports measured height after text or inset changes", () => {

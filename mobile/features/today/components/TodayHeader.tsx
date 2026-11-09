@@ -52,11 +52,11 @@ export function TodayHeader({
                   accessibilityLabel={t(menuLabelKey)}
                   key={item}
                   onPress={() => onSelectDashboardMenuItem(item)}
-                  className={`min-h-touch-compact flex-row items-center justify-between gap-sm border-b border-border px-lg py-sm ${item !== "Medication" ? "opacity-placeholder" : ""}`}
+                  className={`min-h-touch-compact flex-row items-center justify-between gap-sm border-b border-border px-lg py-sm ${item !== "Medication" && item !== "Meal" ? "opacity-placeholder" : ""}`}
                   style={({ pressed }) => pressed && { backgroundColor: colors.surfaceMuted }}
                 >
                   <Text variant="body" weight="extrabold" constrained className="min-w-0 flex-1">{t(labelKey)}</Text>
-                  {item === "Medication" ? <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} /> : null}
+                  {item === "Medication" || item === "Meal" ? <CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} /> : null}
                 </Pressable>
               ))}
             </View>

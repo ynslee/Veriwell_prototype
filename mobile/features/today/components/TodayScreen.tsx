@@ -48,6 +48,9 @@ export function TodayScreen() {
     if (item === "Medication") {
       router.push("/medications");
     }
+    if (item === "Meal") {
+      router.push({ pathname: "/today", params: { area: "meal" } });
+    }
   };
 
   return (

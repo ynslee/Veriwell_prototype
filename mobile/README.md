@@ -268,6 +268,16 @@ styles. Inline `style` values remain appropriate for runtime geometry,
 progress widths, chart positions, and other values that cannot be known at
 build time.
 
+### Icons
+
+Use only the project's own SVG assets (in `assets/`, including `assets/icons/`)
+or icons from the installed `phosphor-react-native` package. Reuse an existing
+project SVG when one fits the action; otherwise use a matching Phosphor icon.
+Do not introduce other icon libraries, emoji icons, Unicode glyphs as UI icons,
+or downloaded icon sets. Render SVG assets through the project's existing SVG
+setup and follow the [design-system guide](../docs/design-system.md) for icon
+size/color tokens, styling, touch targets, and accessible control labels.
+
 ### Adding a feature or screen
 
 1. Keep the Expo Router file in `app/` and make it a thin route wrapper.
@@ -359,6 +369,82 @@ Not included yet:
 - Authentication
 - Medication, habit, meal, activity, notification, HealthKit, Health Connect, or AI features
 
+
+## Meal logging MVP (frontend only)
+
+Open **Home → Health areas → Meal**. The meal flow lives inside the Home tab
+and reuses the existing `AppTabBar`, tab icons, active states, and safe-area
+ownership. The central Add chooser also opens Glucose or Meal;
+`hooks/useLogActionMenu.ts` owns its state and navigation.
+`app/(tabs)/today.tsx` composes the meal screen when `area=meal`; feature
+implementation lives in `features/meals/`.
+
+- `components/` renders the Figma-based log, search, portion, photo review,
+  summary, saved-meal list, and compact dialogs using shared primitives/tokens.
+- `hooks/useMealFlow.ts` owns screen transitions, controlled input drafts,
+  asynchronous loading/errors, photo suggestions, disclosures, and selections.
+- `services/` handles portion conversion, illustrative nutrient totals,
+  metadata normalization, ingredient updates, reviewed photo merging, custom
+  foods, symptom changes, draft/saved-meal operations, and data-layer orchestration. `schema/` validates
+  meal names, positive portions (up to 10,000 g), and local date/time inputs.
+- `api/mockMeals.ts` is the only data source. There are no food-database, AI,
+  camera, gallery, or backend integrations. Camera/gallery controls select a
+  simulated example; analysis stages three fixed foods until the user reviews
+  them. The demo error control exercises analysis failure and retry.
+- Editable meal dialogs use keyboard avoidance inside the modal, bounded scrolling,
+  and the shared dialog radius so their fields and actions can remain reachable.
+
+Meal logging supports fixture-backed saves and edits in **mock mode**, using the
+same pattern as `features/glucose/api/mockGlucoseEntriesApi.ts`. Run
+`npm run start:mock`. The feature API module initializes account-scoped
+JavaScript memory from copies of `fixtures/meals.ts`; no backend, file writer,
+additional transport adapter, or Metro middleware is needed.
+
+Save meal validates and stores meal details, confirmed food/ingredient snapshots,
+portions, cooking methods, notes, and symptoms in this in-memory mock repository.
+The blue text-only Edit action opens an existing record; Save changes retains
+its ID and original measurement/saved timestamps and updates updatedAt. Use this
+meal creates a new ID and clears notes and symptoms from the prior occasion.
+Recent and saved meal cards place a transparent blue Use text action at the
+right of the meal details, with an accessible label naming the meal.
+Calorie-display preferences are separate from meal records and account-scoped.
+
+Unsaved inputs are discarded when leaving the meal flow or switching tabs.
+Cancelling an edit leaves the saved record unchanged. Saved mock meals and
+preferences survive navigation but reset on a full JavaScript reload/app restart.
+Fixture source files stay unchanged. There are no device-storage or real API
+writes; outside mock mode saving stays disabled and existing real APIs are
+unchanged. Tests reset mock state between cases.
+
+Supported portion units are grams and a food-specific serving when a fixture
+defines its weight. Unit switching retains the underlying grams. Custom foods
+have unknown nutrients; summary totals then show unavailable rather than
+presenting partial totals as complete. Macro proportions are by grams, not
+calories. Calories are hidden until explicitly enabled in Nutrition display
+preferences. These values come from illustrative fixtures, not a food service.
+
+No clinical GI algorithm is implemented. Only the exact 150 g brown rice,
+100 g chicken, 50 g avocado demo recipe displays the fixed **Moderate · Demo**
+example; other meals show GI unavailable. The information icon opens a short
+explanation, with backdrop, Close, and native-back dismissal. The separate
+Advanced section starts expanded in Meal summary and shows only selected
+symptoms, or No symptoms when none are selected, without the optional-selection
+hint. The ingredient editor starts collapsed and keeps all 12 selectable symptom
+buttons and the selection hint. Folding it preserves selections.
+
+New UI strings use `today:meal.*`. Finnish, Swedish, and German additions are
+English placeholders pending translation, consistent with English fallback;
+only English is bundled. No backend translation release is registered here.
+
+Focused checks from `mobile/`:
+
+```bash
+npm run test:jest -- --runTestsByPath features/meals/services/meals.test.ts features/meals/hooks/useMealFlow.test.tsx
+```
+
+The Figma reference is [the meal logging flow](https://www.figma.com/design/n5ly2Sy9SuIqFSY4kYBArJ/Interactive-Prototype?node-id=61464-13967).
+The existing app navigation and documented shared primitives take precedence
+over simplified navigation and fixed geometry shown in the design.
 
 ## History
 

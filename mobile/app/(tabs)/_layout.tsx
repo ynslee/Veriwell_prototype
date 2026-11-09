@@ -1,15 +1,18 @@
 import { useTranslation } from "react-i18next";
-import { Tabs, router } from "expo-router";
+import { Tabs } from "expo-router";
 
 import { TabIcon } from "../../components/TabIcon";
 import { AppTabBar } from "../../components/AppTabBar";
+import { LogActionMenu } from "../../components/LogActionMenu";
 import { ScreenSafeAreaEdgesContext } from "../../components/ScreenContainer";
 import { colors } from "../../constants/theme";
+import { useLogActionMenu } from "../../hooks/useLogActionMenu";
 
 export const unstable_settings = { anchor: "today" };
 
 export default function TabsLayout() {
   const { t } = useTranslation(["navigation"]);
+  const logMenu = useLogActionMenu();
   return (
     <ScreenSafeAreaEdgesContext value={["top", "right", "left"]}>
       <Tabs
@@ -41,7 +44,7 @@ export default function TabsLayout() {
         />
         <Tabs.Screen
           name="add"
-          listeners={{ tabPress: (event) => { event.preventDefault(); router.push("/glucose/add"); } }}
+          listeners={{ tabPress: logMenu.onTabPress }}
           options={{
             tabBarAccessibilityLabel: t("navigation:screens.addTab"),
             tabBarIcon: ({ focused }) => (
@@ -78,6 +81,11 @@ export default function TabsLayout() {
           }}
         />
       </Tabs>
+      <LogActionMenu
+        visible={logMenu.visible}
+        onClose={logMenu.onClose}
+        onSelect={logMenu.onSelect}
+      />
     </ScreenSafeAreaEdgesContext>
   );
 }
