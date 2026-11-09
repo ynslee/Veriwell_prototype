@@ -1,34 +1,34 @@
 {
   "actions": {
-    "cancel": "Cancel",
-    "save": "Save",
-    "back": "Back",
-    "retry": "Retry",
-    "apply": "Apply",
-    "next": "Next",
-    "close": "Close",
-    "continue": "Continue",
-    "delete": "Delete",
-    "done": "Done"
+    "cancel": "Avbryt",
+    "save": "Spara",
+    "back": "Tillbaka",
+    "retry": "Försök igen",
+    "apply": "Tillämpa",
+    "next": "Nästa",
+    "close": "Stäng",
+    "continue": "Fortsätt",
+    "delete": "Ta bort",
+    "done": "Klart"
   },
   "clock": {
-    "pickerTitle": "Choose time",
-    "chooseHoursLabel": "Choose hours",
-    "chooseMinutesLabel": "Choose minutes",
-    "hourPrompt": "Select an hour",
-    "minutePrompt": "Select minutes",
-    "confirmLabel": "Confirm time",
-    "confirmButton": "Use time",
-    "twelveHourHint": "12-hour time, hours and minutes. Choose AM or PM.",
-    "twentyFourHourHint": "24-hour time, hours and minutes.",
-    "inputLabel": "Time",
-    "togglePeriodHint": "Switch between AM and PM",
-    "addHourLabel": "Add one hour",
-    "addMinuteLabel": "Add one minute",
-    "subtractHourLabel": "Subtract one hour",
-    "subtractMinuteLabel": "Subtract one minute",
-    "hourValueLabel": "Hour {{value}}",
-    "minuteValueLabel": "Minute {{value}}",
+    "pickerTitle": "Välj tid",
+    "chooseHoursLabel": "Välj timmar",
+    "chooseMinutesLabel": "Välj minuter",
+    "hourPrompt": "Välj en timme",
+    "minutePrompt": "Välj minuter",
+    "confirmLabel": "Bekräfta tid",
+    "confirmButton": "Använd tiden",
+    "twelveHourHint": "12-timmarsformat, timmar och minuter. Välj AM (förmiddag) eller PM (eftermiddag).",
+    "twentyFourHourHint": "24-timmarsformat, timmar och minuter.",
+    "inputLabel": "Tid",
+    "togglePeriodHint": "Växla mellan förmiddag (AM) och eftermiddag (PM)",
+    "addHourLabel": "Lägg till en timme",
+    "addMinuteLabel": "Lägg till en minut",
+    "subtractHourLabel": "Dra av en timme",
+    "subtractMinuteLabel": "Dra av en minut",
+    "hourValueLabel": "Timme {{value}}",
+    "minuteValueLabel": "Minut {{value}}",
     "periodLabel": "{{label}} AM/PM",
     "amLabel": "AM",
     "pmLabel": "PM",
@@ -36,34 +36,34 @@
     "twentyFourHourPlaceholder": "HH:mm"
   },
   "picker": {
-    "dismissLabel": "Dismiss picker",
-    "closeLabel": "Close picker"
+    "dismissLabel": "Stäng väljaren",
+    "closeLabel": "Stäng väljaren"
   },
   "dates": {
-    "todayLabel": "Today",
-    "yesterdayLabel": "Yesterday"
+    "todayLabel": "Idag",
+    "yesterdayLabel": "Igår"
   },
   "status": {
-    "waitingMessage": "Please wait…"
+    "waitingMessage": "Vänta…"
   },
   "calendar": {
-    "title": "Choose date",
-    "previousMonthLabel": "Previous month",
-    "nextMonthLabel": "Next month",
-    "futureHint": "Future dates are unavailable. You can also type the date.",
-    "chooseDateLabel": "Choose date {{date}}",
-    "mondayLabel": "Mon",
-    "tuesdayLabel": "Tue",
-    "wednesdayLabel": "Wed",
-    "thursdayLabel": "Thu",
-    "fridayLabel": "Fri",
-    "saturdayLabel": "Sat",
-    "sundayLabel": "Sun"
+    "title": "Välj datum",
+    "previousMonthLabel": "Föregående månad",
+    "nextMonthLabel": "Nästa månad",
+    "futureHint": "Framtida datum kan inte väljas. Du kan också skriva in datumet.",
+    "chooseDateLabel": "Välj datum {{date}}",
+    "mondayLabel": "mån",
+    "tuesdayLabel": "tis",
+    "wednesdayLabel": "ons",
+    "thursdayLabel": "tors",
+    "fridayLabel": "fre",
+    "saturdayLabel": "lör",
+    "sundayLabel": "sön"
   },
   "dateValidation": {
-    "invalidDate": "Enter a valid date.",
-    "futureDate": "Future dates are not allowed.",
-    "reversedRange": "End date must be on or after start date.",
-    "rangeTooLong": "Choose a range of 100 days or fewer."
+    "invalidDate": "Ange ett giltigt datum.",
+    "futureDate": "Framtida datum är inte tillåtna.",
+    "reversedRange": "Slutdatumet måste vara samma som startdatumet eller senare.",
+    "rangeTooLong": "Välj en period på högst 100 dagar."
   }
 }
