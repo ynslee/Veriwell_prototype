@@ -25,7 +25,8 @@
     "empty": "No logs today yet.",
     "mealCarbs": "{{grams}} g carbs",
     "mealKnownCarbs": "At least {{grams}} g carbs",
-    "carbsUnavailable": "Carbs unavailable"
+    "carbsUnavailable": "Carbs unavailable",
+    "mealLabel": "View meal {{name}}"
   },
   "nextReminder": {
     "openLabel": "View lunch reminder",
@@ -279,7 +280,9 @@
     "baked": "Baked",
     "unknownMethod": "Not specified",
     "portionAmount": "{{value}} {{unit}}",
-    "giSourceNotice": "GI estimate supplied by the meal summary."
+    "giSourceNotice": "GI estimate supplied by the meal summary.",
+    "loadingSavedMeal": "Loading meal",
+    "savedMealError": "Could not load this meal. It may have been removed."
   },
   "preferences": {
     "title": "Daily carbohydrate limit",

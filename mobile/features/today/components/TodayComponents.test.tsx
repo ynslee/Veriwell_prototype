@@ -62,6 +62,8 @@ describe("Today supporting components", () => {
     expect(value.props.allowFontScaling).toBe(true);
     act(() => rows[0].props.onPress());
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/glucose/[id]", params: { id: measurements[0].id } });
+    press("View meal Rice bowl");
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/meals/[id]", params: { id: todaySummary.recentLogs[1].id } });
     expect(renderer.root.findAllByType(Text).some(node => node.props.children === "See all")).toBe(true);
     press("See all glucose history");
     expect(history).toHaveBeenCalledTimes(1);

@@ -34,7 +34,7 @@ Care exposes an account-owned, user-entered daily upper limit in grams. It start
 
 Today refreshes on screen focus, foreground, local-day/zone changes and a one-minute polling interval. Limit changes invalidate the account's Today summary. Failed refreshes retain previously loaded values with an explicit error; initial failures show unavailable values. There is no offline write queue or automatic retry after an uncertain preference write.
 
-`TodayMetrics` has a stable widget registry and accepts an ordered widget-ID list. The default list contains four widgets. This supports later visibility/order selection without adding a settings UI or persisted selection now. Meal log rows display current data without assuming a route for the meal screens being built separately. Glucose rows keep their detail action; the log header uses “See all” for the history action.
+`TodayMetrics` has a stable widget registry and accepts an ordered widget-ID list. The default list contains four widgets. This supports later visibility/order selection without adding a settings UI or persisted selection now. Meal log rows open `/meals/[id]`, which loads the owned saved meal by ID and displays its existing read-only summary, including frozen nutrition. This does not depend on the meal appearing in the first history page; failed or missing records show an error with retry/back actions. Back returns to Today. Glucose rows keep their detail action; the log header uses “See all” for the history action.
 
 ## Verification
 

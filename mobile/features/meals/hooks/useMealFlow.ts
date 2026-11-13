@@ -14,7 +14,7 @@ import { mealKeys, useFoodSearch, useMealBackend, useMealHistory, useMealPreview
 import type { Ingredient, MealSession, MealStep, PortionUnit } from "../editorTypes";
 import type { CookingMethod, Food, Meal, PortionDefinition, PortionInput } from "../types";
 
-export function useMealFlow(accountId: string, onExit?: () => void, suppliedBackend?: MealBackend) {
+export function useMealFlow(accountId: string, onExit?: () => void, suppliedBackend?: MealBackend, initialMeal?: Meal) {
   const { t, i18n } = useTranslation(["today", "common"]);
   const fallback = useMealBackend(suppliedBackend ? undefined : accountId, undefined);
   const backend = suppliedBackend ?? fallback;
@@ -31,7 +31,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const mealNameRef = useRef<TextInputInstance>(null);
   const [nameAttempted, setNameAttempted] = useState(false);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
-  const [step, setStep] = useState<MealStep>("log"), [trail, setTrail] = useState<MealStep[]>([]);
+  const [step, setStep] = useState<MealStep>(initialMeal ? "summary" : "log"), [trail, setTrail] = useState<MealStep[]>([]);
   const [metadata, setMetadata] = useState(() => ({ name: session.draft.name, ...getMeasurementDateTimeInputs(session.draft.measuredAt) }));
   const [savedQuery, setSavedQuery] = useState(""), [pendingDelete, setPendingDelete] = useState<Meal | null>(null);
   const [query, updateQuery] = useState(appConfig.useMocks ? "rice" : "");
@@ -46,9 +46,9 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const [preservedPortion, setPreservedPortion] = useState<PortionInput | null>(null);
   const [photo, setPhoto] = useState<"camera" | "gallery" | null>(null), [analysing, setAnalysing] = useState(false);
   const [suggestions, setSuggestions] = useState<Ingredient[]>([]);
-  const [advanced, setAdvanced] = useState(false), [giOpen, setGiOpen] = useState(false), [caloriesOpen, setCaloriesOpen] = useState(false);
+  const [advanced, setAdvanced] = useState(!!initialMeal), [giOpen, setGiOpen] = useState(false), [caloriesOpen, setCaloriesOpen] = useState(false);
   const [customName, setCustomName] = useState(""), [customOpen, setCustomOpen] = useState(false);
-  const [savedWasEdit, setSavedWasEdit] = useState(false), [viewed, setViewed] = useState<Meal | null>(null);
+  const [savedWasEdit, setSavedWasEdit] = useState(false), [viewed, setViewed] = useState<Meal | null>(initialMeal ?? null);
   const editorViewed = useRef<Meal | null>(null), [saving, setSaving] = useState(false), savingRef = useRef(false);
   const mounted = useRef(true), operation = useRef(0), pendingSave = useRef<{ fingerprint: string; key: string } | null>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);

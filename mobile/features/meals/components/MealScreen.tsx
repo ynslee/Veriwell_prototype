@@ -10,6 +10,8 @@ import { colors, sizing } from "../../../constants/tokens";
 import { useMealScreenActive } from "../hooks/useMealScreenActive";
 import { useMealFlow } from "../hooks/useMealFlow";
 import { useAppMealBackend } from "../hooks/useAppMealBackend";
+import type { MealBackend } from "../hooks/useMeals";
+import type { Meal } from "../types";
 import { LogMeal } from "./LogMeal";
 import { IngredientPortion, ManualMeal } from "./ManualMeal";
 import { PhotoMeal, PhotoReview } from "./PhotoMeal";
@@ -22,7 +24,11 @@ export function MealScreen({ accountId }: { accountId: string }) {
 
 function MealPreview({ accountId }: { accountId: string }) {
   const backend = useAppMealBackend(accountId);
-  const m = useMealFlow(accountId, undefined, backend);
+  return <MealFlowScreen accountId={accountId} backend={backend} />;
+}
+
+export function MealFlowScreen({ accountId, backend, initialMeal, onExit }: { accountId: string; backend?: MealBackend; initialMeal?: Meal; onExit?: () => void }) {
+  const m = useMealFlow(accountId, onExit, backend, initialMeal);
   const titles = { editor: m.session.editor?.mode === "edit" ? m.t("today:meal.editSavedTitle") : m.t("today:meal.addMealTitle"), log: m.t("today:meal.logTitle"), search: m.t("today:meal.searchTitle"), portion: m.t("today:meal.portionTitle"), photo: m.t("today:meal.photoHeader"), analysis: m.t("today:meal.reviewPhoto"), summary: m.t("today:meal.summaryTitle"), saved: m.savedWasEdit ? m.t("today:meal.updatedTitle") : m.t("today:meal.savedTitle"), history: m.t("today:meal.history") };
   return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
     <ScreenContainer maxWidth="form" scrollViewRef={m.scrollViewRef}>

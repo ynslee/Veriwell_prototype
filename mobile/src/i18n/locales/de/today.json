@@ -25,7 +25,8 @@
     "empty": "Heute noch keine Einträge.",
     "mealCarbs": "{{grams}} g Kohlenhydrate",
     "mealKnownCarbs": "Mindestens {{grams}} g Kohlenhydrate",
-    "carbsUnavailable": "Kohlenhydratangaben fehlen"
+    "carbsUnavailable": "Kohlenhydratangaben fehlen",
+    "mealLabel": "Mahlzeit {{name}} ansehen"
   },
   "nextReminder": {
     "openLabel": "Erinnerung fürs Mittagessen ansehen",
@@ -279,7 +280,9 @@
     "baked": "Gebacken",
     "unknownMethod": "Nicht angegeben",
     "portionAmount": "{{value}} {{unit}}",
-    "giSourceNotice": "GI-Schätzung aus der Mahlzeitenübersicht."
+    "giSourceNotice": "GI-Schätzung aus der Mahlzeitenübersicht.",
+    "loadingSavedMeal": "Mahlzeit wird geladen",
+    "savedMealError": "Diese Mahlzeit konnte nicht geladen werden. Sie wurde möglicherweise entfernt."
   },
   "preferences": {
     "title": "Tägliche Kohlenhydratgrenze",

@@ -25,7 +25,8 @@
     "empty": "Ei vielä kirjauksia tänään.",
     "mealCarbs": "{{grams}} g hiilihydraatteja",
     "mealKnownCarbs": "Vähintään {{grams}} g hiilihydraatteja",
-    "carbsUnavailable": "Hiilihydraattitiedot puuttuvat"
+    "carbsUnavailable": "Hiilihydraattitiedot puuttuvat",
+    "mealLabel": "Näytä ateria {{name}}"
   },
   "nextReminder": {
     "openLabel": "Näytä lounasmuistutus",
@@ -279,7 +280,9 @@
     "baked": "Uunissa kypsennetty",
     "unknownMethod": "Ei määritelty",
     "portionAmount": "{{value}} {{unit}}",
-    "giSourceNotice": "GI-arvio aterian yhteenvedosta."
+    "giSourceNotice": "GI-arvio aterian yhteenvedosta.",
+    "loadingSavedMeal": "Ladataan ateriaa",
+    "savedMealError": "Ateriaa ei voitu ladata. Se on ehkä poistettu."
   },
   "preferences": {
     "title": "Päivittäinen hiilihydraattiraja",

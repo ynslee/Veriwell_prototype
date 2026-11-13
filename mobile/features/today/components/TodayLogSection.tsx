@@ -37,7 +37,7 @@ export function TodayLogSection({ logs, loading, error, onOpenHistory }: Props) 
           <View className="min-w-0 flex-1 basis-1/2 gap-xs"><Text variant="body-lg" weight="black" constrained>{title}</Text><Text variant="small" weight="semibold" tone="muted">{description}</Text></View>
         </>;
         return isGlucose ? <Pressable key={`${row.kind}:${row.id}`} accessibilityLabel={t("today:log.readingLabel", { value, unit: preferredUnit })} accessibilityRole="button" onPress={() => router.push({ pathname: "/glucose/[id]", params: { id: row.id } })} className="min-h-touch flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md">{content}<CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} /></Pressable>
-          : <View key={`${row.kind}:${row.id}`} className="min-h-touch flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md">{content}</View>;
+          : <Pressable key={`${row.kind}:${row.id}`} accessibilityLabel={t("today:log.mealLabel", { name: row.name })} accessibilityRole="button" onPress={() => router.push({ pathname: "/meals/[id]", params: { id: row.id } })} className="min-h-touch flex-row flex-wrap items-center gap-md border-b border-border px-lg py-md">{content}<CaretRightIcon size={sizing["icon-sm"]} color={colors.disabled} /></Pressable>;
       })}
     </View>
   </>;

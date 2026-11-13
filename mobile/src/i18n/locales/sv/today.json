@@ -25,7 +25,8 @@
     "empty": "Inga loggar idag ännu.",
     "mealCarbs": "{{grams}} g kolhydrater",
     "mealKnownCarbs": "Minst {{grams}} g kolhydrater",
-    "carbsUnavailable": "Kolhydratuppgifter saknas"
+    "carbsUnavailable": "Kolhydratuppgifter saknas",
+    "mealLabel": "Visa måltiden {{name}}"
   },
   "nextReminder": {
     "openLabel": "Visa lunchpåminnelse",
@@ -279,7 +280,9 @@
     "baked": "Ugnsbakad",
     "unknownMethod": "Inte angivet",
     "portionAmount": "{{value}} {{unit}}",
-    "giSourceNotice": "GI-uppskattning från måltidens sammanfattning."
+    "giSourceNotice": "GI-uppskattning från måltidens sammanfattning.",
+    "loadingSavedMeal": "Laddar måltid",
+    "savedMealError": "Måltiden kunde inte laddas. Den kan ha tagits bort."
   },
   "preferences": {
     "title": "Daglig kolhydratgräns",

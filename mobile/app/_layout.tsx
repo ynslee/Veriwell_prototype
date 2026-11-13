@@ -67,6 +67,7 @@ function ApplicationProviders() {
               <Stack.Screen name="glucose/add" options={{ title: t("navigation:screens.addGlucoseTitle"), presentation: "card" }} />
               <Stack.Screen name="glucose/[id]" options={{ title: t("navigation:screens.glucoseDetailsTitle") }} />
               <Stack.Screen name="glucose/target" options={{ title: t("navigation:screens.glucoseTargetTitle") }} />
+              <Stack.Screen name="meals/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="medications/add" options={{ headerShown: false }} />
               <Stack.Screen name="medications/search" options={{ headerShown: false, presentation: "modal" }} />
               <Stack.Screen name="medications/schedule" options={{ headerShown: false }} />
