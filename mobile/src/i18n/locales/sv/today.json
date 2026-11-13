@@ -50,12 +50,12 @@
     "activityMenuLabel": "Hälsoområde: fysisk aktivitet"
   },
   "greeting": {
-    "morning": "Good morning",
-    "afternoon": "Good afternoon",
-    "evening": "Good evening",
-    "morningNamed": "Good morning, {{name}}",
-    "afternoonNamed": "Good afternoon, {{name}}",
-    "eveningNamed": "Good evening, {{name}}"
+    "morning": "God morgon",
+    "afternoon": "God eftermiddag",
+    "evening": "God kväll",
+    "morningNamed": "God morgon, {{name}}",
+    "afternoonNamed": "God eftermiddag, {{name}}",
+    "eveningNamed": "God kväll, {{name}}"
   },
   "meal": {
     "logTitle": "Log meal",
@@ -240,11 +240,5 @@
     "cancelDelete": "Cancel",
     "confirmDelete": "Delete meal",
     "deleteMealError": "Could not delete the meal. Please try again."
-    "morning": "God morgon",
-    "afternoon": "God eftermiddag",
-    "evening": "God kväll",
-    "morningNamed": "God morgon, {{name}}",
-    "afternoonNamed": "God eftermiddag, {{name}}",
-    "eveningNamed": "God kväll, {{name}}"
   }
 }

@@ -50,12 +50,12 @@
     "activityMenuLabel": "Terveyden osa-alue: liikunta"
   },
   "greeting": {
-    "morning": "Good morning",
-    "afternoon": "Good afternoon",
-    "evening": "Good evening",
-    "morningNamed": "Good morning, {{name}}",
-    "afternoonNamed": "Good afternoon, {{name}}",
-    "eveningNamed": "Good evening, {{name}}"
+    "morning": "Hyvää huomenta",
+    "afternoon": "Hyvää iltapäivää",
+    "evening": "Hyvää iltaa",
+    "morningNamed": "Hyvää huomenta, {{name}}",
+    "afternoonNamed": "Hyvää iltapäivää, {{name}}",
+    "eveningNamed": "Hyvää iltaa, {{name}}"
   },
   "meal": {
     "logTitle": "Log meal",
@@ -240,11 +240,5 @@
     "cancelDelete": "Cancel",
     "confirmDelete": "Delete meal",
     "deleteMealError": "Could not delete the meal. Please try again."
-    "morning": "Hyvää huomenta",
-    "afternoon": "Hyvää iltapäivää",
-    "evening": "Hyvää iltaa",
-    "morningNamed": "Hyvää huomenta, {{name}}",
-    "afternoonNamed": "Hyvää iltapäivää, {{name}}",
-    "eveningNamed": "Hyvää iltaa, {{name}}"
   }
 }
