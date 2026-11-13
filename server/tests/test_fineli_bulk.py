@@ -88,6 +88,58 @@ def run_import(path, **kwargs):
     return output.getvalue()
 
 
+@pytest.mark.parametrize(
+    "source_code,method",
+    [("BOIL", "boiled"), ("BOILDR", "boiled"), ("FRIE", "fried"), ("BAK", "baked")],
+)
+def test_preparation_search_selects_real_source_values_and_localized_names(
+    tmp_path, source_code, method
+):
+    files = fixture_files()
+    files["food.csv"] = files["food.csv"].replace(";BOIL;", f";{source_code};")
+    files["component_value.csv"] = files["component_value.csv"].replace(
+        "2;CHOAVL;30,00;", "2;CHOAVL;71,35;"
+    )
+    run_import(archive_at(tmp_path / "fineli.zip", files))
+    client, _ = account()
+    filters = {"q": "food", "sources": "fineli", "locale": "en", "preparation": method}
+    page = client.get("/api/v1/foods", filters)
+    assert page.status_code == 200
+    assert len(page.data["items"]) == 1
+    cooked = page.data["items"][0]
+    assert cooked["source"]["provider_food_id"] == "1"
+    assert cooked["localized_names"]["en"] == "Test food"
+    raw = client.get("/api/v1/foods", {**filters, "preparation": "raw"}).data["items"][0]
+    assert raw["source_record_id"] != cooked["source_record_id"]
+    values = {row["component"]["code"]: row["value_per_100"] for row in cooked["nutrients"]}
+    raw_values = {row["component"]["code"]: row["value_per_100"] for row in raw["nutrients"]}
+    assert values["CHOAVL"] == "30"
+    assert raw_values["CHOAVL"] == "71.35"
+    assert client.get("/api/v1/foods", {**filters, "preparation": "magic"}).status_code == 422
+
+
+def test_preparation_is_part_of_search_cursor_scope(tmp_path):
+    files = fixture_files()
+    files["food.csv"] = files["food.csv"].replace(";RAW;", ";BOIL;")
+    run_import(archive_at(tmp_path / "fineli.zip", files))
+    client, _ = account()
+    filters = {
+        "q": "food",
+        "sources": "fineli",
+        "locale": "en",
+        "preparation": "boiled",
+        "limit": 1,
+    }
+    first = client.get("/api/v1/foods", filters)
+    cursor = first.data["next_cursor"]
+    assert cursor
+    assert client.get("/api/v1/foods", {**filters, "cursor": cursor}).status_code == 200
+    assert (
+        client.get("/api/v1/foods", {**filters, "cursor": cursor, "preparation": "raw"}).status_code
+        == 422
+    )
+
+
 def test_zip_import_search_portion_override_and_source_refresh_preserve_saved_meal(
     tmp_path, monkeypatch
 ):

@@ -145,6 +145,15 @@
           },
           {
             "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "preparation",
+            "in": "query",
+            "required": false,
+            "description": "Return catalogue records in this preparation state. Does not apply cooking corrections to a selected record.",
+            "schema": {
+              "$ref": "#/components/schemas/CookingMethod"
+            }
           }
         ],
         "responses": {

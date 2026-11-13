@@ -10,7 +10,7 @@ The executable contract is [server/meals/contract.json](../../server/meals/contr
 | --- | --- | --- |
 | GET | `/food-providers` | Provider availability and capabilities. |
 | GET | `/nutrient-components` | Current nutrient definitions and units. |
-| GET | `/foods` | Public/private-visible catalogue search with `q`, optional `sources`, `locale`, `limit`, `cursor`. |
+| GET | `/foods` | Public/private-visible catalogue search with `q`, optional `sources`, `locale`, `preparation`, `limit`, `cursor`. |
 | GET | `/foods/{id}` | Current source revision or explicit `source_record_id`. |
 | GET | `/foods/barcode/{gtin}` | Validated GTIN lookup through enabled barcode providers. |
 | GET, POST | `/custom-foods` | Owned custom-food listing/creation. |

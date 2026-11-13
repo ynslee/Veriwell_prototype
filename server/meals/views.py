@@ -29,6 +29,7 @@ from meals.models import (
     NutritionDisplayPreference,
     Symptom,
 )
+from meals.preparation import PREPARATION_CODES
 from meals.providers.base import fingerprint, iso
 from meals.providers.registry import adapter_for
 from meals.schema import MealAutoSchema
@@ -134,6 +135,9 @@ class FoodSearchView(MealAPIView):
         query = request.query_params.get("q", "").strip()
         if not 2 <= len(query) <= 200:
             raise MealError("VALIDATION_ERROR", "Food query must have 2–200 characters.")
+        preparation = request.query_params.get("preparation")
+        if preparation is not None and preparation not in PREPARATION_CODES:
+            raise MealError("VALIDATION_ERROR", "Unknown preparation method.")
         size = pagination.limit(request)
         token = pagination.cursor(request, str(self.profile.public_id))
         query_hash = pagination.scope(request, str(self.profile.public_id))
@@ -187,9 +191,13 @@ class FoodSearchView(MealAPIView):
                 available_foods(self.profile)
                 .filter(food_name_query(query), provider__in=providers)
                 .select_related("current_source_record__dataset__provider")
-                .order_by("name", "id")[:500]
+                .order_by("name", "id")
             )
-            items = [food_data(food.current_source_record) for food in matches]
+            if preparation is not None:
+                matches = matches.filter(
+                    current_source_record__preparation__in=PREPARATION_CODES[preparation]
+                )
+            items = [food_data(food.current_source_record) for food in matches[:500]]
             if not items and failures:
                 raise MealError(
                     "SOURCE_UNAVAILABLE", "Selected nutrition sources are unavailable.", status=503
