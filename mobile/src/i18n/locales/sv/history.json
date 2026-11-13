@@ -1,7 +1,14 @@
 {
   "screen": {
     "title": "Historik",
-    "emptyMessage": "Inga registreringar matchar de här filtren."
+    "emptyMessage": "Inga registreringar matchar de här filtren.",
+    "loading": "Laddar registreringar",
+    "mealError": "Måltiderna kunde inte laddas.",
+    "glucoseError": "Glukosvärdena kunde inte laddas.",
+    "retryMeals": "Försök ladda måltider igen",
+    "retryGlucose": "Försök ladda värden igen",
+    "loadMore": "Ladda fler registreringar",
+    "moreAvailable": "Det finns fler registreringar. Ladda fler för att fortsätta."
   },
   "filters": {
     "dateLabel": "Datumfilter för historik",
@@ -35,5 +42,11 @@
     "sevenDaysLabel": "Senaste 7 dagarna",
     "thirtyDaysLabel": "Senaste 30 dagarna",
     "customLabel": "Valfri period"
+  },
+  "meals": {
+    "viewLabel": "Visa måltiden {{name}}",
+    "carbs": "{{grams}} g kolhydrater",
+    "knownCarbs": "Minst {{grams}} g kolhydrater",
+    "carbsUnavailable": "Kolhydrater saknas"
   }
 }

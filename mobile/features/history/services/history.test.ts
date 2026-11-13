@@ -1,5 +1,8 @@
-import { getHistoryDateBounds, getHistoryGroups } from "./history";
+import { getHistoryDateBounds, getHistoryGroups, reviewRecords } from "./history";
 import type { HistoryRecord, HistoryDateFilter } from "../types";
+
+import { createDemoMeals } from "../../../fixtures/meals";
+import { glucoseTestMeasurements } from "../../../test-utils/glucoseFixtures";
 
 const now = new Date(2026, 9, 19, 12);
 const record = (id: string, daysAgo: number, hour = 12): HistoryRecord => {
@@ -48,4 +51,15 @@ describe("local History filtering", () => {
     const groups = getHistoryGroups(data, "All", { kind: "Custom range", start: "01-01-2025", end: "31-12-2026" }, now);
     expect(groups.map((group) => group.date)).toEqual(["19-10-2026", "19-10-2025"]);
   });
+});
+
+it("interleaves meal and glucose records by time with stable source identities", () => {
+  const meal = createDemoMeals(now)[0]; meal.loggedAt = record("time", 0, 12).measuredAt;
+  const measurement = { ...glucoseTestMeasurements[0], id: meal.id, measuredAt: record("time", 0, 10).measuredAt };
+  const merged = reviewRecords([measurement], [meal, { ...meal, name: "Repeated page item" }, { ...meal, id: "deleted", deletedAt: now.toISOString() }]);
+  const all = getHistoryGroups(merged, "All", { kind: "Today" }, now).flatMap(group => group.records);
+  expect(all.map(row => row.category)).toEqual(["Meals", "Glucose"]);
+  expect(all.map(row => row.id)).toEqual([meal.id, meal.id]);
+  expect(getHistoryGroups(merged, "Meals", { kind: "Today" }, now)[0].records).toEqual([expect.objectContaining({ meal })]);
+  expect(getHistoryGroups(merged, "Glucose", { kind: "Today" }, now)[0].records).toEqual([expect.objectContaining({ measurement })]);
 });

@@ -5,7 +5,8 @@ import { HistoryScreen } from "./HistoryScreen";
 import { GlucoseTestProvider as GlucoseProvider } from "../../../test-utils/GlucoseTestProvider";
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useFocusEffect: (callback: () => void) => jest.requireActual("react").useEffect(callback, [callback]) }));
+jest.mock("../../meals", () => ({ ...jest.requireActual("../../meals"), useAppMealBackend: () => undefined }));
 jest.mock("../../../components/ScreenContainer", () => ({ ScreenContainer: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock("../../../components/icons/AppIcon", () => ({ __esModule: true, default: () => null }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);

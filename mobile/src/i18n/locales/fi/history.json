@@ -1,7 +1,14 @@
 {
   "screen": {
     "title": "Historia",
-    "emptyMessage": "Näitä suodattimia vastaavia merkintöjä ei ole."
+    "emptyMessage": "Näitä suodattimia vastaavia merkintöjä ei ole.",
+    "loading": "Ladataan kirjauksia",
+    "mealError": "Aterioita ei voitu ladata.",
+    "glucoseError": "Verensokerimittauksia ei voitu ladata.",
+    "retryMeals": "Lataa ateriat uudelleen",
+    "retryGlucose": "Lataa mittaukset uudelleen",
+    "loadMore": "Lataa lisää kirjauksia",
+    "moreAvailable": "Kirjauksia on lisää. Jatka lataamalla lisää."
   },
   "filters": {
     "dateLabel": "Historian päivämääräsuodatin",
@@ -35,5 +42,11 @@
     "sevenDaysLabel": "Viimeiset 7 päivää",
     "thirtyDaysLabel": "Viimeiset 30 päivää",
     "customLabel": "Valittu ajanjakso"
+  },
+  "meals": {
+    "viewLabel": "Näytä ateria {{name}}",
+    "carbs": "{{grams}} g hiilihydraatteja",
+    "knownCarbs": "Vähintään {{grams}} g hiilihydraatteja",
+    "carbsUnavailable": "Hiilihydraattitiedot puuttuvat"
   }
 }

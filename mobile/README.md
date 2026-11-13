@@ -395,23 +395,24 @@ navigation and fixed geometry in the design.
 
 ## History
 
-`features/history/` owns History screen composition, date/category filter state,
-local filtering and grouping, and custom-range validation:
+Review → History combines glucose readings and saved meals into a timeline grouped
+by local calendar date. All includes both sources; Glucose and Meals filter them
+independently. The date menu supports Today, Yesterday, 7/30 days and validated
+custom ranges of up to 100 calendar days. Apply commits custom dates; Cancel
+preserves the previous filters.
 
-- `components/HistoryScreen.tsx` and `components/HistoryDateFilter.tsx` render the
-  timeline and filter controls. The route in `app/(tabs)/history.tsx` stays thin.
-- `hooks/useHistoryFilters.ts` manages selected filters and custom-range drafts.
-- `services/history.ts` filters, sorts newest first, and groups supplied records
-  using local calendar boundaries. History types belong in `types.ts`.
-- `schema/historyDateRange.ts` uses Zod to validate DD-MM-YYYY dates, ordered
-  ranges, no future dates, and a maximum of 100 days including both dates.
-- Tests remain beside the components, service, and schema they cover.
+`features/history/hooks/useReviewHistory.ts` composes the glucose and meal public
+hooks. Meal queries send the selected date bounds to the API and use its cursors;
+glucose keeps its existing account history and paging. Load more fetches the
+remaining pages for the selected categories. An unfinished load or failed source
+does not appear as an empty history, and each source has a retry action. Entering
+Review refreshes meals; meal mutations invalidate the same account query keys.
 
-History composes the glucose feature's public hooks and components for local
-mock readings, glucose timeline rows, and the existing calendar. Glucose-specific
-mapping and display remain in the glucose feature; History hooks and services
-do not import glucose services or data sources. Apply commits custom dates;
-Cancel preserves the previous filters. No network requests are used.
+Meal rows read saved carbohydrate snapshots, preserving partial, missing and zero
+values, and open `/meals/[id]` for the saved summary. Reading rows retain their
+detail links. The same composition works with `npm run start:mock`, using the
+account-scoped meal store without HTTP. Date filtering/grouping remains in the
+history feature; it does not access feature APIs or repositories directly.
 
 ## Trends
 

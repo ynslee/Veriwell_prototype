@@ -1,7 +1,14 @@
 {
   "screen": {
     "title": "History",
-    "emptyMessage": "No records match these filters."
+    "emptyMessage": "No records match these filters.",
+    "loading": "Loading records",
+    "mealError": "Could not load meals.",
+    "glucoseError": "Could not load glucose readings.",
+    "retryMeals": "Try loading meals again",
+    "retryGlucose": "Try loading readings again",
+    "loadMore": "Load more records",
+    "moreAvailable": "More records are available. Load more to continue."
   },
   "filters": {
     "dateLabel": "History date filter",
@@ -35,5 +42,11 @@
     "sevenDaysLabel": "Last 7 days",
     "thirtyDaysLabel": "Last 30 days",
     "customLabel": "Custom range"
+  },
+  "meals": {
+    "viewLabel": "View meal {{name}}",
+    "carbs": "{{grams}} g carbs",
+    "knownCarbs": "At least {{grams}} g carbs",
+    "carbsUnavailable": "Carbs unavailable"
   }
 }

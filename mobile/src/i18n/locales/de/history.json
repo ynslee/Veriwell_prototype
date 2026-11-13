@@ -1,7 +1,14 @@
 {
   "screen": {
     "title": "Verlauf",
-    "emptyMessage": "Keine Einträge entsprechen diesen Filtern."
+    "emptyMessage": "Keine Einträge entsprechen diesen Filtern.",
+    "loading": "Einträge werden geladen",
+    "mealError": "Mahlzeiten konnten nicht geladen werden.",
+    "glucoseError": "Glukosewerte konnten nicht geladen werden.",
+    "retryMeals": "Mahlzeiten erneut laden",
+    "retryGlucose": "Messwerte erneut laden",
+    "loadMore": "Weitere Einträge laden",
+    "moreAvailable": "Weitere Einträge sind verfügbar. Lade mehr, um fortzufahren."
   },
   "filters": {
     "dateLabel": "Datumsfilter für den Verlauf",
@@ -35,5 +42,11 @@
     "sevenDaysLabel": "Letzte 7 Tage",
     "thirtyDaysLabel": "Letzte 30 Tage",
     "customLabel": "Benutzerdefinierter Zeitraum"
+  },
+  "meals": {
+    "viewLabel": "Mahlzeit {{name}} ansehen",
+    "carbs": "{{grams}} g Kohlenhydrate",
+    "knownCarbs": "Mindestens {{grams}} g Kohlenhydrate",
+    "carbsUnavailable": "Kohlenhydrate nicht verfügbar"
   }
 }

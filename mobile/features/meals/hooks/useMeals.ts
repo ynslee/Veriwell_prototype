@@ -38,8 +38,8 @@ export function useFoodSearch(backend: MealBackend | undefined, filters: Omit<Fo
     queryFn: ({ pageParam, signal }) => required(backend).service.searchFoods({ ...filters, cursor: pageParam }, { signal }),
     getNextPageParam: page => page.nextCursor ?? undefined, retry: false });
 }
-export function useMealHistory(backend: MealBackend | undefined, range: Omit<MealRange, "cursor"> = {}) {
-  return useInfiniteQuery({ queryKey: [...root(backend), "history", range], enabled: !!backend,
+export function useMealHistory(backend: MealBackend | undefined, range: Omit<MealRange, "cursor"> = {}, enabled = true) {
+  return useInfiniteQuery({ queryKey: [...root(backend), "history", range], enabled: !!backend && enabled,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) => required(backend).service.listMeals({ ...range, cursor: pageParam }, { signal }),
     getNextPageParam: page => page.nextCursor ?? undefined, retry: false });

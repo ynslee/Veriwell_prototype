@@ -40,6 +40,17 @@ Save retains one idempotency key per confirmed payload, including explicit retri
 
 History and food searches use server cursors and expose load-more actions. Saved-meal text filtering covers loaded pages and is labelled accordingly. Loading, partial catalogue results, missing sources and failed reads/writes have explicit UI states. The energy toggle updates nutrition display preferences with their revision and preserves other choices; it does not alter saved nutrient snapshots.
 
+## Review timeline
+
+Review composes `useAppMealBackend` and `useMealHistory` with the glucose public
+hooks. The selected local date range is sent to the meal history endpoint; All
+and Meals show the current saved revisions. Rows display frozen carbohydrate
+totals, including partial/missing values, and open `/meals/[id]` for the saved
+summary. Cursor pages are loaded explicitly and merged with glucose readings in
+date/time order. Meal mutations invalidate the same account meal history queries,
+so saves, edits and deletions update Review. Loading, failures and remaining pages
+are distinguished from a genuinely empty filtered result.
+
 ## Runnable mock UI
 
 Run `npm run start:mock` from `mobile/`. The normal mock identity opens the same screens without login, an API URL or backend. Even if an API URL is configured, the meal factory selects `createMockMealService` before creating authenticated transport.
