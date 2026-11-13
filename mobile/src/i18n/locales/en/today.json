@@ -296,7 +296,8 @@
     "retakeOnly": "Retake photo only",
     "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
     "preferencesError": "Could not save your display preference. Try again.",
-    "portionSize": "Portion size"
+    "portionSize": "Portion size",
+    "historyRefreshError": "Could not refresh saved meals. Previously loaded meals are still shown."
   },
   "preferences": {
     "title": "Daily carbohydrate limit",

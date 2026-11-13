@@ -20,6 +20,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const fallback = useMealBackend(suppliedBackend ? undefined : accountId, undefined);
   const backend = suppliedBackend ?? fallback;
   const client = useQueryClient();
+  const [step, setStep] = useState<MealStep>(initialMeal ? "summary" : "log"), [trail, setTrail] = useState<MealStep[]>([]);
   const history = useMealHistory(backend);
   const vocabulary = useMealSymptoms(backend);
   const preferences = useNutritionDisplayPreferences(backend);
@@ -32,7 +33,6 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const mealNameRef = useRef<TextInputInstance>(null);
   const [nameAttempted, setNameAttempted] = useState(false);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
-  const [step, setStep] = useState<MealStep>(initialMeal ? "summary" : "log"), [trail, setTrail] = useState<MealStep[]>([]);
   const [metadata, setMetadata] = useState(() => ({ name: session.draft.name, ...getMeasurementDateTimeInputs(session.draft.measuredAt) }));
   const [savedQuery, setSavedQuery] = useState(""), [pendingDelete, setPendingDelete] = useState<Meal | null>(null);
   const [query, updateQuery] = useState(appConfig.useMocks ? "rice" : "");
@@ -290,7 +290,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   return {
     t, step, go, back, showGi: preferences.data?.showGi ?? false, showMacroSplit: preferences.data?.showMacroSplit ?? true, scrollViewRef, mealNameRef, nameError: nameAttempted && !nameValid, beginLogging, session, metadata, metadataValid, nameValid, timestamp, changeMetadata,
     savedQuery, setSavedQuery, filteredSavedMeals: filterSavedMeals(session.saved, savedQuery), pendingDelete, requestDelete, cancelDelete, confirmDelete,
-    historyLoading: history.isPending && !!backend, historyError: history.error, retryHistory: history.refetch, moreHistory: history.hasNextPage, loadMoreHistory: history.fetchNextPage,
+    historyLoading: history.isPending && !!backend, historyError: history.isFetching ? null : history.error, historyHasData: history.data !== undefined, retryHistory: history.refetch, moreHistory: history.hasNextPage, loadMoreHistory: history.fetchNextPage,
     query, setQuery: updateQuery, results: searchCurrent ? search.data?.pages.flatMap(page => page.items) ?? [] : [], searchLoading: search.isFetching || (!searchCurrent && query.trim().length >= 2), searchNeedsQuery: query.trim().length < 2, retrySearch: search.refetch, searchError: searchCurrent ? search.error : null, moreFoods: searchCurrent && search.hasNextPage, loadMoreFoods: search.fetchNextPage, partialFoods: search.data?.pages.some(page => page.partial), error,
     food, amount, setAmount, unit, changeUnit, definition, chooseDefinition, method, setMethod, grams, portionValid: !!portion, openFood, openIngredient, addPortion, ingredientId, removeIngredient,
     photo, setPhoto, photoDescription, setPhotoDescription, confirmedPhotoDescription, photoDescriptionValid: photoDescriptionSchema.safeParse(photoDescription).success, preparePhotoReview, requestRetakePhoto, retakePhoto, retakeOpen, closeRetake: () => setRetakeOpen(false), replacingPhotoOnly: !!photoReplacement, analysing, analyse, suggestions, setSuggestions, acceptPhoto,

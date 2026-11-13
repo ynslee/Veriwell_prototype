@@ -6,6 +6,7 @@ import { formatNumber } from "../../../src/i18n/format";
 import { IngredientRows, MealAction, MealCard, MealChip, MealDialog, MealField, MealUseButton } from "./MealUI";
 import type { MealFlow } from "../hooks/useMealFlow";
 import { useFoodName } from "../hooks/useFoodName";
+import { MealHistoryStatus } from "./MealHistoryStatus";
 
 export function MealSummary({ model: m }: { model: MealFlow }) {
   const { t } = m;
@@ -108,7 +109,7 @@ export function SavedMeals({ model: m }: { model: MealFlow }) {
       <Text variant="page-title">{t("today:meal.history")}</Text>
       <MealField inset label={t("today:meal.searchSavedMeals")} placeholder={t("today:meal.searchSavedPlaceholder")} value={m.savedQuery} onChangeText={m.setSavedQuery} autoCorrect={false} />
       {m.session.saved.length && !m.filteredSavedMeals.length ? <Text variant="body" tone="muted">{t("today:meal.noSavedMatches")}</Text> : null}
-      {m.historyLoading ? <ActivityIndicator accessibilityLabel={t("today:meal.loading")} /> : null}
+      <MealHistoryStatus model={m} />
       {!m.session.saved.length && !m.historyLoading && !m.historyError ? <Text variant="body" tone="muted">{t("today:meal.noRecent")}</Text> : null}
       {m.filteredSavedMeals.map(meal => <MealCard key={meal.id}>
         <View className="flex-row flex-wrap items-start justify-between gap-sm">

@@ -296,7 +296,8 @@
     "retakeOnly": "Retake photo only",
     "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
     "preferencesError": "Det gick inte att spara visningsinställningen. Försök igen.",
-    "portionSize": "Portionsstorlek"
+    "portionSize": "Portionsstorlek",
+    "historyRefreshError": "Det gick inte att uppdatera sparade måltider. Tidigare inlästa måltider visas fortfarande."
   },
   "preferences": {
     "title": "Daglig kolhydratgräns",

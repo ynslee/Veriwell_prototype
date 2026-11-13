@@ -40,7 +40,6 @@ export function MealFlowScreen({ accountId, backend, initialMeal, onExit }: { ac
         <Text variant="caption" tone="muted">{m.isMockMode ? m.t("today:meal.demoNotice") : m.t(m.connected ? "today:meal.realModeNotice" : "today:meal.connectionRequired")}</Text>
         {m.error === "ingredient" || m.error === "custom" ? <Text variant="small" tone="danger" accessibilityRole="alert">{m.t(m.error === "ingredient" ? "today:meal.ingredientUnavailable" : "today:meal.customError")}</Text> : null}
         {m.error === "conflict" ? <><Text variant="small" tone="danger" accessibilityRole="alert">{m.t("today:meal.conflictError")}</Text><MealAction secondary label={m.t("today:meal.reloadMeal")} onPress={() => { void m.reloadEditor(); }} /></> : null}
-        {m.historyError ? <><Text variant="small" tone="danger">{m.t("today:meal.historyError")}</Text><MealAction secondary label={m.t("today:meal.retry")} onPress={() => { void m.retryHistory(); }} /></> : null}
         {m.saving ? <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{m.t("today:meal.savingMessage")}</Text> : null}
         {m.step === "editor" ? <MealEditor model={m} /> : null}
         {m.step === "log" ? <LogMeal model={m} /> : null}

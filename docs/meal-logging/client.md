@@ -45,6 +45,12 @@ Saved views display frozen nutrition. Metadata-only edits retain the existing su
 
 `useMealBackend` creates an activated service lease for a mounted account. Cleanup deactivates it and advances the credential generation, so an old request cannot obtain credentials from a later activation. App composition keys the screen and `AppQueryProvider` by account. Reads accept AbortSignal; drafts and query data stay in memory and clear when the flow/account unmounts. There is no offline write queue.
 
+The lease activates in a layout effect before child query effects run, including
+when a parent supplies the backend to a meal screen. History failures appear
+beside the recent/saved meal list. A failed refresh preserves cached meals and
+uses a refresh-specific message; unrelated logging steps do not show a history
+error banner.
+
 Save retains one idempotency key per confirmed payload, including explicit retries after an uncertain response. Changing the payload starts a new key. Edits and deletes pass the current numeric revision, formatted as If-Match by transport. A conflict leaves the draft intact and offers an explicit reload that replaces unsaved edits. Saves, edits and deletes invalidate account meal queries and the account's Today query namespace. Automatic write retries are disabled.
 
 History and food searches use server cursors and expose load-more actions. Saved-meal text filtering covers loaded pages and is labelled accordingly. Loading, partial catalogue results, missing sources and failed reads/writes have explicit UI states. The energy toggle updates nutrition display preferences with their revision and preserves other choices; it does not alter saved nutrient snapshots. Its optimistic update affects only the preferences query, leaves meal editing available, and rolls back on failure. It does not invalidate previews, history or catalogue results. Energy appears below the macro values so showing it keeps those values in place.

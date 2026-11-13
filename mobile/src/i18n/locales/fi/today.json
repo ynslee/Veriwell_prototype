@@ -296,7 +296,8 @@
     "retakeOnly": "Retake photo only",
     "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
     "preferencesError": "Näyttöasetusta ei voitu tallentaa. Yritä uudelleen.",
-    "portionSize": "Annoskoko"
+    "portionSize": "Annoskoko",
+    "historyRefreshError": "Tallennettuja aterioita ei voitu päivittää. Aiemmin ladatut ateriat näkyvät edelleen."
   },
   "preferences": {
     "title": "Päivittäinen hiilihydraattiraja",

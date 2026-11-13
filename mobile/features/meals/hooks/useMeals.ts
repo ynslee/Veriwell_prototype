@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createAppMealBackendLease, type MealBackendOptions } from "../services/mealService";
 import type { FoodSearch, MealDataService, MealRange } from "../services/mealService.types";
@@ -15,7 +15,7 @@ export function useMealBackend(accountId: string | undefined, options: MealBacke
   const lease = useMemo(() => accountId
     ? createAppMealBackendLease(accountId, baseUrl && getAccessToken ? { baseUrl, getAccessToken, refreshAccessToken, fetchImpl, timeoutMs } : undefined) : undefined,
     [accountId, baseUrl, getAccessToken, refreshAccessToken, fetchImpl, timeoutMs]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     lease?.activate();
     return () => lease?.deactivate();
   }, [lease]);

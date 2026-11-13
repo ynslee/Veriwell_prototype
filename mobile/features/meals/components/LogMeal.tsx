@@ -3,6 +3,7 @@ import { Text } from "../../../components/ui/Text";
 import { TimeInput } from "../../../components/TimeInput";
 import { MealAction, MealCard, MealField, MealUseButton } from "./MealUI";
 import type { MealFlow } from "../hooks/useMealFlow";
+import { MealHistoryStatus } from "./MealHistoryStatus";
 
 const mealTypes = [
   { value: "breakfast", label: "today:meal.types.breakfast" },
@@ -31,6 +32,7 @@ export function LogMeal({ model: m }: { model: MealFlow }) {
     <MealCard>
       <Text variant="section-title">{t("today:meal.recentTitle")}</Text>
       <Text variant="small" tone="muted">{t("today:meal.recentDescription")}</Text>
+      <MealHistoryStatus model={m} />
       {m.session.saved.length ? m.session.saved.slice(0, 3).map(meal => <View key={meal.id} className="flex-row items-center gap-md py-sm">
         <Pressable accessibilityRole="button" accessibilityLabel={meal.name} accessibilityHint={t("today:meal.viewSaved")}
           onPress={() => m.viewSaved(meal)} className="min-h-touch-compact min-w-0 flex-1 justify-center gap-sm">
@@ -38,7 +40,7 @@ export function LogMeal({ model: m }: { model: MealFlow }) {
           <Text variant="caption" tone="muted">{m.formatDateTime(meal.loggedAt)}</Text>
         </Pressable>
         <MealUseButton mealName={meal.name} onPress={() => m.reuse(meal)} />
-      </View>) : <Text variant="small" tone="muted">{t("today:meal.noRecent")}</Text>}
+      </View>) : !m.historyLoading && !m.historyError ? <Text variant="small" tone="muted">{t("today:meal.noRecent")}</Text> : null}
       <MealAction secondary label={t("today:meal.seeAllSavedMeals")} onPress={() => m.go("history")} />
     </MealCard>
   </>;
