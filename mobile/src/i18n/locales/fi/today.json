@@ -297,7 +297,13 @@
     "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
     "preferencesError": "Näyttöasetusta ei voitu tallentaa. Yritä uudelleen.",
     "portionSize": "Annoskoko",
-    "historyRefreshError": "Tallennettuja aterioita ei voitu päivittää. Aiemmin ladatut ateriat näkyvät edelleen."
+    "historyRefreshError": "Tallennettuja aterioita ei voitu päivittää. Aiemmin ladatut ateriat näkyvät edelleen.",
+    "choosePreparedFood": "Valitse syömääsi ruokaa vastaava vaihtoehto. Sen ravintoarvot korvaavat nykyisen ruoan arvot.",
+    "preparedWeightNotice": "Määrä tarkoittaa painoa valmistuksen jälkeen. Lisää ylimääräinen öljy ja muut ainesosat erikseen, elleivät ne sisälly valittuun ruokaan.",
+    "preparedFoodSearch": "Hae valmistettuja ruokia",
+    "noPreparedFoods": "Tälle valmistustavalle ei löytynyt vastaavia ruokia. Muuta hakua tai säilytä nykyinen ruoka.",
+    "selectPreparedFood": "Käytä: {{name}}",
+    "preparedAmountRequired": "Anna kelvollinen paino ennen toisen valmistetun ruoan valintaa."
   },
   "preferences": {
     "title": "Päivittäinen hiilihydraattiraja",

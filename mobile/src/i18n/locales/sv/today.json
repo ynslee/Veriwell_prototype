@@ -297,7 +297,13 @@
     "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
     "preferencesError": "Det gick inte att spara visningsinställningen. Försök igen.",
     "portionSize": "Portionsstorlek",
-    "historyRefreshError": "Det gick inte att uppdatera sparade måltider. Tidigare inlästa måltider visas fortfarande."
+    "historyRefreshError": "Det gick inte att uppdatera sparade måltider. Tidigare inlästa måltider visas fortfarande.",
+    "choosePreparedFood": "Välj den mat som motsvarar det du åt. Dess näringsvärden ersätter den nuvarande matens värden.",
+    "preparedWeightNotice": "Mängden avser vikten efter tillagning. Lägg till extra olja och andra ingredienser separat om de inte ingår i den valda maten.",
+    "preparedFoodSearch": "Sök tillagad mat",
+    "noPreparedFoods": "Ingen matchande mat för denna tillagning. Prova en annan sökning eller behåll nuvarande mat.",
+    "selectPreparedFood": "Använd {{name}}",
+    "preparedAmountRequired": "Ange en giltig vikt innan du väljer annan tillagad mat."
   },
   "preferences": {
     "title": "Daglig kolhydratgräns",

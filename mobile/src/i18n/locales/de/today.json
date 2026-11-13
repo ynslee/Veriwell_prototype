@@ -297,7 +297,13 @@
     "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
     "preferencesError": "Die Anzeigeeinstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
     "portionSize": "Portionsgröße",
-    "historyRefreshError": "Gespeicherte Mahlzeiten konnten nicht aktualisiert werden. Zuvor geladene Mahlzeiten werden weiterhin angezeigt."
+    "historyRefreshError": "Gespeicherte Mahlzeiten konnten nicht aktualisiert werden. Zuvor geladene Mahlzeiten werden weiterhin angezeigt.",
+    "choosePreparedFood": "Wähle das Lebensmittel, das deiner Mahlzeit entspricht. Seine Nährwerte ersetzen die bisherigen Werte.",
+    "preparedWeightNotice": "Die Menge bezeichnet das Gewicht nach der Zubereitung. Ergänze zusätzliches Öl und andere Zutaten separat, sofern sie nicht im gewählten Lebensmittel enthalten sind.",
+    "preparedFoodSearch": "Zubereitete Lebensmittel suchen",
+    "noPreparedFoods": "Keine passenden Lebensmittel für diese Zubereitung gefunden. Ändere die Suche oder behalte das aktuelle Lebensmittel.",
+    "selectPreparedFood": "{{name}} verwenden",
+    "preparedAmountRequired": "Gib ein gültiges Gewicht ein, bevor du ein anderes zubereitetes Lebensmittel wählst."
   },
   "preferences": {
     "title": "Tägliche Kohlenhydratgrenze",

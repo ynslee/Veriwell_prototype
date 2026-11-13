@@ -35,6 +35,17 @@ The remaining editor draft represents unconfirmed fields, a local identity, a da
 
 Provider portions prefill their original definition and multiplier. Selecting grams or millilitres can override the final total through `measuredOverride`; the selected provider default stays attached. The UI supports volume-based foods without inventing a density. Unit conversion in the editor is for amount display; canonical resolution and nutrient calculations come from preview/save.
 
+Changing preparation opens catalogue search filtered by the requested method and
+the selected provider. The user confirms the corresponding prepared food; names
+are search suggestions, not automatic identity matches. Fineli processing codes
+such as `BOIL` and `BOILDR` map to the editor's preparation vocabulary. Confirming
+an entry replaces the food/source revision and refreshes the authoritative
+portion and meal previews. The current total mass is preserved as the weight
+consumed after preparation, with a measured portion rather than a definition ID
+from the previous food. Extra oil or other ingredients must be logged separately
+unless included in the chosen entry. Missing prepared variants leave the current
+food and nutrition intact; no generic cooking multiplier is applied.
+
 ## Preview and saved values
 
 Catalogue searches and previews wait for a 250 ms pause in typing. Previous preview values are hidden when their confirmed inputs no longer match the form. The summary displays the service's decimal nutrient totals, energy unit, completeness and GI state. Missing nutrients stay unavailable; the live editor has no alternative macro, energy or GI calculation.

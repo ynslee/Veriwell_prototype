@@ -104,9 +104,26 @@ export function IngredientPortion({ model: m }: { model: MealFlow }) {
     <Text variant="small" tone="muted">{t("today:meal.editLater")}</Text>
     <MealAction label={m.ingredientId ? t("today:meal.updateIngredient") : t("today:meal.addToMeal")} onPress={m.addPortion} disabled={!m.portionValid} />
     <MealAction secondary label={t("today:meal.backToIngredients")} onPress={m.back} />
-    <MealDialog title={t("today:meal.cookingMethod")} open={methodOpen} close={() => setMethodOpen(false)}>
-      {methods.map(method => <Pressable key={method.id} accessibilityRole="radio" accessibilityLabel={method.label}
-        accessibilityState={{ checked: m.method === method.id }} onPress={() => { m.setMethod(method.id); setMethodOpen(false); }}
+    <MealDialog title={t("today:meal.cookingMethod")} open={methodOpen} close={() => { m.cancelPreparation(); setMethodOpen(false); }}>
+      {m.preparationMethod ? <>
+        <Text variant="title">{methods.find(method => method.id === m.preparationMethod)?.label}</Text>
+        <Text variant="body">{t("today:meal.choosePreparedFood")}</Text>
+        <Text variant="small" tone="muted">{t("today:meal.preparedWeightNotice")}</Text>
+        <MealField label={t("today:meal.preparedFoodSearch")} value={m.preparationQuery} onChangeText={m.setPreparationQuery} autoCorrect={false} />
+        {m.preparationLoading ? <ActivityIndicator accessibilityLabel={t("today:meal.loading")} /> : null}
+        {m.preparationError ? <MealAction secondary label={t("today:meal.retry")} onPress={() => { void m.retryPreparation(); }} /> : null}
+        {!m.preparationLoading && !m.preparationError && !m.preparedFoods.length ? <Text variant="small" tone="muted">{t("today:meal.noPreparedFoods")}</Text> : null}
+        {m.preparedFoods.map(food => <Pressable key={food.id} accessibilityRole="button" accessibilityLabel={t("today:meal.selectPreparedFood", { name: food.name })}
+          disabled={!m.portionValid || m.grams === null || (food.basisUnit === "ml" && food.densityGPerMl === null)} onPress={() => { if (m.selectPreparedFood(food)) setMethodOpen(false); }} className="min-h-touch justify-center gap-xs rounded-md border border-border bg-surface px-lg py-sm">
+          <Text variant="body" weight="semibold">{food.name}</Text>
+          <Text variant="caption" tone="muted">{food.source.attributionText}</Text>
+        </Pressable>)}
+        {m.partialPreparedFoods ? <Text variant="small" tone="muted">{t("today:meal.partialFoods")}</Text> : null}
+        {!m.portionValid || m.grams === null ? <Text variant="small" tone="muted">{t("today:meal.preparedAmountRequired")}</Text> : null}
+        {m.morePreparedFoods ? <MealAction secondary label={t("today:meal.loadMore")} onPress={() => { void m.loadMorePreparedFoods(); }} disabled={m.preparationLoading} /> : null}
+        <MealAction secondary label={t("today:meal.back")} onPress={m.cancelPreparation} />
+      </> : methods.map(method => <Pressable key={method.id} accessibilityRole="radio" accessibilityLabel={method.label}
+        accessibilityState={{ checked: m.method === method.id }} onPress={() => { if (m.beginPreparation(method.id)) setMethodOpen(false); }}
         className={`min-h-touch justify-center rounded-md border px-lg py-sm ${m.method === method.id ? "border-primary bg-surface-muted" : "border-border bg-surface"}`}>
         <Text variant="body" tone={m.method === method.id ? "primary" : "default"}>{method.label}</Text>
       </Pressable>)}

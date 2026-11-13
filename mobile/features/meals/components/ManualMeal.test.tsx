@@ -59,14 +59,14 @@ it.each([
   expect(model.step).toBe(nextStep);
 });
 
-it("offers three rice fixtures, searches the catalog, and asks for a query on clearing", async () => {
+it("offers prepared and raw foods, searches the catalog, and asks for a query on clearing", async () => {
   await act(async () => { renderer = create(<Harness />); }); await settleMeals();
-  expect(model.results.map(food => food.name)).toEqual(["Brown rice, cooked", "White rice, cooked", "Basmati rice, cooked"]);
+  expect(model.results.map(food => food.name)).toEqual(["Brown rice, cooked", "White rice, cooked", "Basmati rice, cooked", "Brown rice, raw"]);
   const search = renderer.root.findByType(TextInput);
   await act(async () => { search.props.onChangeText("CHICKEN"); }); await settleMeals();
   expect(model.results.map(food => food.name)).toEqual(["Chicken breast"]);
   await act(async () => { search.props.onChangeText("rice"); }); await settleMeals();
-  expect(model.results).toHaveLength(3);
+  expect(model.results).toHaveLength(4);
   await act(async () => { search.props.onChangeText(""); }); await settleMeals();
   expect(model.results).toHaveLength(0); expect(model.searchNeedsQuery).toBe(true);
 });
@@ -81,20 +81,21 @@ it("adds servings, changes preparation, edits a portion and reviews without muta
   act(() => renderer.root.findByType(TextInput).props.onChangeText("2"));
   expect(model.grams).toBe(300);
   press("Change cooking method");
-  press("Steamed");
+  press("Raw"); await settleMeals();
+  press("Use Brown rice, raw");
   press("Add to meal");
   expect(model.step).toBe("search");
-  expect(model.session.draft.ingredients[0]).toMatchObject({ grams: 300, method: "steamed", source: "manual" });
+  expect(model.session.draft.ingredients[0]).toMatchObject({ grams: 300, method: "raw", source: "manual" });
   const id = model.session.draft.ingredients[0].id;
   await act(async () => { await model.openIngredient(model.session.draft.ingredients[0]); });
   press("Grams (g)");
   act(() => renderer.root.findByType(TextInput).props.onChangeText("200"));
   press("Update ingredient");
   expect(model.session.draft.ingredients).toHaveLength(1);
-  expect(model.session.draft.ingredients[0]).toMatchObject({ id, grams: 200, method: "steamed" });
+  expect(model.session.draft.ingredients[0]).toMatchObject({ id, grams: 200, method: "raw" });
   press("Review meal");
   expect(model.step).toBe("summary");
-  expect(texts()).toContain("Brown rice, cooked");
+  expect(texts()).toContain("Brown rice, raw");
   expect(JSON.stringify(demoFoods)).toBe(original);
 });
 
@@ -116,7 +117,7 @@ it("searches and displays translated mock foods and switches an open food to Eng
   await i18n.changeLanguage("fi-FI");
   await act(async () => { renderer = create(<Harness />); });
   act(() => model.setQuery("riisi")); await settleMeals();
-  expect(model.results).toHaveLength(3);
+  expect(model.results).toHaveLength(4);
   expect(texts()).toContain("Täysjyväriisi, keitetty");
   act(() => { model.changeMetadata("name", "Lunch"); model.openFood(model.results[0]); });
   expect(texts()).toContain("Täysjyväriisi, keitetty");

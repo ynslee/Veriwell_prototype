@@ -19,7 +19,8 @@ export const demoFoods: Food[] = [
   mockFood(3, "Basmati rice, cooked", 150, [25, 3, 0.5, 487], "boiled"),
   mockFood(4, "Chicken breast", 100, [0, 31, 3.6, 654], "grilled"),
   mockFood(5, "Avocado", 50, [8.5, 2, 14.7, 730], "raw"),
-  mockFood(6, "Broccoli", 80, [7, 2.4, 0.4, 172], "steamed")
+  mockFood(6, "Broccoli", 80, [7, 2.4, 0.4, 172], "steamed"),
+  mockFood(7, "Brown rice, raw", 50, [71.35, 7.94, 2.92, 1515.17], "raw")
 ].map((food, index) => ({ ...food,
   portions: index === 0 ? [...food.portions,
     { ...food.portions[0], id: mockMealId(11001), code: "small", kind: "size" as const, label: "Small", grams: "100" },
@@ -27,8 +28,8 @@ export const demoFoods: Food[] = [
   ] : food.portions,
   localizedNames: {
   en: food.name,
-  fi: ["Täysjyväriisi, keitetty", "Valkoinen riisi, keitetty", "Basmatiriisi, keitetty", "Broilerin rintafilee", "Avokado", "Parsakaali"][index],
-  sv: ["Fullkornsris, kokt", "Vitt ris, kokt", "Basmatiris, kokt", "Kycklingbröst", "Avokado", "Broccoli"][index]
+  fi: ["Täysjyväriisi, keitetty", "Valkoinen riisi, keitetty", "Basmatiriisi, keitetty", "Broilerin rintafilee", "Avokado", "Parsakaali", "Täysjyväriisi, raaka"][index],
+  sv: ["Fullkornsris, kokt", "Vitt ris, kokt", "Basmatiris, kokt", "Kycklingbröst", "Avokado", "Broccoli", "Fullkornsris, rå"][index]
 } }));
 export const manualFoodExamples = demoFoods.slice(0, 3);
 export const mockMealSymptoms: Symptom[] = ["bloating", "fatigue", "brain_fog", "heartburn", "nausea", "headache", "energy_boost", "stomach_cramp", "skin_flush", "joint_pain", "good_mood", "sluggish"].map(code => ({ code, localizedLabels: { en: code.split("_").map(word => word[0].toUpperCase() + word.slice(1)).join(" ") }, vocabularyVersion: "mock-1", retiredAt: null }));

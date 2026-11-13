@@ -54,7 +54,7 @@ Audit events record revision changes. A successful creation also stores a 24-hou
 
 Measured mass accepts g/kg; measured volume accepts ml/dl/l. Defined portions multiply the selected immutable provider definition by the supplied quantity. A `measured_override` is the final total amount for that ingredient and replaces the multiplied default. For example, quantity 2 with a 180 g default and a 200 g override resolves to **200 g**, while the snapshot still retains the 180 g definition and quantity 2.
 
-Mass-to-volume conversion requires an explicit sourced density. The calculation does not assume water density or invent a missing serving mass. A definition must belong to the selected source revision. Provider defaults and density-based conversions retain estimate/provenance information. Cooking method is descriptive and does not apply a hidden nutrient or yield correction.
+Mass-to-volume conversion requires an explicit sourced density. The calculation does not assume water density or invent a missing serving mass. A definition must belong to the selected source revision. Provider defaults and density-based conversions retain estimate/provenance information. The cooking-method field does not apply a hidden nutrient or yield correction. The mobile preparation picker instead confirms a corresponding prepared-food source record and submits that source for recalculation, retaining the entered weight as consumed.
 
 ## Nutrition
 

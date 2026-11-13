@@ -20,7 +20,7 @@ afterEach(() => { act(() => renderer?.unmount()); jest.restoreAllMocks(); });
 it("opens mock mode without login or HTTP and shares canonical records after remount", async () => {
   const network = jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No HTTP in mock mode"));
   await mount();
-  expect(model.results).toHaveLength(3); expect(model.session.saved).toHaveLength(2);
+  expect(model.results).toHaveLength(4); expect(model.session.saved).toHaveLength(2);
   expect(model.session.saved[0].ingredients[0].sourceRecordId).toBeTruthy();
   addRice(); act(() => model.updateDraft({ mealType: "lunch", notes: "A note" })); act(() => model.toggleSymptom("bloating"));
   await act(async () => { await model.save(); }); await settleMeals();

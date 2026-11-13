@@ -2,6 +2,7 @@ import { uuid } from "expo";
 import { mealNameSchema, portionSchema, validMealTimestamp } from "../schemas/mealEditor";
 import { MealCreateSchema, PositiveDecimalSchema } from "../schemas/mealApi";
 import { mealWrite } from "./mealMapping";
+import { foodPreparation } from "./foodPreparation";
 import type { Ingredient, MealDraft as EditorDraft, MealSession, PortionUnit } from "../editorTypes";
 import type { CookingMethod, Food, IngredientInput, Meal, MealChanges, MealDraft, NutritionSummary, PortionDefinition, PortionInput } from "../types";
 
@@ -23,8 +24,7 @@ export function defaultDefinition(food: Food) {
   return resolvable.find(row => row.kind === "serving") ?? resolvable[0];
 }
 export function cookingMethod(food: Food): CookingMethod {
-  const values: CookingMethod[] = ["raw", "boiled", "steamed", "fried", "baked", "grilled", "other", "unknown"];
-  return values.find(value => value === food.preparation) ?? "unknown";
+  return foodPreparation(food);
 }
 export function portionFromFields(amount: string, unit: PortionUnit, definition?: PortionDefinition, multiplier = "1"): PortionInput | null {
   if (!/^\d+(?:[.,]\d+)?$/.test(amount.trim())) return null;

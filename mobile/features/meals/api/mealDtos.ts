@@ -643,7 +643,7 @@ export interface MealApiOperations {
   /** GET /nutrient-components */
   listNutrientComponents: { request: Record<string, never>; response: ComponentListDto };
   /** GET /foods */
-  searchFoods: { request: { query: { "q": string; "sources"?: (string)[]; "market"?: string; "locale"?: string; "limit"?: number; "cursor"?: string; } }; response: FoodPageDto };
+  searchFoods: { request: { query: { "q": string; "sources"?: (string)[]; "market"?: string; "locale"?: string; "preparation"?: CookingMethodDto; "limit"?: number; "cursor"?: string; } }; response: FoodPageDto };
   /** GET /foods/{food_id} */
   getFood: { request: { path: { "food_id": UUIDDto; }; query: { "source_record_id"?: UUIDDto; } }; response: FoodDto };
   /** GET /foods/barcode/{gtin} */

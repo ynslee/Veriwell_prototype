@@ -44,6 +44,10 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const food = useMemo(() => selectedFood ? localizeFood(selectedFood, i18n.language) : null, [selectedFood, i18n.language]);
   const [editingSuggestion, setEditingSuggestion] = useState(false), [amount, setAmountText] = useState("100");
   const [unit, setUnit] = useState<PortionUnit>("g"), [method, setMethod] = useState<CookingMethod>("unknown");
+  const [preparationMethod, setPreparationMethod] = useState<CookingMethod | null>(null), [preparationQuery, setPreparationQuery] = useState("");
+  const settledPreparationQuery = useMealDebounce(preparationQuery);
+  const preparationCurrent = preparationQuery === settledPreparationQuery;
+  const preparedFoods = useFoodSearch(backend, { q: preparationMethod ? settledPreparationQuery : "", preparation: preparationMethod ?? undefined, locale: i18n.language, sources: food ? [food.source.providerSlug] : undefined });
   const [definition, setDefinition] = useState<PortionDefinition | undefined>(), [definitionQuantity, setDefinitionQuantity] = useState("1");
   const [preservedPortion, setPreservedPortion] = useState<PortionInput | null>(null);
   const [photo, updatePhoto] = useState<"camera" | "gallery" | null>(null), [analysing, setAnalysing] = useState(false);
@@ -86,6 +90,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   }
   function changeMetadata(field: "name" | "date" | "time", value: string) { const next = { ...metadata, [field]: value }; setMetadata(next); updateDraft(mealMetadataPatch(next, field)); }
   function openFood(nextFood: Food, ingredient?: Ingredient) {
+    setPreparationMethod(null);
     setEditingSuggestion(step === "analysis"); setFood(nextFood); setIngredientId(ingredient?.id ?? null);
     const input = ingredient?.portion;
     const selected = input?.kind === "defined" ? nextFood.portions.find(row => row.id === input.definitionId) : defaultDefinition(nextFood);
@@ -139,6 +144,22 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
       const quantity = unit === "serving" ? amount : "1";
       setPreservedPortion(null); setDefinition(selected); setDefinitionQuantity(quantity); setUnit("serving"); setAmountText(quantity);
     }
+  }
+  function beginPreparation(next: CookingMethod) {
+    if (!food) return false;
+    if (next === cookingMethod(food)) { setMethod(next); setPreparationMethod(null); return true; }
+    setPreparationMethod(next); setPreparationQuery(food.name.split(",")[0].trim().slice(0, 200));
+    return false;
+  }
+  function selectPreparedFood(next: Food) {
+    if (!preparationMethod || cookingMethod(next) !== preparationMethod || grams === null || !portion) return false;
+    // The entered amount is the consumed, prepared weight, not a raw-to-cooked yield estimate.
+    const quantity = next.basisUnit === "g" ? grams : next.densityGPerMl !== null ? grams / Number(next.densityGPerMl) : null;
+    if (quantity === null) return false;
+    const measured: PortionInput = { kind: "measured", quantity: String(Number(quantity.toFixed(8))), unit: next.basisUnit };
+    setFood(next); setMethod(cookingMethod(next)); setDefinition(defaultDefinition(next)); setDefinitionQuantity("1");
+    setPreservedPortion(measured); setUnit(next.basisUnit); setAmountText(measured.quantity); setPreparationMethod(null);
+    return true;
   }
   function addPortion() {
     if (!food || !portion) return;
@@ -292,7 +313,11 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     savedQuery, setSavedQuery, filteredSavedMeals: filterSavedMeals(session.saved, savedQuery), pendingDelete, requestDelete, cancelDelete, confirmDelete,
     historyLoading: history.isPending && !!backend, historyError: history.isFetching ? null : history.error, historyHasData: history.data !== undefined, retryHistory: history.refetch, moreHistory: history.hasNextPage, loadMoreHistory: history.fetchNextPage,
     query, setQuery: updateQuery, results: searchCurrent ? search.data?.pages.flatMap(page => page.items) ?? [] : [], searchLoading: search.isFetching || (!searchCurrent && query.trim().length >= 2), searchNeedsQuery: query.trim().length < 2, retrySearch: search.refetch, searchError: searchCurrent ? search.error : null, moreFoods: searchCurrent && search.hasNextPage, loadMoreFoods: search.fetchNextPage, partialFoods: search.data?.pages.some(page => page.partial), error,
-    food, amount, setAmount, unit, changeUnit, definition, chooseDefinition, method, setMethod, grams, portionValid: !!portion, openFood, openIngredient, addPortion, ingredientId, removeIngredient,
+    food, amount, setAmount, unit, changeUnit, definition, chooseDefinition, method, grams, portionValid: !!portion, openFood, openIngredient, addPortion, ingredientId, removeIngredient,
+    preparationMethod, preparationQuery, setPreparationQuery, beginPreparation, cancelPreparation: () => setPreparationMethod(null), selectPreparedFood,
+    preparedFoods: preparationCurrent ? preparedFoods.data?.pages.flatMap(page => page.items) ?? [] : [],
+    preparationLoading: preparedFoods.isFetching || !preparationCurrent, preparationError: preparationCurrent ? preparedFoods.error : null, retryPreparation: preparedFoods.refetch,
+    morePreparedFoods: preparationCurrent && preparedFoods.hasNextPage, loadMorePreparedFoods: preparedFoods.fetchNextPage, partialPreparedFoods: preparedFoods.data?.pages.some(page => page.partial),
     photo, setPhoto, photoDescription, setPhotoDescription, confirmedPhotoDescription, photoDescriptionValid: photoDescriptionSchema.safeParse(photoDescription).success, preparePhotoReview, requestRetakePhoto, retakePhoto, retakeOpen, closeRetake: () => setRetakeOpen(false), replacingPhotoOnly: !!photoReplacement, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
     advanced, setAdvanced, giOpen, setGiOpen, caloriesOpen, setCaloriesOpen,
     preferencesSaving: preferencesMutation.isPending,

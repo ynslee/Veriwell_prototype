@@ -1,5 +1,5 @@
 import type {
-  BarcodeResult, CustomFood, CustomFoodInput, Food, FoodPage, FoodProvider,
+  BarcodeResult, CookingMethod, CustomFood, CustomFoodInput, Food, FoodPage, FoodProvider,
   Meal, MealAnalysis, MealChanges, MealDraft, MealImage, MealPreview, MealRevision,
   NutrientComponent, NutritionDisplayChoices, NutritionDisplayPreferences, Page, Symptom,
 } from "../types";
@@ -40,7 +40,7 @@ export interface MealService {
 export interface RequestOptions { signal?: AbortSignal }
 export interface PageRequest { cursor?: string; limit?: number }
 export interface FoodSourceFilters { sources?: string[]; market?: string; locale?: string }
-export interface FoodSearch extends FoodSourceFilters, PageRequest { q: string }
+export interface FoodSearch extends FoodSourceFilters, PageRequest { q: string; preparation?: CookingMethod }
 export interface MealRange extends PageRequest { from?: string; to?: string }
 export interface ImageUploadInput { contentType: "image/jpeg" | "image/png"; byteLength: number; checksumSha256: string }
 export interface ImageUploadGrant { imageId: string; uploadUrl: string; method: "PUT"; requiredHeaders: Record<string, string>; expiresAt: string; maxBytes: number }

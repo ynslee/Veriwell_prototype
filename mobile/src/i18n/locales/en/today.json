@@ -297,7 +297,13 @@
     "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
     "preferencesError": "Could not save your display preference. Try again.",
     "portionSize": "Portion size",
-    "historyRefreshError": "Could not refresh saved meals. Previously loaded meals are still shown."
+    "historyRefreshError": "Could not refresh saved meals. Previously loaded meals are still shown.",
+    "choosePreparedFood": "Choose the food that matches what you ate. Its nutrient values will replace the current food’s values.",
+    "preparedWeightNotice": "The amount is the weight after preparation. Add any extra oil or other ingredients separately unless they are included in the selected food.",
+    "preparedFoodSearch": "Search prepared foods",
+    "noPreparedFoods": "No matching foods for this preparation. Try a different search or keep your current food.",
+    "selectPreparedFood": "Use {{name}}",
+    "preparedAmountRequired": "Enter a valid weight before choosing another prepared food."
   },
   "preferences": {
     "title": "Daily carbohydrate limit",

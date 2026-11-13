@@ -12,7 +12,7 @@ export interface MealApiOptions {
 export interface ApiRequestOptions { signal?: AbortSignal }
 export interface ApiPage { cursor?: string; limit?: number }
 export interface ApiFoodFilters { sources?: string[]; market?: string; locale?: string }
-export interface ApiFoodSearch extends ApiPage, ApiFoodFilters { q: string }
+export interface ApiFoodSearch extends ApiPage, ApiFoodFilters { q: string; preparation?: Dto.CookingMethodDto }
 export interface ApiMealRange extends ApiPage { from?: string; to?: string }
 export type MealApiErrorKind = "authentication" | "network" | "timeout" | "http" | "invalid_response";
 export class MealApiError extends Error {
