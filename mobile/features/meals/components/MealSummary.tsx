@@ -1,19 +1,10 @@
-import { Pressable, Switch, View } from "react-native";
+import { ActivityIndicator, Pressable, Switch, View } from "react-native";
 import { CaretDownIcon, CaretUpIcon, InfoIcon, TrashIcon } from "phosphor-react-native";
 import { Text } from "../../../components/ui/Text";
 import { colors, sizing } from "../../../constants/tokens";
 import { formatNumber } from "../../../src/i18n/format";
 import { IngredientRows, MealAction, MealCard, MealChip, MealDialog, MealField, MealUseButton } from "./MealUI";
 import type { MealFlow } from "../hooks/useMealFlow";
-
-const symptoms = [
-  { id: "bloating", key: "today:meal.bloating" }, { id: "fatigue", key: "today:meal.fatigue" },
-  { id: "brain-fog", key: "today:meal.brainFog" }, { id: "heartburn", key: "today:meal.heartburn" },
-  { id: "nausea", key: "today:meal.nausea" }, { id: "headache", key: "today:meal.headache" },
-  { id: "energy-boost", key: "today:meal.energyBoost" }, { id: "stomach-cramp", key: "today:meal.stomachCramp" },
-  { id: "skin-flush", key: "today:meal.skinFlush" }, { id: "joint-pain", key: "today:meal.jointPain" },
-  { id: "good-mood", key: "today:meal.goodMood" }, { id: "sluggish", key: "today:meal.sluggish" }
-] as const;
 
 export function MealSummary({ model: m }: { model: MealFlow }) {
   const { t } = m;
@@ -24,16 +15,18 @@ export function MealSummary({ model: m }: { model: MealFlow }) {
   return <>
     <Text variant="page-title">{m.activeMeal.name}</Text>
     <Text variant="body" tone="muted">{m.formatDateTime(m.activeMeal.measuredAt)}</Text>
-    <MealCard>
+    {m.previewLoading ? <ActivityIndicator accessibilityLabel={t("today:meal.loading")} /> : null}
+    {m.previewError ? <><Text variant="small" tone="danger" accessibilityRole="alert">{t("today:meal.previewError")}</Text><MealAction secondary label={t("today:meal.retry")} onPress={() => { void m.retryPreview(); }} /></> : null}
+    {m.showGi ? <MealCard>
       <View className="flex-row items-center gap-sm">
         <View className="min-w-0 flex-1 gap-xs"><Text variant="label">{t("today:meal.estimatedGi")}</Text><Text variant="caption" tone="muted">{t("today:meal.illustrative")}</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.giInfo")} accessibilityState={{ expanded: m.giOpen }} aria-expanded={m.giOpen} onPress={() => m.setGiOpen(!m.giOpen)} className="size-touch-compact items-center justify-center">
           <InfoIcon size={sizing["icon-md"]} color={colors.primary} />
         </Pressable>
       </View>
-      <Text variant="headline">{m.demoGi ? t("today:meal.moderateDemo") : t("today:meal.giUnavailable")}</Text>
-      <Text variant="small" tone="muted">{m.demoGi ? t("today:meal.giDemoNotice") : t("today:meal.giUnavailableNotice")}</Text>
-    </MealCard>
+      <Text variant="headline">{m.totals.gi?.status === "estimated" ? t("today:meal.giEstimated", { value: m.totals.gi.value, category: m.totals.gi.category }) : t("today:meal.giUnavailable")}</Text>
+      <Text variant="small" tone="muted">{t(m.totals.gi?.status === "estimated" ? "today:meal.giSourceNotice" : "today:meal.giUnavailableNotice")}</Text>
+    </MealCard> : null}
     <View className="gap-sm rounded-xl border border-border bg-surface p-lg">
       <View className="flex-row flex-wrap items-center justify-between gap-md">
         <Text variant="section-title">{t("today:meal.macroTitle")}</Text>
@@ -42,41 +35,41 @@ export function MealSummary({ model: m }: { model: MealFlow }) {
           <Switch disabled={m.saving} accessibilityLabel={t("today:meal.showKcal")} value={m.session.showCalories} onValueChange={m.toggleCalories} />
         </View>
       </View>
-      <Text variant="caption" tone="muted">{t("today:meal.byGrams")}</Text>
+      {m.showMacroSplit ? <Text variant="caption" tone="muted">{t("today:meal.byGrams")}</Text> : null}
       {m.session.showCalories ? (!m.activeMeal.ingredients.length ? <Text variant="small" tone="muted">{t("today:meal.energyEmpty")}</Text>
-        : m.totals.known ? <>
-          <Text variant="page-title" weight="bold" accessibilityLabel={t("today:meal.calorieValue", { value: formatNumber(m.totals.calories, { maximumFractionDigits: 0 }) })}>
-            {formatNumber(m.totals.calories, { maximumFractionDigits: 0 })}
-            <Text variant="small" weight="regular" tone="muted">{` ${t("today:meal.kcalUnit")}`}</Text>
+        : m.totals.calories !== null ? <>
+          <Text variant="page-title" weight="bold" accessibilityLabel={t("today:meal.energyValue", { value: formatNumber(Number(m.totals.calories), { maximumFractionDigits: 0 }), unit: m.totals.energyUnit })}>
+            {formatNumber(Number(m.totals.calories), { maximumFractionDigits: 0 })}
+            <Text variant="small" weight="regular" tone="muted">{` ${m.totals.energyUnit}`}</Text>
           </Text>
           <Text variant="caption" tone="muted">{t("today:meal.energyEstimateNotice")}</Text>
         </> : <Text variant="small" tone="muted">{t("today:meal.energyUnavailable")}</Text>) : null}
-      {m.totals.known ? <>
+      {m.showMacroSplit ? m.totals.known ? <>
         <View accessible accessibilityLabel={t("today:meal.macroTitle")} className="h-md flex-row overflow-hidden rounded-full bg-surface-muted my-xs">
-          {m.totals.ratios.map((ratio, index) => <View key={labels[index]} style={{ width: `${ratio}%`, backgroundColor: barColors[index] }} />)}
+          {m.totals.ratios.map((ratio, index) => <View key={labels[index]} style={{ width: `${Number(ratio ?? 0)}%`, backgroundColor: barColors[index] }} />)}
         </View>
         <View className="flex-row gap-sm">{labels.map((label, index) => <View key={label}
-          accessible accessibilityLabel={`${label}: ${t("today:meal.macroValue", { value: formatNumber(values[index], { maximumFractionDigits: 1 }), ratio: formatNumber(m.totals.ratios[index] / 100, { style: "percent", maximumFractionDigits: 1 }) })}`}
+          accessible accessibilityLabel={`${label}: ${t("today:meal.macroValue", { value: formatNumber(Number(values[index]), { maximumFractionDigits: 1 }), ratio: m.totals.ratios[index] === null ? "—" : formatNumber(Number(m.totals.ratios[index]) / 100, { style: "percent", maximumFractionDigits: 1 }) })}`}
           className="min-w-0 flex-1 gap-sm">
           <View className="flex-row items-center gap-sm">
             <View className="size-sm shrink-0 rounded-full" style={{ backgroundColor: barColors[index] }} />
             <Text variant="small" className="min-w-0 flex-1">{label}</Text>
           </View>
           <Text variant="page-title" weight="bold">
-            {formatNumber(values[index], { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            {formatNumber(Number(values[index]), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
             <Text variant="small" weight="regular" tone="muted">{` ${t("today:meal.macroUnit")}`}</Text>
           </Text>
-          <Text variant="small" tone="muted">{formatNumber(m.totals.ratios[index] / 100, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 })}</Text>
+          <Text variant="small" tone="muted">{m.totals.ratios[index] === null ? "—" : formatNumber(Number(m.totals.ratios[index]) / 100, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 })}</Text>
         </View>)}</View>
-      </> : <Text variant="body" tone="muted">{t("today:meal.nutrientsUnavailable")}</Text>}
-      <Text variant="caption" tone="muted" className="mt-xs">{t("today:meal.compositionNotice")}</Text>
+      </> : <Text variant="body" tone="muted">{t("today:meal.nutrientsUnavailable")}</Text> : null}
+      <Text variant="caption" tone="muted" className="mt-xs">{t(m.isMockMode ? "today:meal.compositionNotice" : "today:meal.snapshotNotice")}</Text>
     </View>
     <MealCard>
       <View className="flex-row flex-wrap items-center justify-between gap-sm">
         <Text variant="label">{t("today:meal.ingredientCount", { count: m.activeMeal.ingredients.length })}</Text>
         {!readOnly ? <Pressable accessibilityRole="button" onPress={() => m.go("search")} className="min-h-touch-compact justify-center px-sm"><Text variant="small" tone="primary">{t("today:meal.edit")}</Text></Pressable> : null}
       </View>
-      <Text variant="small" tone="muted">{m.activeMeal.ingredients.map(item => item.food.name).join(", ")}</Text>
+      <Text variant="small" tone="muted">{m.activeMeal.ingredients.map(item => item.name).join(", ")}</Text>
       {readOnly ? <><Text variant="label">{t("today:meal.notes")}</Text><Text variant="body">{m.activeMeal.notes || t("today:meal.noNotes")}</Text></> : <MealField label={t("today:meal.notes")} value={m.activeMeal.notes} multiline maxLength={1000} placeholder={t("today:meal.notesPlaceholder")} onChangeText={notes => m.updateDraft({ notes })} />}
     </MealCard>
     <MealAdvanced model={m} summary />
@@ -95,7 +88,7 @@ export function SavedMeals({ model: m }: { model: MealFlow }) {
   if (m.step === "saved") return <>
     <Text variant="page-title">{m.savedWasEdit ? t("today:meal.updatedTitle") : t("today:meal.savedTitle")}</Text>
     <Text variant="title">{m.viewed?.name}</Text>
-    <Text variant="body" tone="muted">{m.savedWasEdit ? t("today:meal.updatedNotice") : t("today:meal.savedNotice")}</Text>
+    <Text variant="body" tone="muted">{m.isMockMode ? (m.savedWasEdit ? t("today:meal.updatedNotice") : t("today:meal.savedNotice")) : t("today:meal.savedLiveNotice")}</Text>
     <MealAction label={t("today:meal.history")} onPress={() => m.go("history")} />
     <MealAction secondary label={t("today:meal.logAnother")} onPress={m.startNew} />
   </>;
@@ -103,26 +96,28 @@ export function SavedMeals({ model: m }: { model: MealFlow }) {
       <Text variant="page-title">{t("today:meal.history")}</Text>
       <MealField inset label={t("today:meal.searchSavedMeals")} placeholder={t("today:meal.searchSavedPlaceholder")} value={m.savedQuery} onChangeText={m.setSavedQuery} autoCorrect={false} />
       {m.session.saved.length && !m.filteredSavedMeals.length ? <Text variant="body" tone="muted">{t("today:meal.noSavedMatches")}</Text> : null}
-      {!m.session.saved.length ? <Text variant="body" tone="muted">{t("today:meal.noRecent")}</Text> : null}
+      {m.historyLoading ? <ActivityIndicator accessibilityLabel={t("today:meal.loading")} /> : null}
+      {!m.session.saved.length && !m.historyLoading && !m.historyError ? <Text variant="body" tone="muted">{t("today:meal.noRecent")}</Text> : null}
       {m.filteredSavedMeals.map(meal => <MealCard key={meal.id}>
         <View className="flex-row flex-wrap items-start justify-between gap-sm">
           <Text variant="title" className="min-w-0 flex-1">{meal.name}</Text>
           <View className="flex-row items-center gap-xs">
-          {m.canSave ? <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.editSavedMeal", { name: meal.name })}
+          {m.canManageMeals ? <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.editSavedMeal", { name: meal.name })}
             onPress={() => m.editSaved(meal)} className="min-h-touch-compact min-w-touch-compact shrink-0 items-end justify-center px-xs">
             <Text variant="small" weight="semibold" constrained tone="primary">{t("today:meal.edit")}</Text>
           </Pressable> : null}
           <MealUseButton mealName={meal.name} onPress={() => m.reuse(meal)} />
-          {m.canSave ? <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.deleteSavedMeal", { name: meal.name })}
+          {m.canManageMeals ? <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.deleteSavedMeal", { name: meal.name })}
             onPress={() => m.requestDelete(meal)} className="size-touch-compact items-center justify-center">
             <TrashIcon size={sizing["icon-sm"]} color={colors.danger} />
           </Pressable> : null}
           </View>
         </View>
-        <Text variant="small" tone="muted">{m.formatDateTime(meal.measuredAt)}</Text>
+        <Text variant="small" tone="muted">{m.formatDateTime(meal.loggedAt)}</Text>
         <IngredientRows ingredients={meal.ingredients} />
         <MealAction secondary label={t("today:meal.viewSaved")} onPress={() => m.viewSaved(meal)} />
       </MealCard>)}
+      {m.moreHistory ? <MealAction secondary label={t("today:meal.loadMore")} onPress={() => { void m.loadMoreHistory(); }} disabled={m.historyLoading} /> : null}
       <MealDialog title={t("today:meal.deleteMealTitle")} open={!!m.pendingDelete} close={m.cancelDelete} closeLabel={t("today:meal.cancelDelete")}>
         <Text variant="body">{t("today:meal.deleteMealConfirmation", { name: m.pendingDelete?.name ?? "" })}</Text>
         {m.error === "delete" ? <Text variant="small" tone="danger" accessibilityRole="alert">{t("today:meal.deleteMealError")}</Text> : null}
@@ -136,7 +131,7 @@ export function SavedMeals({ model: m }: { model: MealFlow }) {
 
 export function MealAdvanced({ model: m, summary = false }: { model: MealFlow; summary?: boolean }) {
   const { t } = m;
-  const selectedSymptoms = symptoms.filter(symptom => m.activeMeal.symptoms.includes(symptom.id));
+  const selectedSymptoms = m.symptomOptions.filter(symptom => m.activeMeal.symptoms.includes(symptom.id));
   return <View className="gap-md">
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: m.advanced }} aria-expanded={m.advanced} onPress={() => m.setAdvanced(!m.advanced)} className="min-h-button flex-row items-center justify-between gap-md">
         <Text variant="label">{t("today:meal.advanced")}</Text>
@@ -147,12 +142,14 @@ export function MealAdvanced({ model: m, summary = false }: { model: MealFlow; s
         {summary ? (
           selectedSymptoms.length ? <View className="flex-row flex-wrap gap-sm">
             {selectedSymptoms.map(symptom => <View key={symptom.id} className="rounded-pill bg-primary px-md py-sm">
-              <Text variant="small" weight="semibold" tone="inverse">{t(symptom.key)}</Text>
+              <Text variant="small" weight="semibold" tone="inverse">{symptom.label}</Text>
             </View>)}
-          </View> : <Text variant="body" tone="muted">{t("today:meal.noSymptoms")}</Text>
+          </View> : <Text variant="body" tone="muted">{t(m.activeMeal.symptomsAnswer === "unanswered" ? "today:meal.symptomsUnanswered" : "today:meal.noSymptoms")}</Text>
         ) : <>
           <Text variant="caption" tone="muted">{t("today:meal.symptomHint")}</Text>
-          <View className="flex-row flex-wrap gap-sm">{symptoms.map(symptom => <MealChip key={symptom.id} label={t(symptom.key)} selected={m.activeMeal.symptoms.includes(symptom.id)} onPress={() => m.toggleSymptom(symptom.id)} />)}</View>
+          {m.vocabularyError ? <Text variant="small" tone="danger">{t("today:meal.symptomsError")}</Text> : null}
+          <MealChip label={t("today:meal.noSymptoms")} selected={m.activeMeal.symptomsAnswer === "none"} onPress={m.setNoSymptoms} />
+          <View className="flex-row flex-wrap gap-sm">{m.symptomOptions.filter(symptom => !symptom.retired || m.activeMeal.symptoms.includes(symptom.id)).map(symptom => <MealChip key={symptom.id} label={symptom.label} selected={m.activeMeal.symptoms.includes(symptom.id)} onPress={() => m.toggleSymptom(symptom.id)} />)}</View>
         </>}
       </View> : null}
     </View>;

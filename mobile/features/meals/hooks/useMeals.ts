@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createMealBackendLease, type MealBackendOptions } from "../services/mealService";
+import { createAppMealBackendLease, type MealBackendOptions } from "../services/mealService";
 import type { FoodSearch, MealDataService, MealRange } from "../services/mealService.types";
 import type { MealChanges, MealDraft, NutritionDisplayChoices } from "../types";
 
@@ -11,8 +11,8 @@ export function useMealBackend(accountId: string | undefined, options: MealBacke
   const refreshAccessToken = options?.refreshAccessToken;
   const fetchImpl = options?.fetchImpl;
   const timeoutMs = options?.timeoutMs;
-  const lease = useMemo(() => accountId && baseUrl && getAccessToken
-    ? createMealBackendLease({ baseUrl, getAccessToken, refreshAccessToken, fetchImpl, timeoutMs }) : undefined,
+  const lease = useMemo(() => accountId
+    ? createAppMealBackendLease(accountId, baseUrl && getAccessToken ? { baseUrl, getAccessToken, refreshAccessToken, fetchImpl, timeoutMs } : undefined) : undefined,
     [accountId, baseUrl, getAccessToken, refreshAccessToken, fetchImpl, timeoutMs]);
   useEffect(() => {
     lease?.activate();
@@ -25,6 +25,12 @@ const root = (backend: MealBackend | undefined) => mealKeys.root(backend?.accoun
 function required(backend: MealBackend | undefined): MealBackend {
   if (!backend) throw new Error("Authenticated meal backend required.");
   return backend;
+}
+async function invalidateMeals(client: ReturnType<typeof useQueryClient>, backend: MealBackend | undefined) {
+  await Promise.all([
+    client.invalidateQueries({ queryKey: root(backend) }),
+    client.invalidateQueries({ queryKey: ["today", backend?.accountId] })
+  ]);
 }
 export function useFoodSearch(backend: MealBackend | undefined, filters: Omit<FoodSearch, "cursor">) {
   return useInfiniteQuery({ queryKey: [...root(backend), "foods", filters], enabled: !!backend && filters.q.trim().length >= 2,
@@ -59,19 +65,19 @@ export function useSaveMeal(backend: MealBackend | undefined) {
   const client = useQueryClient();
   return useMutation({ mutationKey: [...root(backend), "save"], retry: false,
     mutationFn: ({ draft, idempotencyKey }: { draft: MealDraft; idempotencyKey: string }) => required(backend).service.save(draft, idempotencyKey),
-    onSuccess: () => client.invalidateQueries({ queryKey: root(backend) }) });
+    onSuccess: () => invalidateMeals(client, backend) });
 }
 export function useUpdateMeal(backend: MealBackend | undefined) {
   const client = useQueryClient();
   return useMutation({ mutationKey: [...root(backend), "update"], retry: false,
     mutationFn: ({ mealId, changes, revision }: { mealId: string; changes: MealChanges; revision: number }) => required(backend).service.updateMeal(mealId, changes, revision),
-    onSuccess: () => client.invalidateQueries({ queryKey: root(backend) }) });
+    onSuccess: () => invalidateMeals(client, backend) });
 }
 export function useDeleteMeal(backend: MealBackend | undefined) {
   const client = useQueryClient();
   return useMutation({ mutationKey: [...root(backend), "delete"], retry: false,
     mutationFn: ({ mealId, revision }: { mealId: string; revision: number }) => required(backend).service.deleteMeal(mealId, revision),
-    onSuccess: () => client.invalidateQueries({ queryKey: root(backend) }) });
+    onSuccess: () => invalidateMeals(client, backend) });
 }
 export function useUpdateNutritionPreferences(backend: MealBackend | undefined) {
   const client = useQueryClient();

@@ -1,51 +1,33 @@
-import { uuid } from "expo";
-import type { Food, SavedMeal } from "../types";
-
-import { appConfig } from "../../../constants/appConfig";
-import { createDemoMeals, demoFoods, manualFoodExamples } from "../../../fixtures/meals";
+import type { CustomFood, Food, Meal, MealRevision, NutritionDisplayPreferences } from "../types";
+import { createDemoMeals, demoFoods } from "../../../fixtures/meals";
 
 export { demoFoods } from "../../../fixtures/meals";
-
-const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
-export const newMockMealId = (): string => uuid.v4();
-export async function searchDemoFoods(query: string): Promise<Food[]> {
-  const term = query.trim().toLowerCase();
-  return copy(term ? demoFoods.filter(food => food.name.toLowerCase().includes(term)) : manualFoodExamples);
+export const copyMock = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+export interface MockMealStore {
+  foods: Food[];
+  meals: Meal[];
+  revisions: Map<string, MealRevision[]>;
+  customFoods: CustomFood[];
+  saves: Map<string, { payload: string; meal: Meal }>;
+  preferences: NutritionDisplayPreferences;
+  sequence: number;
 }
+const accounts = new Map<string, MockMealStore>();
+export function mockMealStore(accountId: string): MockMealStore {
+  let store = accounts.get(accountId);
+  if (!store) {
+    const meals = createDemoMeals();
+    store = { foods: copyMock(demoFoods), meals, customFoods: [], saves: new Map(), sequence: 1000,
+      revisions: new Map(meals.map(meal => [meal.id, [{ meal: copyMock(meal), action: "created", actorId: accountId, savedAt: meal.createdAt, changeReason: null, changedPaths: [] }]])),
+      preferences: { componentCodes: ["CHOAVL", "PROT", "FAT"], showMacroSplit: true, showGi: true, showIngredientBreakdown: false, energyUnit: "kcal", revision: 1, updatedAt: null } };
+    accounts.set(accountId, store);
+  }
+  return store;
+}
+export function resetMockMeals(): void { accounts.clear(); }
+/** Simulation is exposed by the UI only in mock mode; no upload or analysis API exists. */
 export async function analyseDemoPhoto(fail = false): Promise<Food[]> {
   await new Promise(resolve => setTimeout(resolve, 500));
   if (fail) throw new Error("DEMO_ANALYSIS_FAILED");
-  return copy([demoFoods[0], demoFoods[3], demoFoods[4]]);
+  return copyMock([demoFoods[0], demoFoods[3], demoFoods[4]]);
 }
-
-export const initialSavedMeals = () => appConfig.useMocks ? createDemoMeals() : [];
-
-interface MockMealRecords { saved: SavedMeal[]; showCalories: boolean }
-const accounts = new Map<string, MockMealRecords>();
-export const canSaveMockMeals = () => appConfig.useMocks;
-export function readMockMealRecords(accountId: string): MockMealRecords {
-  if (!appConfig.useMocks) return { saved: [], showCalories: false };
-  if (!accounts.has(accountId)) accounts.set(accountId, { saved: initialSavedMeals(), showCalories: false });
-  return copy(accounts.get(accountId)!);
-}
-export async function upsertMockMeal(accountId: string, meal: SavedMeal): Promise<MockMealRecords> {
-  if (!appConfig.useMocks) throw new Error("MOCK_MODE_REQUIRED");
-  const records = readMockMealRecords(accountId);
-  records.saved = [copy(meal), ...records.saved.filter(item => item.id !== meal.id)];
-  accounts.set(accountId, copy(records));
-  return records;
-}
-export async function writeMockCaloriePreference(accountId: string, showCalories: boolean): Promise<void> {
-  if (!appConfig.useMocks) return;
-  accounts.set(accountId, { ...readMockMealRecords(accountId), showCalories });
-}
-export async function deleteMockMeal(accountId: string, mealId: string): Promise<MockMealRecords> {
-  if (!appConfig.useMocks) throw new Error("MOCK_MODE_REQUIRED");
-  const records = readMockMealRecords(accountId);
-  records.saved = records.saved.filter(meal => meal.id !== mealId);
-  accounts.set(accountId, copy(records));
-  return records;
-}
-/** Reset between tests; a full JavaScript reload also recreates this repository. */
-export function resetMockMeals(): void { accounts.clear(); }
-

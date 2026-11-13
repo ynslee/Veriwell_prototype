@@ -1,136 +1,142 @@
-import { appConfig } from "../../../constants/appConfig";
-import { resetMealMocks } from "../services/meals";
+import { useEffect } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { appConfig } from "../../../constants/appConfig";
+import { createDemoMeals, demoFoods } from "../../../fixtures/meals";
+import { createMockMealService } from "../services/mockMealService";
+import { MealTestProvider, settleMeals, resetMockMeals } from "../__fixtures__/render";
 import { useMealFlow, type MealFlow } from "./useMealFlow";
-import { useMealScreenActive } from "./useMealScreenActive";
-import { createDemoMeals } from "../../../fixtures/meals";
+import type { MealBackend } from "./useMeals";
 
-jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: false } }));
-let mockFocusEffect: () => void | (() => void);
-jest.mock("expo-router", () => ({ useFocusEffect: (callback: typeof mockFocusEffect) => { mockFocusEffect = callback; } }));
+jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: true } }));
+jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+let model: MealFlow, renderer: ReactTestRenderer;
+let backend: MealBackend | undefined;
+function Form() { const current = useMealFlow("hook-account", jest.fn(), backend); useEffect(() => { model = current; }); return null; }
+async function mount() { await act(async () => { renderer = create(<MealTestProvider><Form /></MealTestProvider>); }); await settleMeals(); }
+function addRice() { act(() => model.changeMetadata("name", "Lunch")); act(() => model.openFood(demoFoods[0])); act(() => model.addPortion()); }
+beforeEach(() => { resetMockMeals(); backend = undefined; });
+afterEach(() => { act(() => renderer?.unmount()); jest.restoreAllMocks(); });
 
-describe("fixture-backed meal flow", () => {
-  let model: MealFlow;
-  let renderer: ReactTestRenderer;
-  function Form() { model = useMealFlow("hook-account", jest.fn()); return null; }
-  beforeEach(() => { resetMealMocks(); });
-  afterEach(() => { act(() => renderer?.unmount()); jest.restoreAllMocks(); });
-
-  it("discards all inputs on remount", async () => {
-    await act(async () => { renderer = create(<Form />); });
-    act(() => model.changeMetadata("name", "Private lunch"));
-    act(() => model.updateDraft({ mealType: "lunch", notes: "Private notes" }));
-    act(() => model.toggleSymptom("fatigue"));
-    await act(async () => { await model.toggleCalories(); });
-    act(() => model.openFood(model.results[0]));
-    act(() => model.addPortion());
-    expect(model.session.draft.ingredients).toHaveLength(1);
-    act(() => renderer.unmount());
-    await act(async () => { renderer = create(<Form />); });
-    expect(model.step).toBe("log");
-    expect(model.metadata.name).toBe("");
-    expect(model.session.draft).toMatchObject({ ingredients: [], notes: "", symptoms: [] });
-    expect(model.session.draft.mealType).toBeUndefined();
-    expect(model.session.showCalories).toBe(false);
-    expect(model.session.saved).toEqual([]);
+it("opens mock mode without login or HTTP and shares canonical records after remount", async () => {
+  const network = jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No HTTP in mock mode"));
+  await mount();
+  expect(model.results).toHaveLength(3); expect(model.session.saved).toHaveLength(2);
+  expect(model.session.saved[0].ingredients[0].sourceRecordId).toBeTruthy();
+  addRice(); act(() => model.updateDraft({ mealType: "lunch", notes: "A note" })); act(() => model.toggleSymptom("bloating"));
+  await act(async () => { await model.save(); }); await settleMeals();
+  expect(model.step).toBe("saved");
+  expect(model.viewed).toMatchObject({ name: "Lunch", notes: "A note", symptomsAnswer: "reported", symptoms: [{ symptomCode: "bloating" }], revision: 1 });
+  expect(model.session.saved).toHaveLength(3);
+  act(() => renderer.unmount()); await mount();
+  expect(model.session.saved).toHaveLength(3); expect(model.session.draft.name).toBe("");
+  expect(model.session.draft.ingredients).toEqual([]); expect(network).not.toHaveBeenCalled();
+});
+it("reads preview nutrition from the service and never substitutes local macro calculations", async () => {
+  const service = createMockMealService("hook-account"); backend = { accountId: "hook-account", service };
+  const original = service.preview;
+  jest.spyOn(service, "preview").mockImplementation(async (...args) => {
+    const result = await original(...args); result.nutrition.macroSplit.items[0].grams = "987.12345678"; result.nutrition.energyDisplay.value = "42.75"; return result;
   });
+  await mount(); addRice(); await settleMeals();
+  expect(model.totals.carbs).toBe("987.12345678"); expect(model.totals.calories).toBe("42.75");
+});
+it("retains an uncertain save's idempotency key and does not duplicate the meal on retry", async () => {
+  const service = createMockMealService("hook-account"); backend = { accountId: "hook-account", service };
+  const save = service.save;
+  const spy = jest.spyOn(service, "save").mockImplementationOnce(async (...args) => { await save(...args); throw Object.assign(new Error("Response lost"), { kind: "network" }); });
+  await mount(); addRice(); await act(async () => { await model.save(); });
+  expect(model.error).toBe("save"); expect(model.session.draft.name).toBe("Lunch");
+  await act(async () => { await model.save(); }); await settleMeals();
+  expect(spy.mock.calls[0][1]).toBe(spy.mock.calls[1][1]); expect(model.session.saved).toHaveLength(3);
+});
+it("uses a new idempotency key when the confirmed payload changes after a failed attempt", async () => {
+  const service = createMockMealService("hook-account"); backend = { accountId: "hook-account", service };
+  const spy = jest.spyOn(service, "save").mockRejectedValueOnce(Object.assign(new Error("Offline"), { kind: "network" }));
+  await mount(); addRice(); await act(async () => { await model.save(); });
+  act(() => model.changeMetadata("name", "Different lunch")); await act(async () => { await model.save(); });
+  expect(spy.mock.calls[0][1]).not.toBe(spy.mock.calls[1][1]);
+});
+it("edits frozen snapshots with the saved revision and reuses meals as new occasions", async () => {
+  await mount(); const saved = model.session.saved[0], initial = JSON.stringify(saved);
+  act(() => model.editSaved(saved)); act(() => model.changeMetadata("name", "Uncommitted")); act(() => model.back());
+  expect(model.session.saved[0].name).toBe(saved.name);
+  act(() => model.editSaved(saved)); act(() => model.changeMetadata("name", "Updated lunch"));
+  await act(async () => { await model.save(); }); await settleMeals();
+  expect(model.viewed).toMatchObject({ id: saved.id, loggedAt: saved.loggedAt, name: "Updated lunch", revision: 2 }); expect(model.session.saved).toHaveLength(2);
+  expect(model.viewed!.ingredients[0].nutrients.map(({ id: _id, ...value }) => value)).toEqual(saved.ingredients[0].nutrients.map(({ id: _id, ...value }) => value));
+  act(() => model.reuse(model.viewed!));
+  expect(model.activeMeal).toMatchObject({ notes: "", symptoms: [], symptomsAnswer: "unanswered" });
+  await act(async () => { await model.save(); }); await settleMeals();
+  expect(model.viewed!.id).not.toBe(saved.id); expect(model.session.saved).toHaveLength(3); expect(JSON.stringify(saved)).toBe(initial);
+});
+it("shows revision conflicts explicitly and reloads only at the user's request", async () => {
+  const service = createMockMealService("hook-account"); backend = { accountId: "hook-account", service };
+  await mount(); const saved = model.session.saved[0]; act(() => model.editSaved(saved));
+  await service.updateMeal(saved.id, { notes: "Changed elsewhere" }, saved.revision);
+  act(() => model.changeMetadata("name", "My unsaved edit")); await act(async () => { await model.save(); });
+  expect(model.error).toBe("conflict"); expect(model.activeMeal.name).toBe("My unsaved edit");
+  await act(async () => { await model.reloadEditor(); });
+  expect(model.activeMeal.notes).toBe("Changed elsewhere"); expect(model.session.editor?.original.revision).toBe(2);
+});
+it("stores nutrition preferences through the service and preserves them after remount", async () => {
+  await mount(); expect(model.session.showCalories).toBe(false);
+  await act(async () => { await model.toggleCalories(); }); await settleMeals();
+  expect(model.session.showCalories).toBe(true);
+  act(() => renderer.unmount()); await mount(); expect(model.session.showCalories).toBe(true);
+});
+it("creates private custom foods with explicit missing nutrients", async () => {
+  await mount(); act(() => model.setCustomName("  My soup  "));
+  await act(async () => { await model.addCustom(); });
+  expect(model.food).toMatchObject({ name: "My soup", source: { providerSlug: "user-entered" } });
+  expect(model.food!.nutrients.every(row => row.valuePer100 === null)).toBe(true);
+  act(() => model.changeMetadata("name", "Soup lunch")); act(() => model.addPortion());
+  await act(async () => { await model.save(); });
+  expect(model.viewed!.nutrition.macroSplit.items.every(row => row.grams === null)).toBe(true);
+});
+it("does not use demo foods or enable writes when live mode has no authenticated backend", async () => {
+  jest.replaceProperty(appConfig, "useMocks", false); await mount();
+  expect(model.results).toEqual([]); expect(model.session.saved).toEqual([]); expect(model.canSave).toBe(false);
+  act(() => model.changeMetadata("name", "Meal")); act(() => model.beginLogging("photo")); expect(model.step).toBe("log");
+  await act(async () => { await model.save(); }); expect(model.viewed).toBeNull();
+});
+it("clears mock records to fixture copies on a new JavaScript session", async () => {
+  await mount(); addRice(); await act(async () => { await model.save(); }); await settleMeals(); expect(model.session.saved).toHaveLength(3);
+  act(() => renderer.unmount()); resetMockMeals(); await mount(); expect(model.session.saved).toHaveLength(createDemoMeals().length);
+});
 
-  it("unmounts the form on tab blur and starts fresh on focus", async () => {
-    function Screen() { return useMealScreenActive() ? <Form /> : null; }
-    await act(async () => { renderer = create(<Screen />); });
-    let blur: void | (() => void);
-    await act(async () => { blur = mockFocusEffect(); });
-    act(() => model.changeMetadata("name", "Do not retain"));
-    act(() => model.toggleSymptom("bloating"));
-    act(() => { if (blur) blur(); });
-    expect(renderer.root.findAllByType(Form)).toHaveLength(0);
-    await act(async () => { mockFocusEffect(); });
-    expect(model.metadata.name).toBe("");
-    expect(model.session.draft.symptoms).toEqual([]);
-  });
+it("keeps photo simulation in mock mode and requires review before adding its foods", async () => {
+  const network = jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Offline demo"));
+  await mount(); act(() => model.changeMetadata("name", "Photo demo")); act(() => model.beginLogging("photo")); act(() => model.setPhoto("gallery"));
+  await act(async () => { await model.analyse(true); }); expect(model.error).toBe("analysis");
+  await act(async () => { await model.analyse(); }); expect(model.step).toBe("analysis"); expect(model.analysing).toBe(false);
+  expect(model.session.draft.ingredients).toHaveLength(0); expect(model.suggestions).toHaveLength(3);
+  act(() => model.acceptPhoto()); await settleMeals(); expect(model.activeMeal.ingredients).toHaveLength(3);
+  await act(async () => { await model.save(); }); expect(model.viewed!.ingredients).toHaveLength(3);
+  expect(network).not.toHaveBeenCalled();
+});
+it("does not navigate to a hydrated ingredient after the user has left its editor", async () => {
+  const service = createMockMealService("hook-account"); backend = { accountId: "hook-account", service };
+  let finish!: (food: typeof demoFoods[number]) => void;
+  jest.spyOn(service, "getFood").mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  await mount(); act(() => model.editSaved(model.session.saved[0]));
+  let pending!: Promise<void>; act(() => { pending = model.openIngredient(model.session.draft.ingredients[0]); });
+  act(() => model.back()); await act(async () => { finish(demoFoods[0]); await pending; });
+  expect(model.step).toBe("log");
+});
 
-  it("uses examples as independent previews without changing them", async () => {
-    await act(async () => { renderer = create(<Form />); });
-    const example = createDemoMeals()[0];
-    const original = JSON.parse(JSON.stringify(example));
-    act(() => model.reuse(example));
-    act(() => model.changeMetadata("name", "Preview only"));
-    act(() => model.toggleSymptom("fatigue"));
-    act(() => model.go("search"));
-    act(() => model.openFood(model.session.draft.ingredients[0].food, model.session.draft.ingredients[0]));
-    act(() => model.setAmount("175"));
-    act(() => model.addPortion());
-    act(() => model.finishIngredients());
-    expect(model.step).toBe("editor");
-    act(() => model.review());
-    expect(model.step).toBe("summary");
-    expect(model.activeMeal.ingredients[0].grams).toBe(175);
-    expect(model.session.saved).toEqual([]);
-    expect(example).toEqual(original);
-  });
+it("restores the earlier unfinished draft after saving an edit to a different meal", async () => {
+  await mount(); act(() => model.changeMetadata("name", "My unfinished meal"));
+  act(() => model.editSaved(model.session.saved[0])); act(() => model.changeMetadata("name", "Edited saved meal"));
+  await act(async () => { await model.save(); });
+  expect(model.viewed!.name).toBe("Edited saved meal");
+  expect(model.session.draft.name).toBe("My unfinished meal"); expect(model.metadata.name).toBe("My unfinished meal");
+});
 
-  it("stages demo photo results for preview and supports retry", async () => {
-    await act(async () => { renderer = create(<Form />); });
-    act(() => model.changeMetadata("name", "Photo preview"));
-    act(() => model.go("photo"));
-    act(() => model.setPhoto("gallery"));
-    await act(async () => { await model.analyse(true); });
-    expect(model.error).toBe("analysis");
-    await act(async () => { await model.analyse(); });
-    expect(model.session.draft.ingredients).toEqual([]);
-    await act(async () => { model.acceptPhoto(); });
-    expect(model.activeMeal.ingredients).toHaveLength(3);
-    expect(model.session.saved).toEqual([]);
-  });
-  it("saves all fields, restores mock records after remount, and edits without duplicates", async () => {
-    jest.replaceProperty(appConfig, "useMocks", true);
-    await act(async () => { renderer = create(<Form />); });
-    const initialCount = model.session.saved.length;
-    act(() => model.changeMetadata("name", "New lunch"));
-    act(() => model.updateDraft({ mealType: "lunch", notes: "A note" }));
-    act(() => model.toggleSymptom("bloating"));
-    act(() => model.openFood(model.results[0]));
-    act(() => model.addPortion());
-    await act(async () => { await model.toggleCalories(); });
-    await act(async () => { await model.save(); });
-    expect(model.step).toBe("saved");
-    const saved = model.session.saved[0];
-    expect(saved).toMatchObject({ name: "New lunch", mealType: "lunch", notes: "A note", symptoms: ["bloating"] });
-    act(() => renderer.unmount());
-    await act(async () => { renderer = create(<Form />); });
-    expect(model.session.saved).toHaveLength(initialCount + 1);
-    expect(model.session.showCalories).toBe(true);
-    act(() => model.go("history"));
-    act(() => model.editSaved(model.session.saved[0]));
-    act(() => model.changeMetadata("name", "Uncommitted edit"));
-    act(() => model.back());
-    expect(model.session.saved[0].name).toBe("New lunch");
-    act(() => model.editSaved(model.session.saved[0]));
-    act(() => model.changeMetadata("name", "Updated lunch"));
-    await act(async () => { await model.save(); });
-    expect(model.savedWasEdit).toBe(true);
-    expect(model.session.saved).toHaveLength(initialCount + 1);
-    expect(model.session.saved[0]).toMatchObject({ id: saved.id, measuredAt: saved.measuredAt, name: "Updated lunch" });
-  });
-
-  it("resets saved meals and preferences to fixture copies on a new JavaScript session", async () => {
-    jest.replaceProperty(appConfig, "useMocks", true);
-    const fetcher = jest.spyOn(globalThis, "fetch");
-    await act(async () => { renderer = create(<Form />); });
-    const initialCount = model.session.saved.length;
-    act(() => model.changeMetadata("name", "Session-only meal"));
-    act(() => model.openFood(model.results[0]));
-    act(() => model.addPortion());
-    await act(async () => { await model.save(); });
-    await act(async () => { await model.toggleCalories(); });
-    expect(model.session.saved).toHaveLength(initialCount + 1);
-    expect(fetcher).not.toHaveBeenCalled();
-    act(() => renderer.unmount());
-    resetMealMocks();
-    await act(async () => { renderer = create(<Form />); });
-    expect(model.session.saved).toHaveLength(initialCount);
-    expect(model.session.saved.some(meal => meal.name === "Session-only meal")).toBe(false);
-    expect(model.session.showCalories).toBe(false);
-    expect(model.metadata.name).toBe("");
-  });
+it("keeps exact decimal amounts when units change, including repeating serving fractions", async () => {
+  await mount(); act(() => model.changeMetadata("name", "Precise portion")); act(() => model.openFood(demoFoods[0]));
+  act(() => model.changeUnit("g")); act(() => model.setAmount("100.12345678"));
+  act(() => model.changeUnit("serving")); expect(model.grams).toBe(100.12345678); expect(model.portionValid).toBe(true);
+  act(() => model.changeUnit("g")); expect(model.grams).toBe(100.12345678);
+  act(() => model.addPortion());
+  expect(model.session.draft.ingredients[0].portion).toMatchObject({ kind: "defined", quantity: "1", measuredOverride: { quantity: "100.12345678", unit: "g" } });
 });

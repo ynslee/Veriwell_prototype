@@ -6,14 +6,18 @@ import { useMealFlow, type MealFlow } from "../hooks/useMealFlow";
 import { IngredientPortion, ManualMeal } from "./ManualMeal";
 import { MealSummary } from "./MealSummary";
 import { LogMeal } from "./LogMeal";
+import { MealTestProvider, settleMeals, resetMockMeals } from "../__fixtures__/render";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 
-jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: false } }));
+jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: true } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
 let model: MealFlow;
 let renderer: ReactTestRenderer;
 function Harness({ startAtLog = false }: { startAtLog?: boolean }) {
+  return <MealTestProvider><Body startAtLog={startAtLog} /></MealTestProvider>;
+}
+function Body({ startAtLog = false }: { startAtLog?: boolean }) {
   const current = useMealFlow("manual-test", jest.fn());
   useEffect(() => { model = current; });
   return startAtLog && current.step === "log" ? <LogMeal model={current} />
@@ -25,13 +29,14 @@ function press(label: string) {
   act(() => target.props.onPress());
 }
 const texts = () => renderer.root.findAllByType(NativeText).map(node => node.props.children);
+beforeEach(() => resetMockMeals());
 afterEach(() => act(() => renderer?.unmount()));
 
 it.each([
   ["Log manually", "search"],
   ["Add a photo", "photo"]
 ])("requires a meal name before %s, focuses it, then continues", async (label, nextStep) => {
-  await act(async () => { renderer = create(<Harness startAtLog />); });
+  await act(async () => { renderer = create(<Harness startAtLog />); }); await settleMeals();
   const focus = jest.fn();
   const scrollTo = jest.fn();
   Object.defineProperty(model.mealNameRef, "current", { value: { focus }, writable: true });
@@ -53,21 +58,21 @@ it.each([
   expect(model.step).toBe(nextStep);
 });
 
-it("offers three rice fixtures, searches the catalog, and restores examples on clearing", async () => {
-  await act(async () => { renderer = create(<Harness />); });
+it("offers three rice fixtures, searches the catalog, and asks for a query on clearing", async () => {
+  await act(async () => { renderer = create(<Harness />); }); await settleMeals();
   expect(model.results.map(food => food.name)).toEqual(["Brown rice, cooked", "White rice, cooked", "Basmati rice, cooked"]);
   const search = renderer.root.findByType(TextInput);
-  await act(async () => { search.props.onChangeText("CHICKEN"); });
-  expect(model.results.map(food => food.id)).toEqual(["chicken"]);
-  await act(async () => { search.props.onChangeText("rice"); });
+  await act(async () => { search.props.onChangeText("CHICKEN"); }); await settleMeals();
+  expect(model.results.map(food => food.name)).toEqual(["Chicken breast"]);
+  await act(async () => { search.props.onChangeText("rice"); }); await settleMeals();
   expect(model.results).toHaveLength(3);
-  await act(async () => { search.props.onChangeText(""); });
-  expect(model.results).toHaveLength(3);
+  await act(async () => { search.props.onChangeText(""); }); await settleMeals();
+  expect(model.results).toHaveLength(0); expect(model.searchNeedsQuery).toBe(true);
 });
 
 it("adds servings, changes preparation, edits a portion and reviews without mutating fixtures", async () => {
   const original = JSON.stringify(demoFoods);
-  await act(async () => { renderer = create(<Harness />); });
+  await act(async () => { renderer = create(<Harness />); }); await settleMeals();
   act(() => { model.changeMetadata("name", "Rice lunch"); model.go("search"); });
   press("Add Brown rice, cooked");
   press("Serving");
@@ -80,7 +85,8 @@ it("adds servings, changes preparation, edits a portion and reviews without muta
   expect(model.step).toBe("search");
   expect(model.session.draft.ingredients[0]).toMatchObject({ grams: 300, method: "steamed", source: "manual" });
   const id = model.session.draft.ingredients[0].id;
-  press("Edit Brown rice, cooked");
+  await act(async () => { await model.openIngredient(model.session.draft.ingredients[0]); });
+  press("Grams (g)");
   act(() => renderer.root.findByType(TextInput).props.onChangeText("200"));
   press("Update ingredient");
   expect(model.session.draft.ingredients).toHaveLength(1);
@@ -92,12 +98,12 @@ it("adds servings, changes preparation, edits a portion and reviews without muta
 });
 
 it("blocks invalid portions and cancels without adding an ingredient", async () => {
-  await act(async () => { renderer = create(<Harness />); });
+  await act(async () => { renderer = create(<Harness />); }); await settleMeals();
   act(() => model.go("search"));
   press("Add White rice, cooked");
   act(() => renderer.root.findByType(TextInput).props.onChangeText("0"));
   expect(model.grams).toBeNull();
-  expect(texts()).toContain("Enter a positive portion of up to 10,000 g.");
+  expect(texts()).toContain("Enter a positive amount of up to 10,000 in the selected unit.");
   act(() => model.addPortion());
   expect(model.session.draft.ingredients).toEqual([]);
   press("Back to ingredients");

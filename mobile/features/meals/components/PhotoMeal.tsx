@@ -34,7 +34,7 @@ export function PhotoReview({ model: m }: { model: MealFlow }) {
     <Text variant="body" tone="primary">{t("today:meal.analysisNotice")}</Text>
     <MealCard>
       <Text variant="section-title">{t("today:meal.suggestionCount", { count: m.suggestions.length })}</Text>
-      <IngredientRows ingredients={m.suggestions} onEdit={item => m.openFood(item.food, item)} onRemove={id => m.setSuggestions(items => items.filter(item => item.id !== id))} />
+      <IngredientRows ingredients={m.suggestions} onEdit={m.openIngredient} onRemove={id => m.setSuggestions(items => items.filter(item => item.id !== id))} />
       {!m.suggestions.length ? <Text variant="body" tone="muted">{t("today:meal.noSuggestions")}</Text> : null}
     </MealCard>
     <MealAction secondary label={t("today:meal.addMissing")} onPress={() => m.acceptPhoto("search")} />

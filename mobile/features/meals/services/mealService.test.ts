@@ -49,3 +49,11 @@ it("rejects credentials that finish resolving after the account lease is closed"
   await expect(request).rejects.toMatchObject({ kind: "authentication" });
   expect(fetchImpl).not.toHaveBeenCalled();
 });
+
+it("does not release an earlier activation's credentials after the lease is reactivated", async () => {
+  let finish!: (value: string) => void;
+  const fetchImpl = jest.fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>();
+  const lease = createMealBackendLease({ baseUrl: "https://api.veriwell.test", getAccessToken: () => new Promise(resolve => { finish = resolve; }), fetchImpl });
+  lease.activate(); const request = lease.service.listMeals(); lease.deactivate(); lease.activate(); finish("old-activation-token");
+  await expect(request).rejects.toMatchObject({ kind: "authentication" }); expect(fetchImpl).not.toHaveBeenCalled(); lease.deactivate();
+});

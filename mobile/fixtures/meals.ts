@@ -1,40 +1,38 @@
-import type { Food, Ingredient, SavedMeal } from "../features/meals/types";
+import type { CookingMethod, Food, Meal, MealDraft, NutrientComponent, SourceTrace, Symptom } from "../features/meals/types";
+import { mockIngredient, mockNutrition } from "../features/meals/api/mockMealCalculations";
 
-// Illustrative, per-100g fixture values. No external food database or AI calls.
+/** Synthetic, contract-shaped fixtures. Never seeded as real nutrition records. */
+export const mockMealId = (index: number) => `10000000-0000-4000-8000-${String(index).padStart(12, "0")}`;
+export const mockComponents: NutrientComponent[] = ["CHOAVL", "PROT", "FAT", "ENERC"].map(code => ({ code, name: code, definition: "Illustrative demo component", tagSystem: "mock", tag: code, unit: code === "ENERC" ? "kJ" : "g", dictionaryVersion: "mock-1" }));
+const timestamp = "2026-11-01T00:00:00Z";
+export function mockFood(index: number, name: string, serving: number | null, values: (number | null)[], preparation: CookingMethod, custom = false): Food {
+  const source: SourceTrace = { providerSlug: custom ? "user-entered" : "mock-foods", providerFoodId: mockMealId(index), datasetKey: "mock", dataType: custom ? "custom" : "fixture", datasetVersion: "1", retrievedAt: timestamp, licenceId: "mock-only", licenceUrl: "urn:veriwell:mock", attributionText: "Illustrative demo data", licenceTermsSha256: "0".repeat(64), mappingVersion: "mock-1", rawPayloadSha256: "0".repeat(64), componentCatalogueSha256: null };
+  return { id: mockMealId(index), sourceRecordId: mockMealId(index + 100), name, localizedNames: {}, source, basisQuantity: "100", basisUnit: "g",
+    nutrients: mockComponents.map((component, i) => ({ component, valuePer100: values[i] == null ? null : String(values[i]), status: values[i] == null ? "missing" : "estimated", missingReason: values[i] == null ? "not_provided" : null,
+      sourceMetadata: { trace: source, originalValue: values[i] == null ? null : String(values[i]), originalUnit: component.unit, originalPath: `/nutrients/${component.code}`, originalBasisQuantity: "100", originalBasisUnit: "g", derivation: { mock: true } } })),
+    portions: serving === null ? [] : [{ id: mockMealId(index + 200), code: "serving", kind: "serving", label: "Serving", quantity: "1", unit: "serving", grams: String(serving), millilitres: null, estimated: true, provenance: { kind: "provider", reference: "mock-fixture", version: "1", retrievedAt: timestamp, estimated: true, densityGPerMl: null, densitySource: null } }],
+    gtin14s: [], packageSize: null, densityGPerMl: null, preparation, qualityFlags: ["illustrative_mock_data"], completeness: { requiredComponentCodes: mockComponents.map(row => row.code), policyVersion: "mock-1", knownComponentCodes: mockComponents.filter((_, i) => values[i] != null).map(row => row.code), missingComponentCodes: mockComponents.filter((_, i) => values[i] == null).map(row => row.code), estimatedComponentCodes: mockComponents.filter((_, i) => values[i] != null).map(row => row.code) }, deletedAt: null };
+}
 export const demoFoods: Food[] = [
-  { id: "brown-rice", name: "Brown rice, cooked", servingGrams: 150, carbs: 23, protein: 2.7, fat: 0.9, method: "boiled" },
-  { id: "white-rice", name: "White rice, cooked", servingGrams: 150, carbs: 28, protein: 2.7, fat: 0.3, method: "boiled" },
-  { id: "basmati", name: "Basmati rice, cooked", servingGrams: 150, carbs: 25, protein: 3, fat: 0.5, method: "boiled" },
-  { id: "chicken", name: "Chicken breast", servingGrams: 100, carbs: 0, protein: 31, fat: 3.6, method: "grilled" },
-  { id: "avocado", name: "Avocado", servingGrams: 50, carbs: 8.5, protein: 2, fat: 14.7, method: "raw" },
-  { id: "broccoli", name: "Broccoli", servingGrams: 80, carbs: 7, protein: 2.4, fat: 0.4, method: "steamed" }
+  mockFood(1, "Brown rice, cooked", 150, [23, 2.7, 0.9, 464], "boiled"),
+  mockFood(2, "White rice, cooked", 150, [28, 2.7, 0.3, 525], "boiled"),
+  mockFood(3, "Basmati rice, cooked", 150, [25, 3, 0.5, 487], "boiled"),
+  mockFood(4, "Chicken breast", 100, [0, 31, 3.6, 654], "grilled"),
+  mockFood(5, "Avocado", 50, [8.5, 2, 14.7, 730], "raw"),
+  mockFood(6, "Broccoli", 80, [7, 2.4, 0.4, 172], "steamed")
 ];
-
-/** Featured examples on the manual ingredient search screen. */
-export const manualFoodExamples = demoFoods.filter(food =>
-  ["brown-rice", "white-rice", "basmati"].includes(food.id));
-
-const ingredient = (food: Food, grams: number): Ingredient => ({
-  id: `example-${food.id}`, food: { ...food }, grams, method: food.method, source: "manual"
-});
-
-/** Fresh objects and past timestamps keep demo records editable and isolated. */
-export function createDemoMeals(now = new Date()): SavedMeal[] {
-  const timestamp = (hoursAgo: number) => new Date(now.getTime() - hoursAgo * 60 * 60 * 1000).toISOString();
+export const manualFoodExamples = demoFoods.slice(0, 3);
+export const mockMealSymptoms: Symptom[] = ["bloating", "fatigue", "brain_fog", "heartburn", "nausea", "headache", "energy_boost", "stomach_cramp", "skin_flush", "joint_pain", "good_mood", "sluggish"].map(code => ({ code, localizedLabels: { en: code.split("_").map(word => word[0].toUpperCase() + word.slice(1)).join(" ") }, vocabularyVersion: "mock-1", retiredAt: null }));
+export function createDemoMeals(now = new Date()): Meal[] {
   return [
-    {
-      id: "example-chicken-rice-bowl", name: "Rice & chicken bowl", mealType: "lunch",
-      measuredAt: timestamp(2), savedAt: timestamp(2),
-      ingredients: [ingredient(demoFoods[0], 150), ingredient(demoFoods[3], 100), ingredient(demoFoods[4], 50)],
-      notes: "Example lunch with grilled chicken, brown rice and fresh avocado.",
-      symptoms: ["good-mood"]
-    },
-    {
-      id: "example-chicken-broccoli", name: "Chicken, basmati rice and broccoli", mealType: "dinner",
-      measuredAt: timestamp(20), savedAt: timestamp(20),
-      ingredients: [ingredient(demoFoods[2], 150), ingredient(demoFoods[3], 120), ingredient(demoFoods[5], 80)],
-      notes: "Example dinner with steamed broccoli and grilled chicken.",
-      symptoms: []
-    }
-  ];
+    { name: "Rice & chicken bowl", indexes: [0, 3, 4], grams: [150, 100, 50], mealType: "lunch" as const, notes: "Example lunch with grilled chicken, brown rice and fresh avocado.", symptom: "good_mood" },
+    { name: "Chicken, basmati rice and broccoli", indexes: [2, 3, 5], grams: [150, 120, 80], mealType: "dinner" as const, notes: "Example dinner with steamed broccoli and grilled chicken.", symptom: null }
+  ].map((example, index) => {
+    const loggedAt = new Date(now.getTime() - (index + 1) * 60 * 60 * 1000).toISOString();
+    const ingredients = example.indexes.map((foodIndex, i) => mockIngredient({ entryId: mockMealId(400 + index * 10 + i), sourceRecordId: demoFoods[foodIndex].sourceRecordId, portion: { kind: "measured", quantity: String(example.grams[i]), unit: "g" }, cookingMethod: demoFoods[foodIndex].preparation as CookingMethod, cookingNote: null, origin: "manual_search", scannedGtin: null, suggestionId: null }, demoFoods[foodIndex]));
+    return { id: mockMealId(300 + index), revision: 1, name: example.name, loggedAt, timezone: "Europe/Helsinki", mealType: example.mealType, notes: example.notes, symptomsAnswer: example.symptom ? "reported" : "unanswered", symptoms: example.symptom ? [{ symptomCode: example.symptom, labelSnapshot: mockMealSymptoms.find(row => row.code === example.symptom)!.localizedLabels, vocabularyVersion: "mock-1" }] : [], ingredients, imageIds: [], analysisNameReviews: [], suggestionReviews: [], nutrition: mockNutrition(ingredients), createdAt: loggedAt, updatedAt: loggedAt, deletedAt: null };
+  });
+}
+export function demoDraft(now = new Date()): MealDraft {
+  return { name: "Demo lunch", loggedAt: now.toISOString(), timezone: "Europe/Helsinki", mealType: "lunch", notes: null, symptomsAnswer: "unanswered", symptoms: [], ingredients: [{ entryId: mockMealId(500), sourceRecordId: demoFoods[0].sourceRecordId, portion: { kind: "measured", quantity: "150", unit: "g" }, cookingMethod: "boiled", cookingNote: null, origin: "manual_search", scannedGtin: null, suggestionId: null }], imageIds: [], analysisReviews: [] };
 }

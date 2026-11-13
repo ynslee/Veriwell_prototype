@@ -11,21 +11,24 @@ export function ManualMeal({ model: m }: { model: MealFlow }) {
   return <>
     <MealField inset label={t("today:meal.searchLabel")} placeholder={t("today:meal.searchPlaceholder")} value={m.query} onChangeText={m.setQuery} autoCorrect={false} />
     <Text variant="section-title">{t("today:meal.foodResults")}</Text>
+    {m.searchNeedsQuery ? <Text variant="small" tone="muted">{t("today:meal.searchMinimum")}</Text> : null}
     {m.searchLoading ? <ActivityIndicator color={colors.primary} accessibilityLabel={t("today:meal.loading")} /> : null}
-    {m.error === "search" ? <MealAction secondary label={t("today:meal.retry")} onPress={m.retrySearch} /> : null}
-    {!m.searchLoading && !m.results.length ? <Text variant="body" tone="muted">{t("today:meal.noResults")}</Text> : null}
+    {m.searchError ? <MealAction secondary label={t("today:meal.retry")} onPress={m.retrySearch} /> : null}
+    {!m.searchLoading && !m.results.length && !m.searchNeedsQuery && !m.searchError ? <Text variant="body" tone="muted">{t("today:meal.noResults")}</Text> : null}
     {m.results.length ? <View className="gap-sm rounded-xl border border-border bg-surface p-lg">{m.results.map((food, index) => <Pressable key={food.id} accessibilityRole="button" accessibilityLabel={t("today:meal.addIngredient", { name: food.name })}
       onPress={() => m.openFood(food)} className={`min-h-touch flex-row items-center gap-sm py-sm ${index < m.results.length - 1 ? "border-b border-border" : ""}`}>
       <View className="min-w-0 flex-1 gap-xs"><Text variant="body" weight="semibold">{food.name}</Text><Text variant="caption" tone="muted">{t("today:meal.choosePortion")}</Text></View>
       <Text variant="small" tone="primary">{t("today:meal.add")}</Text>
     </Pressable>)}</View> : null}
+    {m.partialFoods ? <Text variant="small" tone="muted">{t("today:meal.partialFoods")}</Text> : null}
+    {m.moreFoods ? <MealAction secondary label={t("today:meal.loadMore")} onPress={() => { void m.loadMoreFoods(); }} disabled={m.searchLoading} /> : null}
     <Text variant="body" weight="semibold">{t("today:meal.cannotFindIngredient")}</Text>
     <MealAction secondary label={t("today:meal.addCustom")} onPress={() => m.setCustomOpen(true)} />
     <Text variant="caption" tone="muted">{t("today:meal.customNotice")}</Text>
     <MealCard>
       <Text variant="section-title">{t("today:meal.ingredientCount", { count: m.session.draft.ingredients.length })}</Text>
       {!m.session.draft.ingredients.length ? <Text variant="body" tone="muted">{t("today:meal.noIngredients")}</Text> : null}
-      <IngredientRows ingredients={m.session.draft.ingredients} onEdit={item => m.openFood(item.food, item)} onRemove={m.removeIngredient} />
+      <IngredientRows ingredients={m.session.draft.ingredients} onEdit={m.openIngredient} onRemove={m.removeIngredient} />
     </MealCard>
     <MealAction label={m.session.editor ? t("today:meal.doneIngredients") : t("today:meal.reviewMeal")} onPress={m.finishIngredients} disabled={!m.session.draft.ingredients.length} />
     <MealDialog title={t("today:meal.addCustom")} open={m.customOpen} close={() => m.setCustomOpen(false)}>
@@ -39,11 +42,12 @@ export function IngredientPortion({ model: m }: { model: MealFlow }) {
   const { t } = m;
   const [methodOpen, setMethodOpen] = useState(false);
   if (!m.food) return null;
-  const methods = [{ id: "boiled", label: t("today:meal.boiled") }, { id: "grilled", label: t("today:meal.grilled") }, { id: "steamed", label: t("today:meal.steamed") }, { id: "raw", label: t("today:meal.raw") }, { id: "other", label: t("today:meal.other") }];
+  const methods = [{ id: "boiled", label: t("today:meal.boiled") }, { id: "grilled", label: t("today:meal.grilled") }, { id: "steamed", label: t("today:meal.steamed") }, { id: "raw", label: t("today:meal.raw") }, { id: "other", label: t("today:meal.other") }, { id: "fried", label: t("today:meal.fried") }, { id: "baked", label: t("today:meal.baked") }, { id: "unknown", label: t("today:meal.unknownMethod") }] as const;
   return <>
     <Text variant="page-title">{m.food.name}</Text>
-    <Text variant="small" tone="muted">{m.food.custom ? t("today:meal.customFood") : t("today:meal.demoFood")}</Text>
+    <Text variant="small" tone="muted">{m.food.source.providerSlug === "user-entered" ? t("today:meal.customFood") : m.food.source.attributionText}</Text>
     <MealCard>
+      {m.food.portions.length > 1 ? <View className="gap-xs">{m.food.portions.map(row => <Pressable key={row.id} accessibilityRole="radio" accessibilityLabel={row.label} accessibilityState={{ checked: m.definition?.id === row.id }} onPress={() => m.chooseDefinition(row.id)} className="min-h-touch-compact justify-center"><Text variant="body" tone={m.definition?.id === row.id ? "primary" : "default"}>{row.label}</Text></Pressable>)}</View> : null}
       <Text variant="body">{t("today:meal.howMuch")}</Text>
       <View className="flex-row flex-wrap items-end gap-md">
         <View className="min-w-0 flex-1 basis-1/3">
@@ -52,17 +56,17 @@ export function IngredientPortion({ model: m }: { model: MealFlow }) {
         <View className="min-w-0 flex-1 basis-1/2 gap-xs">
           <Text variant="caption" tone="muted">{t("today:meal.unit")}</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel={t("today:meal.unit")} className="min-h-input flex-row rounded-md border border-border p-xs">
-            {(["g", ...(m.food.servingGrams ? ["serving"] as const : [])] as const).map(unit => <Pressable key={unit}
-              accessibilityRole="radio" accessibilityLabel={t(unit === "g" ? "today:meal.grams" : "today:meal.serving")}
+            {([...((m.food.basisUnit === "g" || m.food.densityGPerMl !== null) ? ["g"] as const : []), ...((m.food.basisUnit === "ml" || m.food.densityGPerMl !== null) ? ["ml"] as const : []), ...(m.definition ? ["serving"] as const : [])]).map(unit => <Pressable key={unit}
+              accessibilityRole="radio" accessibilityLabel={unit === "serving" && m.definition ? m.definition.label : t(unit === "g" ? "today:meal.grams" : unit === "ml" ? "today:meal.millilitres" : "today:meal.serving")}
               accessibilityState={{ checked: m.unit === unit }} onPress={() => m.changeUnit(unit)}
               className={`min-h-touch-compact min-w-0 flex-1 items-center justify-center rounded-sm px-xs py-sm ${m.unit === unit ? "bg-surface-muted" : "bg-surface"}`}>
-              <Text variant="caption" constrained weight={m.unit === unit ? "semibold" : "regular"}>{t(unit === "g" ? "today:meal.grams" : "today:meal.serving")}</Text>
+              <Text variant="caption" constrained weight={m.unit === unit ? "semibold" : "regular"}>{unit === "serving" && m.definition ? m.definition.label : t(unit === "g" ? "today:meal.grams" : unit === "ml" ? "today:meal.millilitres" : "today:meal.serving")}</Text>
             </Pressable>)}
           </View>
         </View>
       </View>
-      {m.grams === null ? <Text variant="small" tone="danger">{t("today:meal.portionInvalid")}</Text> : <Text variant="caption" tone="muted">{t("today:meal.totalWeight", { value: formatNumber(m.grams, { maximumFractionDigits: 2 }) })}</Text>}
-      {m.food.servingGrams ? <Text variant="caption" tone="muted">{t("today:meal.servingWeight", { value: m.food.servingGrams })}</Text> : null}
+      {!m.portionValid ? <Text variant="small" tone="danger">{t("today:meal.portionInvalid")}</Text> : m.grams !== null ? <Text variant="caption" tone="muted">{t("today:meal.totalWeight", { value: formatNumber(m.grams, { maximumFractionDigits: 2 }) })}</Text> : null}
+      {m.definition?.grams ? <Text variant="caption" tone="muted">{t("today:meal.servingWeight", { value: m.definition?.grams, label: m.definition?.label })}</Text> : null}
       <View className="flex-row items-center gap-sm border-t border-border pt-md">
         <View className="min-w-0 flex-1 gap-xs">
           <Text variant="body" weight="semibold">{t("today:meal.cookingMethod")}</Text>
@@ -75,14 +79,16 @@ export function IngredientPortion({ model: m }: { model: MealFlow }) {
     </MealCard>
     <Text variant="section-title">{t("today:meal.forPortion")}</Text>
     <MealCard>
+      {m.portionLoading ? <ActivityIndicator accessibilityLabel={t("today:meal.loading")} /> : null}
+      {m.portionError ? <Text variant="small" tone="danger">{t("today:meal.previewError")}</Text> : null}
       {m.portionTotals?.known ? (["carbs", "protein", "fat"] as const).map(nutrient => <View key={nutrient} className="gap-xs py-xs">
         <Text variant="body" weight="semibold">{{ carbs: t("today:meal.carbs"), protein: t("today:meal.protein"), fat: t("today:meal.fat") }[nutrient]}</Text>
-        <Text variant="caption" tone="muted">{t("today:meal.gramsValue", { value: formatNumber(m.portionTotals![nutrient], { maximumFractionDigits: 1 }) })}</Text>
+        <Text variant="caption" tone="muted">{t("today:meal.gramsValue", { value: formatNumber(Number(m.portionTotals![nutrient]), { maximumFractionDigits: 1 }) })}</Text>
       </View>) : <Text variant="body" tone="muted">{t("today:meal.nutrientsUnavailable")}</Text>}
     </MealCard>
-    <Text variant="caption" tone="muted">{t("today:meal.fixtureNotice")}</Text>
+    {m.isMockMode ? <Text variant="caption" tone="muted">{t("today:meal.fixtureNotice")}</Text> : null}
     <Text variant="small" tone="muted">{t("today:meal.editLater")}</Text>
-    <MealAction label={m.ingredientId ? t("today:meal.updateIngredient") : t("today:meal.addToMeal")} onPress={m.addPortion} disabled={m.grams === null} />
+    <MealAction label={m.ingredientId ? t("today:meal.updateIngredient") : t("today:meal.addToMeal")} onPress={m.addPortion} disabled={!m.portionValid} />
     <MealAction secondary label={t("today:meal.backToIngredients")} onPress={m.back} />
     <MealDialog title={t("today:meal.cookingMethod")} open={methodOpen} close={() => setMethodOpen(false)}>
       {methods.map(method => <Pressable key={method.id} accessibilityRole="radio" accessibilityLabel={method.label}

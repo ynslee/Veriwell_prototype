@@ -8,7 +8,8 @@ const mealTypes = [
   { value: "breakfast", label: "today:meal.types.breakfast" },
   { value: "lunch", label: "today:meal.types.lunch" },
   { value: "dinner", label: "today:meal.types.dinner" },
-  { value: "snack", label: "today:meal.types.snack" }
+  { value: "snack", label: "today:meal.types.snack" },
+  { value: "other", label: "today:meal.types.other" }
 ] as const;
 
 export function LogMeal({ model: m }: { model: MealFlow }) {
@@ -17,11 +18,11 @@ export function LogMeal({ model: m }: { model: MealFlow }) {
     <Text variant="page-title">{t("today:meal.startTitle")}</Text>
     <Text variant="body" tone="muted">{t("today:meal.startDescription")}</Text>
     <MealDetails model={m} />
-    <MealCard>
+    {m.isMockMode ? <MealCard>
       <Text variant="title">{t("today:meal.aiTitle")}</Text>
       <Text variant="small" tone="muted">{t("today:meal.aiDescription")}</Text>
       <MealAction label={t("today:meal.addPhoto")} onPress={() => m.beginLogging("photo")} />
-    </MealCard>
+    </MealCard> : null}
     <MealCard>
       <Text variant="title">{t("today:meal.manualTitle")}</Text>
       <Text variant="small" tone="muted">{t("today:meal.manualDescription")}</Text>
@@ -34,7 +35,7 @@ export function LogMeal({ model: m }: { model: MealFlow }) {
         <Pressable accessibilityRole="button" accessibilityLabel={meal.name} accessibilityHint={t("today:meal.viewSaved")}
           onPress={() => m.viewSaved(meal)} className="min-h-touch-compact min-w-0 flex-1 justify-center gap-sm">
           <Text variant="body" weight="semibold">{meal.name}</Text>
-          <Text variant="caption" tone="muted">{m.formatDateTime(meal.measuredAt)}</Text>
+          <Text variant="caption" tone="muted">{m.formatDateTime(meal.loggedAt)}</Text>
         </Pressable>
         <MealUseButton mealName={meal.name} onPress={() => m.reuse(meal)} />
       </View>) : <Text variant="small" tone="muted">{t("today:meal.noRecent")}</Text>}

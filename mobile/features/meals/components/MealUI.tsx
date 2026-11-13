@@ -6,7 +6,8 @@ import { Text } from "../../../components/ui/Text";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { colors, fontScaling, typography } from "../../../constants/tokens";
 import { formatNumber } from "../../../src/i18n/format";
-import type { Ingredient } from "../types";
+import type { Ingredient } from "../editorTypes";
+import type { IngredientSnapshot } from "../types";
 
 export function MealCard({ children }: { children: ReactNode }) {
   return <View className="gap-sm rounded-md border border-border bg-surface p-lg">{children}</View>;
@@ -57,16 +58,25 @@ export function MealDialog({ title, open, close, children, closeLabel }: { title
     </KeyboardAvoidingView>
   </Modal>;
 }
-export function IngredientRows({ ingredients, onEdit, onRemove }: { ingredients: Ingredient[]; onEdit?: (item: Ingredient) => void; onRemove?: (id: string) => void }) {
+export function IngredientRows({ ingredients, onEdit, onRemove }: { ingredients: (Ingredient | IngredientSnapshot)[]; onEdit?: (item: Ingredient) => void; onRemove?: (id: string) => void }) {
   const { t } = useTranslation(["today"]);
-  return <View className="gap-sm">{ingredients.map(item => <View key={item.id} className="flex-row flex-wrap items-center gap-sm border-b border-border py-sm">
-    <View className="min-w-0 flex-1 basis-1/2 gap-xs">
-      <Text variant="body" weight="semibold">{item.food.name}</Text>
-      <Text variant="caption" tone="muted">{t("today:meal.gramsValue", { value: formatNumber(item.grams, { maximumFractionDigits: 2 }) })}</Text>
-    </View>
-    {onEdit ? <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.editIngredient", { name: item.food.name })}
-      onPress={() => onEdit(item)} className="min-h-touch-compact justify-center px-sm"><Text variant="small" tone="primary">{t("today:meal.edit")}</Text></Pressable> : null}
-    {onRemove ? <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.removeIngredient", { name: item.food.name })}
-      onPress={() => onRemove(item.id)} className="min-h-touch-compact justify-center px-sm"><Text variant="small" tone="muted">{t("today:meal.remove")}</Text></Pressable> : null}
-  </View>)}</View>;
+  return <View className="gap-sm">{ingredients.map(item => {
+    const saved = "entryId" in item;
+    const grams = saved ? item.portion.grams : item.grams;
+    const portion = saved ? item.portion.input : item.portion;
+    const definition = saved ? item.portion.definitionSnapshot : item.food?.portions.find(row => portion.kind === "defined" && row.id === portion.definitionId) ?? item.original?.portion.definitionSnapshot;
+    const quantity = portion.kind === "measured" ? portion : portion.measuredOverride;
+    const amount = grams !== null ? t("today:meal.gramsValue", { value: formatNumber(Number(grams), { maximumFractionDigits: 2 }) })
+      : t("today:meal.portionAmount", { value: formatNumber(Number(quantity?.quantity ?? portion.quantity), { maximumFractionDigits: 2 }), unit: quantity?.unit ?? definition?.label ?? "" });
+    return <View key={item.id} className="flex-row flex-wrap items-center gap-sm border-b border-border py-sm">
+      <View className="min-w-0 flex-1 basis-1/2 gap-xs">
+        <Text variant="body" weight="semibold">{item.name}</Text>
+        <Text variant="caption" tone="muted">{amount}</Text>
+      </View>
+      {onEdit && !saved ? <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.editIngredient", { name: item.name })}
+        onPress={() => onEdit(item)} className="min-h-touch-compact justify-center px-sm"><Text variant="small" tone="primary">{t("today:meal.edit")}</Text></Pressable> : null}
+      {onRemove ? <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.removeIngredient", { name: item.name })}
+        onPress={() => onRemove(item.id)} className="min-h-touch-compact justify-center px-sm"><Text variant="small" tone="muted">{t("today:meal.remove")}</Text></Pressable> : null}
+    </View>;
+  })}</View>;
 }

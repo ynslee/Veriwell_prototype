@@ -1,5 +1,4 @@
-export type PortionUnit = "g" | "serving";
-export type MealStep = "log" | "editor" | "search" | "portion" | "photo" | "analysis" | "summary" | "history" | "saved";
+/** Confirmed API domain types; local editor state lives in editorTypes.ts. */
 export type MealId = string;
 export type Decimal = string;
 export type Instant = string;
@@ -9,30 +8,6 @@ export type IngredientOrigin = "manual_search" | "barcode" | "llm_suggestion" | 
 export type ReviewDecision = "accepted" | "edited" | "rejected";
 export type NutrientStatus = "known" | "estimated" | "missing" | "not_applicable" | "below_quantification";
 export type Completeness = "complete" | "partial" | "unavailable";
-
-export interface Food {
-  id: string;
-  name: string;
-  servingGrams?: number;
-  carbs: number | null;
-  protein: number | null;
-  fat: number | null;
-  method: string;
-  custom?: boolean;
-}
-export interface Ingredient { id: string; food: Food; grams: number; method: string; source: "manual" | "photo-demo" }
-export interface MealDraft {
-  id: string;
-  name: string;
-  measuredAt: string;
-  mealType?: MealType;
-  ingredients: Ingredient[];
-  notes: string;
-  symptoms: string[];
-}
-export interface SavedMeal extends MealDraft { savedAt: string; updatedAt?: string }
-export interface MealSession { draft: MealDraft; saved: SavedMeal[]; showCalories: boolean; editor?: { mode: "edit" | "reuse"; previousDraft: MealDraft } }
-/** Domain types for hooks/services. No transport or calculation implementation. */
 
 export interface SourceTrace {
   providerSlug: string;

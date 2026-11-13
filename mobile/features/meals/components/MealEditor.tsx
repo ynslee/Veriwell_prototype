@@ -14,7 +14,7 @@ export function MealEditor({ model: m }: { model: MealFlow }) {
     <MealCard>
       <Text variant="section-title">{t("today:meal.editorIngredients", { count: m.session.draft.ingredients.length })}</Text>
       {!m.session.draft.ingredients.length ? <Text variant="small" tone="muted">{t("today:meal.noIngredients")}</Text> : null}
-      <IngredientRows ingredients={m.session.draft.ingredients} onEdit={item => m.openFood(item.food, item)} onRemove={m.removeIngredient} />
+      <IngredientRows ingredients={m.session.draft.ingredients} onEdit={m.openIngredient} onRemove={m.removeIngredient} />
     </MealCard>
     <MealAction secondary label={t("today:meal.addIngredientAction")} onPress={() => m.go("search")} />
     <MealCard>

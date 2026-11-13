@@ -1,6 +1,8 @@
 import { createMealApi, type MealApi, type MealApiOptions } from "../api/mealApi";
 import * as map from "./mealMapping";
 import type { MealDataService } from "./mealService.types";
+import { createMockMealService } from "./mockMealService";
+import { appConfig } from "../../../constants/appConfig";
 
 export type MealBackendOptions = MealApiOptions;
 export function createMealService(api: MealApi): MealDataService {
@@ -33,16 +35,24 @@ export const createMealBackend = (options: MealBackendOptions): MealDataService 
 /** Mounted account scope: old in-flight work cannot refresh into another session. */
 export function createMealBackendLease(options: MealBackendOptions) {
   let active = false;
+  let generation = 0;
   const guarded = async (callback: () => Promise<string | null>) => {
+    const started = generation;
     if (!active) return null;
     const token = await callback();
-    return active ? token : null;
+    return active && started === generation ? token : null;
   };
   return {
     service: createMealBackend({ ...options,
       getAccessToken: () => guarded(options.getAccessToken),
       refreshAccessToken: options.refreshAccessToken ? () => guarded(options.refreshAccessToken!) : undefined }),
     activate: () => { active = true; },
-    deactivate: () => { active = false; }
+    deactivate: () => { active = false; generation++; }
   };
+}
+
+/** Mock selection happens before constructing an authenticated transport. */
+export function createAppMealBackendLease(accountId: string, options?: MealBackendOptions) {
+  if (appConfig.useMocks) return { service: createMockMealService(accountId), activate() {}, deactivate() {} };
+  return options ? createMealBackendLease(options) : undefined;
 }

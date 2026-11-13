@@ -1,122 +1,76 @@
-import { appConfig } from "../../../constants/appConfig";
+import { createDemoMeals, demoFoods } from "../../../fixtures/meals";
+import { validMealTimestamp } from "../schemas/mealEditor";
+import { beginMealEditor, cancelMealEditor, confirmedDraft, defaultDefinition, draftFromSavedMeal, loadMealSession, mealChanges, mealMetadataPatch, newMeal, nutritionDisplay, portionFromFields, portionGrams, upsertMealIngredient } from "./meals";
 
-import { demoFoods } from "../api/mockMeals";
-import { amountInGrams, convertPortion, hasDemoGi, loadMealSession, nutrients, resetMealMocks, saveMeal, upsertMealIngredient, photoMealIngredients, mergeReviewedPhotoIngredients, mealMetadataPatch, createCustomMealFood } from "./meals";
-import { validMealTimestamp } from "../schema/meal";
-import type { Ingredient } from "../types";
-jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: false } }));
-
-beforeEach(() => { resetMealMocks(); });
-afterEach(() => jest.restoreAllMocks());
-
-const ingredient = (index: number, grams: number): Ingredient => ({ id: String(index), food: demoFoods[index], grams, method: demoFoods[index].method, source: "manual" });
-describe("meal frontend domain", () => {
-  it("preserves mass across supported unit changes and rejects invalid portions", () => {
-    const rice = demoFoods[0];
-    const serving = convertPortion("125.7", "g", "serving", rice)!;
-    expect(amountInGrams(serving, "serving", rice)).toBeCloseTo(125.7, 10);
-    expect(Number(convertPortion(serving, "serving", "g", rice))).toBeCloseTo(125.7, 10);
-    for (const invalid of ["", "0", "-1", "Infinity", "1e4", "10abc", "10001"]) expect(amountInGrams(invalid, "g", rice)).toBeNull();
-    expect(amountInGrams("1", "serving", { ...rice, servingGrams: undefined })).toBeNull();
-  });
-  it("scales macros by grams and does not report complete totals for custom foods", () => {
-    const result = nutrients([ingredient(0, 200)]);
-    expect(result.carbs).toBe(46); expect(result.protein).toBe(5.4);
-    expect(result.ratios.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
-    const unknown = ingredient(0, 50); unknown.food = { ...unknown.food, carbs: null };
-    expect(nutrients([unknown]).known).toBe(false);
-  });
-  it("only labels the exact fixture recipe as demo GI and never calculates GI", () => {
-    const recipe = [ingredient(0, 150), ingredient(3, 100), ingredient(4, 50)];
-    expect(hasDemoGi(recipe)).toBe(true);
-    expect(hasDemoGi([...recipe, ingredient(0, 150)])).toBe(false);
-    expect(hasDemoGi([ingredient(0, 151), ...recipe.slice(1)])).toBe(false);
-  });
-  it("creates a fresh preview every time without retaining input", () => {
-    const first = loadMealSession("test-account");
-    first.draft.name = "Private meal";
-    first.draft.symptoms = ["fatigue"];
-    first.showCalories = true;
-    const second = loadMealSession("test-account");
-    expect(second.draft.name).toBe("");
-    expect(second.draft.symptoms).toEqual([]);
-    expect(second.showCalories).toBe(false);
-    expect(second.saved).toHaveLength(0);
-  });
-  it("rejects invalid calendar dates and future times", () => {
-    expect(validMealTimestamp("31-02-2026", "12:30")).toBeNull();
-    expect(validMealTimestamp("06-11-2099", "12:30")).toBeNull();
-    expect(validMealTimestamp("05-11-2026", "99:99")).toBeNull();
-    expect(validMealTimestamp("05-11-2020", "12:30")).not.toBeNull();
-  });
-  it("updates ingredient portions without changing their identity, source, or original draft", () => {
-    const manual = ingredient(0, 150);
-    const original = [{ ...manual, source: "photo-demo" as const }];
-    const updated = upsertMealIngredient(original, manual.food, 175, "steamed", manual.id);
-    expect(updated[0]).toMatchObject({ id: manual.id, grams: 175, method: "steamed", source: "photo-demo" });
-    expect(original[0].grams).toBe(150);
-    const added = upsertMealIngredient(updated, demoFoods[3], 100, "grilled");
-    expect(added).toHaveLength(2);
-    expect(added[1].id).not.toBe(manual.id);
-    expect(added[1].source).toBe("manual");
-  });
-  it("replaces reviewed photo suggestions while retaining manual foods", () => {
-    const manual = ingredient(0, 150);
-    const suggestions = photoMealIngredients([demoFoods[3], demoFoods[4]]);
-    const firstReview = mergeReviewedPhotoIngredients([manual], suggestions);
-    const secondReview = mergeReviewedPhotoIngredients(firstReview, suggestions.slice(0, 1));
-    expect(secondReview.map(item => item.food.id)).toEqual(["brown-rice", "chicken"]);
-    expect(firstReview).toHaveLength(3);
-    expect(suggestions[0]).toMatchObject({ grams: 100, method: "grilled", source: "photo-demo" });
-  });
-  it("normalizes valid metadata and custom foods without replacing timestamps on name edits", () => {
-    const metadata = { name: "  Lunch  ", date: "05-11-2020", time: "12:30" };
-    expect(mealMetadataPatch(metadata, "name")).toEqual({ name: "Lunch" });
-    expect(mealMetadataPatch({ ...metadata, date: "31-02-2020" }, "date")).toEqual({ name: "Lunch" });
-    expect(createCustomMealFood("  Lentil soup  ")).toMatchObject({ name: "Lentil soup", custom: true, carbs: null, protein: null, fat: null });
-    expect(createCustomMealFood(" ")).toBeNull();
-  });
+it("starts with unfinished fields and confirms only a valid draft", () => {
+  const draft = newMeal();
+  expect(draft.name).toBe(""); expect(draft.symptomsAnswer).toBe("unanswered");
+  expect(() => confirmedDraft(draft)).toThrow();
+  const ingredient = upsertMealIngredient([], demoFoods[0], { kind: "measured", quantity: "150", unit: "g" }, "boiled");
+  const input = confirmedDraft({ ...draft, name: "  Lunch  ", ingredients: ingredient, symptoms: ["bloating"] });
+  expect(input).toMatchObject({ name: "Lunch", mealType: "other", notes: null, symptomsAnswer: "reported", symptoms: [{ symptomCode: "bloating" }], ingredients: [{ entryId: ingredient[0].id, sourceRecordId: demoFoods[0].sourceRecordId, origin: "manual_search" }], imageIds: [], analysisReviews: [] });
+  expect(() => confirmedDraft({ ...draft, name: "Lunch", ingredients: ingredient, measuredAt: "2099-01-01T00:00:00Z" })).toThrow();
 });
-
- it("seeds two independent example meals only in mock mode", () => {
-  const mockMode = jest.replaceProperty(appConfig, "useMocks", true);
-  try {
-    const first = loadMealSession("test-account");
-    const second = loadMealSession("test-account");
-    expect(first.saved).toHaveLength(2);
-    expect(first.saved[0].name).toBe("Rice & chicken bowl");
-    expect(hasDemoGi(first.saved[0].ingredients)).toBe(true);
-    expect(first.saved.every(meal => Date.parse(meal.measuredAt) <= Date.now())).toBe(true);
-    first.saved[0].ingredients[0].food.name = "Changed";
-    expect(second.saved[0].ingredients[0].food.name).toBe("Brown rice, cooked");
-    expect(first.draft.ingredients).toHaveLength(0);
-  } finally {
-    mockMode.restore();
-  }
-  expect(loadMealSession("test-account").saved).toHaveLength(0);
+it("preserves the provider definition and multiplier when the total amount is overridden", () => {
+  const food = demoFoods[0], definition = defaultDefinition(food)!;
+  const portion = portionFromFields("200", "g", definition, "2")!;
+  expect(portion).toEqual({ kind: "defined", definitionId: definition.id, quantity: "2", measuredOverride: { kind: "measured", quantity: "200", unit: "g" } });
+  expect(portionGrams(portion, food)).toBe(200);
+  expect(portionGrams(portionFromFields("2", "serving", definition)!, food)).toBe(300);
+  for (const value of ["", "0", "-1", "Infinity", "1e4", "10abc", "10001"]) expect(portionFromFields(value, "g")).toBeNull();
+  expect(portionFromFields("1", "serving")).toBeNull();
 });
-
-it("saves validated records, updates IDs in place, isolates accounts, and resets to fixture copies", async () => {
-  jest.replaceProperty(appConfig, "useMocks", true);
-  const session = loadMealSession("alice");
-  const initialCount = session.saved.length;
-  session.draft = { ...session.draft, name: "Lunch", mealType: "lunch", ingredients: [ingredient(0, 150)], notes: "Enjoyed it", symptoms: ["fatigue"] };
-  const first = await saveMeal("alice", session);
-  expect(loadMealSession("alice").saved).toHaveLength(initialCount + 1);
-  expect(loadMealSession("bob").saved).toHaveLength(initialCount);
-  const edited = await saveMeal("alice", { ...first.session, draft: { ...session.draft, name: "Updated lunch" } });
-  expect(edited.meal).toMatchObject({ id: first.meal.id, savedAt: first.meal.savedAt, mealType: "lunch", notes: "Enjoyed it", symptoms: ["fatigue"] });
-  expect(loadMealSession("alice").saved).toHaveLength(initialCount + 1);
-  edited.meal.ingredients[0].food.name = "Changed outside repository";
-  expect(loadMealSession("alice").saved[0].ingredients[0].food.name).toBe("Brown rice, cooked");
-  await expect(saveMeal("alice", { ...session, draft: { ...session.draft, ingredients: [] } })).rejects.toThrow("INVALID_MEAL");
-  await expect(saveMeal("alice", { ...session, draft: { ...session.draft, measuredAt: "2099-01-01T00:00:00Z" } })).rejects.toThrow("INVALID_MEAL");
-  resetMealMocks();
-  expect(loadMealSession("alice").saved).toHaveLength(initialCount);
+it("accepts volume-based foods without inventing a density or weight", () => {
+  const food = { ...demoFoods[0], basisUnit: "ml" as const, densityGPerMl: null };
+  const portion = portionFromFields("125,5", "ml")!;
+  expect(portion).toEqual({ kind: "measured", quantity: "125.5", unit: "ml" });
+  expect(portionGrams(portion, food)).toBeNull();
+  expect(portionGrams(portion, { ...food, densityGPerMl: "1.1" })).toBeCloseTo(138.05);
 });
-it("never saves mock meals in real mode", async () => {
-  const session = loadMealSession("real-account");
-  session.draft = { ...session.draft, name: "Lunch", ingredients: [ingredient(0, 150)] };
-  await expect(saveMeal("real-account", session)).rejects.toThrow("MOCK_MODE_REQUIRED");
-  expect(loadMealSession("real-account").saved).toEqual([]);
+it("preserves saved snapshot inputs on metadata-only edits, even without live food IDs", () => {
+  const meal = createDemoMeals()[0];
+  meal.ingredients[0].foodId = null; meal.ingredients[0].sourceRecordId = null;
+  const draft = draftFromSavedMeal(meal);
+  expect(mealChanges({ ...draft, notes: "Changed note" }).ingredients).toEqual(meal.ingredients.map(row => ({ entryId: row.entryId, reuseSnapshot: true })));
+  expect(draft.ingredients[0].food).toBeUndefined();
+  expect(() => confirmedDraft(draft)).toThrow("SOURCE_UNAVAILABLE");
+});
+it("retains entry identity while changing a portion and emits a new confirmed input", () => {
+  const meal = createDemoMeals()[0], draft = draftFromSavedMeal(meal);
+  const row = draft.ingredients[0];
+  const ingredients = upsertMealIngredient(draft.ingredients, demoFoods[0], { kind: "measured", quantity: "175", unit: "g" }, "steamed", row.id);
+  expect(ingredients[0]).toMatchObject({ id: row.id, grams: 175, method: "steamed" });
+  expect(draft.ingredients[0].grams).toBe(150);
+  expect(mealChanges({ ...draft, ingredients }).ingredients?.[0]).toMatchObject({ entryId: row.id, sourceRecordId: demoFoods[0].sourceRecordId, portion: { quantity: "175" } });
+});
+it("reuses a meal as a new occasion and cancels edits without mutating the saved record", () => {
+  const meal = createDemoMeals()[0], initial = JSON.stringify(meal), session = loadMealSession();
+  const edited = beginMealEditor(session, meal, "edit");
+  expect(edited.draft.measuredAt).toBe(meal.loggedAt);
+  edited.draft.name = "Unsaved";
+  expect(cancelMealEditor(edited).draft).toBe(session.draft);
+  const reused = beginMealEditor(session, meal, "reuse");
+  expect(reused.draft.id).not.toBe(meal.id);
+  expect(reused.draft.ingredients[0].id).not.toBe(meal.ingredients[0].entryId);
+  expect(reused.draft).toMatchObject({ notes: "", symptoms: [], symptomsAnswer: "unanswered" });
+  expect(JSON.stringify(meal)).toBe(initial);
+});
+it("reads nutrient values from the canonical summary without calculating substitutes", () => {
+  const meal = createDemoMeals()[0], summary = meal.nutrition;
+  expect(nutritionDisplay(summary).carbs).toBe(summary.macroSplit.items[0].grams);
+  expect(nutritionDisplay(summary).calories).toBe(summary.energyDisplay.value);
+  expect(nutritionDisplay().known).toBe(false);
+  expect(nutritionDisplay().calories).toBeNull();
+});
+it("validates metadata without changing timestamps on a name edit", () => {
+  const metadata = { name: "  Lunch  ", date: "05-11-2020", time: "12:30" };
+  expect(mealMetadataPatch(metadata, "name")).toEqual({ name: "Lunch" });
+  expect(validMealTimestamp("31-02-2026", "12:30")).toBeNull();
+  expect(validMealTimestamp("06-11-2099", "12:30")).toBeNull();
+  expect(validMealTimestamp("05-11-2020", "99:99")).toBeNull();
+});
+it("retains accepted decimal text instead of rounding it through a binary number", () => {
+  expect(portionFromFields("0001.12345678", "g")).toEqual({ kind: "measured", quantity: "1.12345678", unit: "g" });
+  expect(portionFromFields("0.00000001", "g")).toEqual({ kind: "measured", quantity: "0.00000001", unit: "g" });
+  expect(portionFromFields("1.123456789", "g")).toBeNull();
 });

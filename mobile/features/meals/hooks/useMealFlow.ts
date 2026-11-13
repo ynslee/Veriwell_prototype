@@ -1,234 +1,244 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Keyboard, type ScrollViewInstance, type TextInputInstance } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
+import { appConfig } from "../../../constants/appConfig";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
-import { customFoodNameSchema, mealNameSchema, validMealTimestamp } from "../schema/meal";
-import { amountInGrams, analysePhoto, convertPortion, beginMealEditor, cancelMealEditor, hasDemoGi, loadMealSession, newMeal, nutrients, searchFoods, saveMeal, canSaveMeals, setMealCaloriePreference, mealMetadataPatch, upsertMealIngredient, removeMealIngredient, photoMealIngredients, mergeReviewedPhotoIngredients, createCustomMealFood, toggleMealSymptom, filterSavedMeals, deleteSavedMeal } from "../services/meals";
-import type { Food, Ingredient, MealSession, MealStep, PortionUnit, SavedMeal } from "../types";
+import { customFoodNameSchema, mealNameSchema, validMealTimestamp } from "../schemas/mealEditor";
+import { analyseDemoPhoto } from "../services/mealDemo";
+import { beginMealEditor, cancelMealEditor, cookingMethod, confirmedDraft, defaultDefinition, draftFromSavedMeal, filterSavedMeals, loadMealSession, mealChanges, mealId, mealMetadataPatch, mergeReviewedPhotoIngredients, newMeal, nutritionDisplay, photoMealIngredients, portionFromFields, portionGrams, removeMealIngredient, toggleMealSymptom, unchangedSnapshot, upsertMealIngredient } from "../services/meals";
+import { useMealDebounce } from "./useMealDebounce";
+import { mealKeys, useFoodSearch, useMealBackend, useMealHistory, useMealPreview, useMealSymptoms, useNutritionDisplayPreferences, useSaveMeal, useUpdateMeal, useDeleteMeal, useUpdateNutritionPreferences, type MealBackend } from "./useMeals";
+import type { Ingredient, MealSession, MealStep, PortionUnit } from "../editorTypes";
+import type { CookingMethod, Food, Meal, PortionDefinition, PortionInput } from "../types";
 
-export function useMealFlow(accountId: string, onExit?: () => void) {
-  const { t } = useTranslation(["today", "common"]);
+export function useMealFlow(accountId: string, onExit?: () => void, suppliedBackend?: MealBackend) {
+  const { t, i18n } = useTranslation(["today", "common"]);
+  const fallback = useMealBackend(suppliedBackend ? undefined : accountId, undefined);
+  const backend = suppliedBackend ?? fallback;
+  const client = useQueryClient();
+  const history = useMealHistory(backend);
+  const vocabulary = useMealSymptoms(backend);
+  const preferences = useNutritionDisplayPreferences(backend);
+  const saveMutation = useSaveMeal(backend), updateMutation = useUpdateMeal(backend), deleteMutation = useDeleteMeal(backend), preferencesMutation = useUpdateNutritionPreferences(backend);
   const timePreferences = useTimePreferences();
-  const [session, setSession] = useState(() => loadMealSession(accountId));
+  const [state, setSession] = useState(loadMealSession);
+  const session = useMemo(() => ({ ...state, saved: history.data?.pages.flatMap(page => page.items) ?? [], showCalories: preferences.data?.componentCodes.includes("ENERC") ?? false }), [state, history.data, preferences.data]);
+  const sessionRef = useRef(session);
+  useEffect(() => { sessionRef.current = session; }, [session]);
   const mealNameRef = useRef<TextInputInstance>(null);
   const [nameAttempted, setNameAttempted] = useState(false);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
-  const sessionRef = useRef(session);
-  const [step, setStep] = useState<MealStep>(() => session.editor ? "editor" : "log");
-  const [trail, setTrail] = useState<MealStep[]>([]);
+  const [step, setStep] = useState<MealStep>("log"), [trail, setTrail] = useState<MealStep[]>([]);
   const [metadata, setMetadata] = useState(() => ({ name: session.draft.name, ...getMeasurementDateTimeInputs(session.draft.measuredAt) }));
-  const [savedQuery, setSavedQuery] = useState("");
-  const [pendingDelete, setPendingDelete] = useState<SavedMeal | null>(null);
-  const [query, updateQuery] = useState("");
-  const [results, setResults] = useState<Food[]>([]);
-  const [searchLoading, setSearchLoading] = useState(true);
-  const [error, setError] = useState<"search" | "analysis" | "save" | "delete" | null>(null);
-  const [searchAttempt, setSearchAttempt] = useState(0);
-  const [food, setFood] = useState<Food | null>(null);
-  const [ingredientId, setIngredientId] = useState<string | null>(null);
-  const [editingSuggestion, setEditingSuggestion] = useState(false);
-  const [amount, setAmount] = useState("100");
-  const [unit, setUnit] = useState<PortionUnit>("g");
-  const [method, setMethod] = useState("raw");
-  const [photo, setPhoto] = useState<"camera" | "gallery" | null>(null);
-  const [analysing, setAnalysing] = useState(false);
+  const [savedQuery, setSavedQuery] = useState(""), [pendingDelete, setPendingDelete] = useState<Meal | null>(null);
+  const [query, updateQuery] = useState(appConfig.useMocks ? "rice" : "");
+  const [error, setError] = useState<"search" | "analysis" | "save" | "delete" | "custom" | "ingredient" | "conflict" | null>(null);
+  const searchQuery = useMealDebounce(query);
+  const searchCurrent = query === searchQuery;
+  const search = useFoodSearch(backend, { q: searchQuery, locale: i18n.resolvedLanguage ?? i18n.language });
+  const [food, setFood] = useState<Food | null>(null), [ingredientId, setIngredientId] = useState<string | null>(null);
+  const [editingSuggestion, setEditingSuggestion] = useState(false), [amount, setAmountText] = useState("100");
+  const [unit, setUnit] = useState<PortionUnit>("g"), [method, setMethod] = useState<CookingMethod>("unknown");
+  const [definition, setDefinition] = useState<PortionDefinition | undefined>(), [definitionQuantity, setDefinitionQuantity] = useState("1");
+  const [preservedPortion, setPreservedPortion] = useState<PortionInput | null>(null);
+  const [photo, setPhoto] = useState<"camera" | "gallery" | null>(null), [analysing, setAnalysing] = useState(false);
   const [suggestions, setSuggestions] = useState<Ingredient[]>([]);
-  const [advanced, setAdvanced] = useState(false);
-  const [giOpen, setGiOpen] = useState(false);
-  const [caloriesOpen, setCaloriesOpen] = useState(false);
-  const [customName, setCustomName] = useState("");
-  const [customOpen, setCustomOpen] = useState(false);
-  const [savedWasEdit, setSavedWasEdit] = useState(false);
-  const editorViewed = useRef<SavedMeal | null>(null);
-  const [viewed, setViewed] = useState<SavedMeal | null>(null);
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
-  const mounted = useRef(true);
-  const operation = useRef(0);
+  const [advanced, setAdvanced] = useState(false), [giOpen, setGiOpen] = useState(false), [caloriesOpen, setCaloriesOpen] = useState(false);
+  const [customName, setCustomName] = useState(""), [customOpen, setCustomOpen] = useState(false);
+  const [savedWasEdit, setSavedWasEdit] = useState(false), [viewed, setViewed] = useState<Meal | null>(null);
+  const editorViewed = useRef<Meal | null>(null), [saving, setSaving] = useState(false), savingRef = useRef(false);
+  const mounted = useRef(true), operation = useRef(0), pendingSave = useRef<{ fingerprint: string; key: string } | null>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  function commit(next: MealSession) {
-    sessionRef.current = next;
-    setSession(next);
-  }
-  function updateDraft(patch: Partial<MealSession["draft"]>) {
-    const current = sessionRef.current;
-    commit({ ...current, draft: { ...current.draft, ...patch } });
-  }
+  function commit(next: MealSession) { sessionRef.current = next; setSession(next); }
+  function updateDraft(patch: Partial<MealSession["draft"]>) { const current = sessionRef.current; commit({ ...current, draft: { ...current.draft, ...patch } }); }
   useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [step]);
-  function go(next: MealStep) {
-    Keyboard.dismiss();
-    if (next === "summary") setAdvanced(true);
-    setPendingDelete(null);
-    setTrail(history => [...history, step]); setStep(next); setError(null);
-  }
+  function go(next: MealStep) { operation.current++; setAnalysing(false); Keyboard.dismiss(); if (next === "summary") setAdvanced(true); setPendingDelete(null); setTrail(value => [...value, step]); setStep(next); setError(null); }
   function back() {
+    if (savingRef.current) return;
+    operation.current++;
     Keyboard.dismiss();
     if (pendingDelete) { if (!savingRef.current) setPendingDelete(null); return; }
     if (analysing) { operation.current++; setAnalysing(false); }
     setGiOpen(false); setCaloriesOpen(false); setError(null);
-    if (step === "editor") {
-      const restored = cancelMealEditor(sessionRef.current);
-      commit(restored);
-      setMetadata({ name: restored.draft.name, ...getMeasurementDateTimeInputs(restored.draft.measuredAt) });
-      setViewed(editorViewed.current);
-    }
+    if (step === "editor") { const restored = cancelMealEditor(sessionRef.current); commit(restored); setMetadata({ name: restored.draft.name, ...getMeasurementDateTimeInputs(restored.draft.measuredAt) }); setViewed(editorViewed.current); }
     if (step === "saved") { setTrail([]); setStep("history"); return; }
     if (!trail.length) { if (onExit) onExit(); else router.replace("/today"); return; }
     setStep(trail[trail.length - 1]); setTrail(trail.slice(0, -1));
   }
-  useEffect(() => {
-    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (giOpen) { setGiOpen(false); return true; }
-      if (caloriesOpen) { setCaloriesOpen(false); return true; }
-      if (customOpen) { setCustomOpen(false); return true; }
-      back(); return true;
-    });
-    return () => listener.remove();
-  });
-  useEffect(() => {
-    let active = true;
-    void searchFoods(query).then(items => { if (active) { setResults(items); setError(null); } })
-      .catch(() => { if (active) setError("search"); })
-      .finally(() => { if (active) setSearchLoading(false); });
-    return () => { active = false; };
-  }, [query, searchAttempt]);
-  const timestamp = validMealTimestamp(metadata.date, metadata.time);
-  const nameValid = mealNameSchema.safeParse(metadata.name).success;
-  const metadataValid = nameValid && !!timestamp;
+  useEffect(() => { const listener = BackHandler.addEventListener("hardwareBackPress", () => { if (giOpen) setGiOpen(false); else if (caloriesOpen) setCaloriesOpen(false); else if (customOpen) setCustomOpen(false); else back(); return true; }); return () => listener.remove(); });
+  const timestamp = validMealTimestamp(metadata.date, metadata.time), nameValid = mealNameSchema.safeParse(metadata.name).success, metadataValid = nameValid && !!timestamp;
   function beginLogging(next: "photo" | "search") {
-    if (!nameValid) {
-      setNameAttempted(true);
-      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
-      mealNameRef.current?.focus();
-      return;
-    }
-    setNameAttempted(false);
-    go(next);
+    if (!nameValid) { setNameAttempted(true); scrollViewRef.current?.scrollTo({ y: 0, animated: true }); mealNameRef.current?.focus(); return; }
+    if (next === "photo" && !appConfig.useMocks) return;
+    setNameAttempted(false); go(next);
   }
-  function changeMetadata(field: "name" | "date" | "time", value: string) {
-    const next = { ...metadata, [field]: value }; setMetadata(next);
-    updateDraft(mealMetadataPatch(next, field));
-  }
+  function changeMetadata(field: "name" | "date" | "time", value: string) { const next = { ...metadata, [field]: value }; setMetadata(next); updateDraft(mealMetadataPatch(next, field)); }
   function openFood(nextFood: Food, ingredient?: Ingredient) {
-    setEditingSuggestion(step === "analysis");
-    setFood(nextFood); setIngredientId(ingredient?.id ?? null); setAmount(String(ingredient?.grams ?? nextFood.servingGrams ?? 100));
-    setUnit("g"); setMethod(ingredient?.method ?? nextFood.method); go("portion");
+    setEditingSuggestion(step === "analysis"); setFood(nextFood); setIngredientId(ingredient?.id ?? null);
+    const input = ingredient?.portion;
+    const selected = input?.kind === "defined" ? nextFood.portions.find(row => row.id === input.definitionId) : defaultDefinition(nextFood);
+    setPreservedPortion(input ?? null);
+    setDefinition(selected); setDefinitionQuantity(input?.kind === "defined" ? input.quantity : "1");
+    const measured = input?.kind === "measured" ? input : input?.measuredOverride;
+    if (measured) { setUnit(measured.unit === "g" || measured.unit === "kg" ? "g" : "ml"); setAmountText(String(Number(measured.quantity) * (measured.unit === "kg" || measured.unit === "l" ? 1000 : measured.unit === "dl" ? 100 : 1))); }
+    else if (selected) { setUnit("serving"); setAmountText(input?.quantity ?? "1"); }
+    else { setUnit(nextFood.basisUnit); setAmountText("100"); }
+    setMethod(ingredient?.method ?? cookingMethod(nextFood)); go("portion");
   }
-  const grams = food ? amountInGrams(amount, unit, food) : null;
+  async function openIngredient(ingredient: Ingredient) {
+    if (ingredient.food) { openFood(ingredient.food, ingredient); return; }
+    if (!backend || !ingredient.original?.foodId || !ingredient.original.sourceRecordId) { setError("ingredient"); return; }
+    const current = ++operation.current;
+    try { const selected = await backend.service.getFood(ingredient.original.foodId, ingredient.original.sourceRecordId); if (mounted.current && current === operation.current) openFood(selected, ingredient); }
+    catch { if (mounted.current && current === operation.current) setError("ingredient"); }
+  }
+  function setAmount(value: string) {
+    setPreservedPortion(null); setAmountText(value);
+    if (unit === "serving") {
+      const selected = portionFromFields(value, unit, definition);
+      if (selected) setDefinitionQuantity(selected.quantity);
+    }
+  }
+  const portion = useMemo(() => preservedPortion ?? portionFromFields(amount, unit, definition, definitionQuantity), [preservedPortion, amount, unit, definition, definitionQuantity]);
+  const grams = food && portion ? portionGrams(portion, food) : null;
   function changeUnit(next: PortionUnit) {
-    if (!food) return;
-    const converted = convertPortion(amount, unit, next, food);
-    if (converted !== null) { setAmount(converted); setUnit(next); }
+    if (!food || !portion || next === unit) return;
+    const display = (value: number) => String(Number(value.toFixed(8)));
+    if (next === "serving") {
+      if (!definition) return;
+      const current = Number(amount.replace(",", "."));
+      const servingGrams = portionGrams({ kind: "defined", definitionId: definition.id, quantity: "1" }, food);
+      const size = unit === "g" ? servingGrams : definition.millilitres !== null ? Number(definition.millilitres) : servingGrams !== null && food.densityGPerMl !== null ? servingGrams / Number(food.densityGPerMl) : null;
+      if (size === null || size <= 0) return;
+      setAmountText(display(current / size));
+    } else {
+      let value: number | null = next === "g" ? grams : grams !== null && food.densityGPerMl !== null ? grams / Number(food.densityGPerMl) : null;
+      if (unit === "serving" && next === "ml" && definition?.millilitres !== null && definition?.millilitres !== undefined) value = Number(definition.millilitres) * Number(portion.quantity);
+      if (value === null) return;
+      setAmountText(display(value));
+    }
+    // A unit switch changes presentation; keep the exact confirmed amount until edited.
+    setPreservedPortion(portion);
+    setUnit(next);
   }
+  function chooseDefinition(id: string) { const selected = food?.portions.find(row => row.id === id); if (selected) { setPreservedPortion(null); setDefinition(selected); setDefinitionQuantity("1"); setUnit("serving"); setAmountText("1"); } }
   function addPortion() {
-    if (!food || grams === null) return;
-    if (editingSuggestion) setSuggestions(items => upsertMealIngredient(items, food, grams, method, ingredientId, "photo-demo"));
-    else updateDraft({ ingredients: upsertMealIngredient(sessionRef.current.draft.ingredients, food, grams, method, ingredientId) });
+    if (!food || !portion) return;
+    if (editingSuggestion) setSuggestions(items => upsertMealIngredient(items, food, portion, method, ingredientId, "photo-demo"));
+    else updateDraft({ ingredients: upsertMealIngredient(sessionRef.current.draft.ingredients, food, portion, method, ingredientId) });
     back();
   }
   function removeIngredient(id: string) { updateDraft({ ingredients: removeMealIngredient(sessionRef.current.draft.ingredients, id) }); }
   async function analyse(fail = false) {
-    if (!photo || analysing) return;
-    const revision = ++operation.current; setAnalysing(true); setError(null);
+    if (!appConfig.useMocks || !photo || analysing) return;
+    const current = ++operation.current; setAnalysing(true); setError(null);
+    try { const foods = await analyseDemoPhoto(fail); if (mounted.current && operation.current === current) { setSuggestions(photoMealIngredients(foods)); go("analysis"); } }
+    catch { if (mounted.current && operation.current === current) setError("analysis"); }
+    finally { if (mounted.current && operation.current === current) setAnalysing(false); }
+  }
+  function acceptPhoto(next: "summary" | "search" = "summary") { updateDraft({ ingredients: mergeReviewedPhotoIngredients(sessionRef.current.draft.ingredients, suggestions) }); setViewed(null); go(next); }
+  async function addCustom() {
+    const parsed = customFoodNameSchema.safeParse(customName);
+    if (!parsed.success || !backend || savingRef.current) return;
+    savingRef.current = true; setSaving(true);
+    const current = ++operation.current;
     try {
-      const foods = await analysePhoto(fail);
-      if (!mounted.current || operation.current !== revision) return;
-      setSuggestions(photoMealIngredients(foods));
-      go("analysis");
-    } catch { if (mounted.current && operation.current === revision) setError("analysis"); }
-    finally { if (mounted.current && operation.current === revision) setAnalysing(false); }
+      const custom = await backend.service.createCustomFood({ name: parsed.data, basisUnit: "g", nutrients: ["CHOAVL", "PROT", "FAT", "ENERC"].map(componentCode => ({ componentCode, valuePer100: null, status: "missing", originalLabel: null, missingReason: "not_provided" })), portions: [], densityGPerMl: null, preparation: null });
+      if (!mounted.current || current !== operation.current) return;
+      setCustomOpen(false); setCustomName(""); openFood(custom.food); void client.invalidateQueries({ queryKey: mealKeys.root(accountId) });
+    } catch { if (mounted.current) setError("custom"); }
+    finally { savingRef.current = false; if (mounted.current) setSaving(false); }
   }
-  function acceptPhoto(next: "summary" | "search" = "summary") {
-    updateDraft({ ingredients: mergeReviewedPhotoIngredients(sessionRef.current.draft.ingredients, suggestions) });
-    setViewed(null); go(next);
-  }
-  function addCustom() {
-    const food = createCustomMealFood(customName);
-    if (!food) return;
-    setCustomOpen(false); setCustomName("");
-    openFood(food);
-  }
-  function toggleSymptom(id: string) {
-    updateDraft({ symptoms: toggleMealSymptom(sessionRef.current.draft.symptoms, id) });
-  }
+  function toggleSymptom(id: string) { const symptoms = toggleMealSymptom(sessionRef.current.draft.symptoms, id); updateDraft({ symptoms, symptomsAnswer: symptoms.length ? "reported" : "none" }); }
   async function save() {
-    if (savingRef.current) return;
+    if (savingRef.current || !backend) return;
     if (!metadataValid) { go(sessionRef.current.editor ? "editor" : "log"); return; }
     savingRef.current = true; setSaving(true); Keyboard.dismiss();
     try {
-      const editing = sessionRef.current.editor?.mode === "edit";
-      const result = await saveMeal(accountId, sessionRef.current);
+      const current = sessionRef.current, editing = current.editor?.mode === "edit";
+      let meal: Meal;
+      if (editing && current.editor) meal = await updateMutation.mutateAsync({ mealId: current.editor.original.id, revision: current.editor.original.revision, changes: mealChanges(current.draft) });
+      else {
+        const draft = confirmedDraft(current.draft), fingerprint = JSON.stringify({ id: current.draft.id, draft });
+        if (pendingSave.current?.fingerprint !== fingerprint) pendingSave.current = { fingerprint, key: mealId() };
+        meal = await saveMutation.mutateAsync({ draft, idempotencyKey: pendingSave.current.key });
+      }
       if (!mounted.current) return;
-      commit(result.session); setSavedWasEdit(editing); setViewed(result.meal);
-      setMetadata({ name: result.session.draft.name, ...getMeasurementDateTimeInputs(result.session.draft.measuredAt) });
-      go("saved");
-    } catch { if (mounted.current) setError("save"); }
+      pendingSave.current = null;
+      const next = cancelMealEditor(current), draft = current.editor ? next.draft : newMeal();
+      commit({ ...next, draft }); setSavedWasEdit(editing); setViewed(meal);
+      setMetadata({ name: draft.name, ...getMeasurementDateTimeInputs(draft.measuredAt) }); go("saved");
+    } catch (cause) { if (mounted.current) setError(typeof cause === "object" && cause !== null && "status" in cause && cause.status === 412 ? "conflict" : "save"); }
     finally { savingRef.current = false; if (mounted.current) setSaving(false); }
   }
-  function requestDelete(meal: SavedMeal) {
-    if (!canSaveMeals() || savingRef.current) return;
-    setError(null); setPendingDelete(meal);
-  }
-  function cancelDelete() {
-    if (savingRef.current) return;
-    setPendingDelete(null); setError(null);
-  }
+  function requestDelete(meal: Meal) { if (!backend || savingRef.current) return; setError(null); setPendingDelete(meal); }
+  function cancelDelete() { if (!savingRef.current) { setPendingDelete(null); setError(null); } }
   async function confirmDelete() {
-    if (!pendingDelete || savingRef.current || !canSaveMeals()) return;
+    if (!pendingDelete || savingRef.current || !backend) return;
     savingRef.current = true; setSaving(true);
-    try {
-      const records = await deleteSavedMeal(accountId, pendingDelete.id);
-      if (!mounted.current) return;
-      commit({ ...sessionRef.current, ...records });
-      if (viewed?.id === pendingDelete.id) setViewed(null);
-      setPendingDelete(null); setError(null);
-    } catch { if (mounted.current) setError("delete"); }
+    try { await deleteMutation.mutateAsync({ mealId: pendingDelete.id, revision: pendingDelete.revision }); if (mounted.current) { if (viewed?.id === pendingDelete.id) setViewed(null); setPendingDelete(null); setError(null); } }
+    catch (cause) { if (mounted.current) setError(typeof cause === "object" && cause !== null && "status" in cause && cause.status === 412 ? "conflict" : "delete"); }
     finally { savingRef.current = false; if (mounted.current) setSaving(false); }
   }
-  function startNew() {
-    setNameAttempted(false);
-    const draft = newMeal(); commit({ ...cancelMealEditor(sessionRef.current), draft }); setMetadata({ name: draft.name, ...getMeasurementDateTimeInputs(draft.measuredAt) });
-    setViewed(null); setAdvanced(false); setPhoto(null); setSuggestions([]); setTrail([]); setStep("log");
+  function startNew() { setNameAttempted(false); const draft = newMeal(); commit({ ...cancelMealEditor(sessionRef.current), draft }); setMetadata({ name: draft.name, ...getMeasurementDateTimeInputs(draft.measuredAt) }); setViewed(null); setAdvanced(false); setPhoto(null); setSuggestions([]); setTrail([]); setStep("log"); }
+  function openEditor(meal: Meal, mode: "edit" | "reuse") { setNameAttempted(false); const next = beginMealEditor(sessionRef.current, meal, mode); editorViewed.current = viewed; commit(next); setMetadata({ name: next.draft.name, ...getMeasurementDateTimeInputs(next.draft.measuredAt) }); setViewed(null); setAdvanced(false); setPhoto(null); setSuggestions([]); go("editor"); }
+  async function reloadEditor() {
+    const id = sessionRef.current.editor?.original.id ?? pendingDelete?.id;
+    if (!backend || !id || savingRef.current) return;
+    const current = ++operation.current;
+    try { const meal = await backend.service.getMeal(id); if (mounted.current && current === operation.current) { if (pendingDelete) { setPendingDelete(meal); setError(null); } else openEditor(meal, "edit"); } }
+    catch { if (mounted.current) setError("save"); }
   }
-  function openEditor(meal: SavedMeal, mode: "edit" | "reuse") {
-    setNameAttempted(false);
-    const next = beginMealEditor(sessionRef.current, meal, mode);
-    editorViewed.current = viewed;
-    commit(next);
-    setMetadata({ name: next.draft.name, ...getMeasurementDateTimeInputs(next.draft.measuredAt) });
-    setViewed(null); setAdvanced(false); setPhoto(null); setSuggestions([]);
-    go("editor");
+  function finishIngredients() { if (sessionRef.current.editor) back(); else { setViewed(null); go("summary"); } }
+  const activeMeal = viewed && step === "summary" ? draftFromSavedMeal(viewed) : session.draft;
+  const original = session.editor?.mode === "edit" ? session.editor.original : undefined;
+  const frozenNutrition = viewed && step === "summary" ? viewed.nutrition : original && original.ingredients.length === activeMeal.ingredients.length && activeMeal.ingredients.every(unchangedSnapshot) ? original.nutrition : undefined;
+  const previewInput = useMemo(() => { try { return !frozenNutrition && metadataValid && activeMeal.ingredients.length ? confirmedDraft(activeMeal) : undefined; } catch { return undefined; } }, [activeMeal, frozenNutrition, metadataValid]);
+  const settledPreview = useMealDebounce(previewInput);
+  const previewCurrent = JSON.stringify(settledPreview) === JSON.stringify(previewInput);
+  const preview = useMealPreview(backend, settledPreview);
+  const [portionEntryId] = useState(mealId);
+  const portionInput = useMemo(() => {
+    if (!food || !portion) return undefined;
+    try { return confirmedDraft({ ...session.draft, name: session.draft.name || food.name, ingredients: [{ ...upsertMealIngredient([], food, portion, method)[0], id: portionEntryId }] }); } catch { return undefined; }
+  }, [food, portion, method, session.draft, portionEntryId]);
+  const settledPortion = useMealDebounce(portionInput);
+  const portionCurrent = JSON.stringify(settledPortion) === JSON.stringify(portionInput);
+  const portionPreview = useMealPreview(backend, settledPortion);
+  const activeSnapshot = viewed && step === "summary" ? viewed : original;
+  const symptomOptions = [...(vocabulary.data ?? [])];
+  for (const row of activeSnapshot?.symptoms ?? []) {
+    const index = symptomOptions.findIndex(symptom => symptom.code === row.symptomCode);
+    if (index < 0) symptomOptions.push({ code: row.symptomCode, localizedLabels: row.labelSnapshot, vocabularyVersion: row.vocabularyVersion, retiredAt: "historical" });
+    else if (viewed) symptomOptions[index] = { ...symptomOptions[index], localizedLabels: row.labelSnapshot };
   }
-  function finishIngredients() {
-    if (sessionRef.current.editor) back();
-    else { setViewed(null); go("summary"); }
-  }
-  const activeMeal = viewed && step === "summary" ? viewed : session.draft;
+  const language = (i18n.resolvedLanguage ?? i18n.language).split("-")[0];
   return {
-    t, step, go, back, scrollViewRef, mealNameRef, nameError: nameAttempted && !nameValid, beginLogging, session, metadata, metadataValid, nameValid, timestamp, changeMetadata,
+    t, step, go, back, showGi: preferences.data?.showGi ?? false, showMacroSplit: preferences.data?.showMacroSplit ?? true, scrollViewRef, mealNameRef, nameError: nameAttempted && !nameValid, beginLogging, session, metadata, metadataValid, nameValid, timestamp, changeMetadata,
     savedQuery, setSavedQuery, filteredSavedMeals: filterSavedMeals(session.saved, savedQuery), pendingDelete, requestDelete, cancelDelete, confirmDelete,
-    query, setQuery: (value: string) => { setSearchLoading(true); updateQuery(value); }, results, searchLoading, retrySearch: () => { setSearchLoading(true); setSearchAttempt(x => x + 1); }, error,
-    food, amount, setAmount, unit, changeUnit, method, setMethod, grams, openFood, addPortion, ingredientId, removeIngredient,
+    historyLoading: history.isPending && !!backend, historyError: history.error, retryHistory: history.refetch, moreHistory: history.hasNextPage, loadMoreHistory: history.fetchNextPage,
+    query, setQuery: updateQuery, results: searchCurrent ? search.data?.pages.flatMap(page => page.items) ?? [] : [], searchLoading: search.isFetching || (!searchCurrent && query.trim().length >= 2), searchNeedsQuery: query.trim().length < 2, retrySearch: search.refetch, searchError: searchCurrent ? search.error : null, moreFoods: searchCurrent && search.hasNextPage, loadMoreFoods: search.fetchNextPage, partialFoods: search.data?.pages.some(page => page.partial), error,
+    food, amount, setAmount, unit, changeUnit, definition, chooseDefinition, method, setMethod, grams, portionValid: !!portion, openFood, openIngredient, addPortion, ingredientId, removeIngredient,
     photo, setPhoto, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
     advanced, setAdvanced, giOpen, setGiOpen, caloriesOpen, setCaloriesOpen,
     toggleCalories: async () => {
-      if (savingRef.current) return;
-      const showCalories = !sessionRef.current.showCalories;
+      if (savingRef.current || !preferences.data) return;
       savingRef.current = true; setSaving(true);
-      try {
-        await setMealCaloriePreference(accountId, showCalories);
-        if (mounted.current) commit({ ...sessionRef.current, showCalories });
-      } catch { if (mounted.current) setError("save"); }
+      const { revision, updatedAt: _updatedAt, ...choices } = preferences.data;
+      try { await preferencesMutation.mutateAsync({ revision, choices: { ...choices, componentCodes: session.showCalories ? choices.componentCodes.filter(code => code !== "ENERC") : [...choices.componentCodes, "ENERC"] } }); }
+      catch { if (mounted.current) setError("save"); }
       finally { savingRef.current = false; if (mounted.current) setSaving(false); }
     },
-    customName, setCustomName, customOpen, setCustomOpen, addCustom, customValid: customFoodNameSchema.safeParse(customName).success,
-    updateDraft, toggleSymptom, save, savedWasEdit, isMockMode: canSaveMeals(), canSave: canSaveMeals() && !saving, saving, startNew, reuse: (meal: SavedMeal) => openEditor(meal, "reuse"), editSaved: (meal: SavedMeal) => openEditor(meal, "edit"), viewed, activeMeal, finishIngredients,
-    viewSaved: (meal: SavedMeal) => { setViewed(meal); go("summary"); },
-    review: () => { setViewed(null); go("summary"); },
-    totals: nutrients(activeMeal.ingredients), demoGi: hasDemoGi(activeMeal.ingredients),
-    portionTotals: food && grams ? nutrients([{ id: "preview", food, grams, method, source: "manual" }]) : null,
+    customName, setCustomName, customOpen, setCustomOpen, addCustom, customValid: !!backend && customFoodNameSchema.safeParse(customName).success,
+    updateDraft, toggleSymptom, setNoSymptoms: () => updateDraft({ symptoms: [], symptomsAnswer: "none" }),
+    symptomOptions: symptomOptions.map(row => ({ id: row.code, label: row.localizedLabels[language] ?? row.localizedLabels.en ?? row.code, retired: row.retiredAt !== null })), vocabularyError: vocabulary.error,
+    save, savedWasEdit, isMockMode: appConfig.useMocks, connected: !!backend, canManageMeals: !!backend && !saving, canSave: !!backend && !saving && metadataValid && activeMeal.ingredients.length > 0, saving, startNew, reuse: (meal: Meal) => openEditor(meal, "reuse"), editSaved: (meal: Meal) => openEditor(meal, "edit"), viewed, activeMeal, finishIngredients,
+    viewSaved: (meal: Meal) => { setViewed(meal); go("summary"); }, review: () => { setViewed(null); go("summary"); }, reloadEditor,
+    totals: nutritionDisplay(frozenNutrition ?? (previewCurrent ? preview.data?.nutrition : undefined)), previewLoading: !!previewInput && (!previewCurrent || preview.isPending) && !!backend, previewError: previewCurrent ? preview.error : null, retryPreview: preview.refetch,
+    portionTotals: nutritionDisplay(portionCurrent ? portionPreview.data?.nutrition : undefined), portionLoading: !!portionInput && (!portionCurrent || portionPreview.isPending) && !!backend, portionError: portionCurrent ? portionPreview.error : null,
     formatDateTime: timePreferences.formatDateTime
   };
 }
