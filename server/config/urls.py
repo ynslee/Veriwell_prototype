@@ -19,6 +19,7 @@ urlpatterns = [
     path("health/", include("common.urls")),
     path("api/v1/", include("accounts.urls")),
     path("api/v1/", include("glucose.urls")),
+    path("api/v1/", include("meals.urls")),
     path(
         "api/schema/",
         schema_view,

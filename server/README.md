@@ -111,7 +111,7 @@ For Python tooling outside Docker, first run `npm run i18n:server-assets` in `mo
   unavailable.
 - `GET /api/schema/` serves the OpenAPI schema.
 - `GET /api/docs/` serves Swagger UI for the schema.
-- Identity and glucose endpoints use the `/api/v1/` prefix and require bearer
+- Identity, glucose and meal endpoints use the `/api/v1/` prefix and require bearer
   authentication, except registration and token endpoints.
 
 Health responses contain no database or environment details. Liveness does not
@@ -152,8 +152,9 @@ blacklist records should be pruned periodically with Django's
 `python manage.py flushexpiredtokens` command. Email verification, password
 recovery, account deletion, and compliance review are outside this identity
 foundation.
-Password reset is tracked by `TODO(auth)` in `accounts/urls.py` and the deferred
-checklist in `docs/mobile_api_auth_integration_plan.md` at the repository root.
+Password reset is tracked by `TODO(auth)` in `accounts/urls.py`. The
+[authentication reference](../docs/mobile-api-auth.md) describes the current
+session and account boundaries.
 
 The Expo client registers at `/auth/register`, signs in at `/auth/login`, and
 stores only the rotating refresh token in iOS Keychain/Android Keystore. Expo
@@ -196,7 +197,7 @@ docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell <
 
 ## Glucose and tags API
 
-The glucose/tag contract is in [`../../docs/glucose_entries_tags_api_spec.md`](../../docs/glucose_entries_tags_api_spec.md).
+The glucose/tag contract is in [`../docs/glucose_entries_tags_api_spec.md`](../docs/glucose_entries_tags_api_spec.md).
 Implemented resources are:
 
 - `GET`, `POST /api/v1/tags`
@@ -233,38 +234,25 @@ PostgreSQL enforces tenant policies on glucose entries, tags, and their join
 table. Each authenticated request sets a transaction-local account UUID after
 authentication. The web container uses `veriwell_app`, which is `NOSUPERUSER
 NOBYPASSRLS` and has DML access only to auth, account-profile, token-blacklist,
-and glucose/tag tables and the sequences those writes require. The bootstrap
+glucose/tag, translation and meal tables with the specific privileges those
+features require. Immutable meal/source history has no general UPDATE/DELETE
+grant; construction only permits UPDATE(sealed_at). The bootstrap
 administrator bypasses RLS and must be reserved for migrations and trusted
 database administration.
 
-### Postman smoke tests
+## Postman API tests
 
-Import `postman/veriwell-glucose-api.postman_collection.json` and
-`postman/veriwell-local.postman_environment.json`. The collection registers
-synthetic users on each run, so use its separate Compose project and database
-volume rather than the regular development database:
+The [Postman reference](postman/README.md) covers the glucose and meal collections,
+the shared isolated-test environment, Compose setup and Newman commands. Meal
+coverage includes catalogue paging, deterministic previews, idempotent saves,
+revision conflicts, source-history stability, simple symptoms, preferences,
+account isolation and soft deletion. Its synthetic custom foods require no
+Fineli import or provider credentials.
 
-```bash
-docker compose -p veriwell-api-test --env-file .env.api-test.example up --build -d
-docker compose -p veriwell-api-test --env-file .env.api-test.example exec -e DATABASE_USER=veriwell_api_test -e DATABASE_PASSWORD=veriwell-api-test-only web python manage.py migrate
-docker compose -p veriwell-api-test --env-file .env.api-test.example exec -T db psql -U veriwell_api_test -d veriwell_api_test < server/postgres/grant-local-app-privileges.sql
-```
-
-Select the imported environment, set `baseUrl` to
-`http://localhost:8001/api/v1`, and run the full collection in order. The
-collection covers registration/login, tag creation/normalization/rename/archive/
-restore, glucose decimal conversion and CRUD, filters, validation, and
-cross-account isolation. The example environment contains only synthetic local
-credentials. Postman collection data persists in that isolated database until
-the test stack is removed. To discard only that test database and its volume:
-
-```bash
-docker compose -p veriwell-api-test --env-file .env.api-test.example down --volumes
-```
-
-The automated pytest suite remains the authoritative repeatable test suite;
-Postman provides an interactive HTTP-level smoke test. It does not replace
-PostgreSQL integration tests or prove performance.
+Collection runs create accounts and retained history, so the documented test
+stack uses its own PostgreSQL volume and port 8001. Normal development data stays
+in the regular Compose project. The collections supplement the PostgreSQL pytest
+suite; they do not replace constraint/RLS tests or establish performance.
 
 ## Request concurrency
 
@@ -291,3 +279,27 @@ limits; this development setup has no load-test results or performance claim.
   compliance solution. Production backup retention, restore testing, access
   controls, encryption, and regulatory obligations require deployment-specific
   decisions.
+
+## Meal logging
+
+The `meals` app stores the food catalogue, private custom foods, meal revisions,
+portion/nutrition snapshots, simple symptoms and display preferences in the same
+PostgreSQL database as the rest of the API. Saved revisions are immutable;
+conditional edits append history. Creation uses idempotency keys. Meal screens,
+photo storage and recognition are absent.
+
+The Fineli catalogue is loaded by the `import_fineli` management command with
+its archive path and `--retrieved-at` timestamp; `--dry-run` validates it. Successful import
+selects local-only Fineli search, including empty results without remote calls.
+The catalogue persists in the existing Compose database volume; imports are
+explicit setup/refresh operations, not startup downloads. Optional FDC credentials
+remain server-only and its provider is disabled by default.
+
+[Meal documentation](../docs/meal-logging/README.md) covers the data model,
+[REST API](../docs/meal-logging/api.md),
+[providers](../docs/meal-logging/providers.md),
+[mobile layer](../docs/meal-logging/client.md) and
+[operations](../docs/meal-logging/operations.md).
+`server/meals/contract.json` defines runtime meal validation, published OpenAPI 3.1
+schemas and generated client validators. There is no second documentation-only
+ORM/schema to apply.

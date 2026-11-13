@@ -31,6 +31,7 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,web}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081}
       I18N_RELEASE_UPLOAD_TOKEN: ${I18N_RELEASE_UPLOAD_TOKEN:-}
+      FDC_API_KEY: ${FDC_API_KEY:-}
       POSTGRES_DB: ${POSTGRES_DB:-veriwell}
       DATABASE_USER: ${DATABASE_USER:-veriwell_app}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-veriwell-app-local-only}

@@ -21,7 +21,20 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Any:
 
     request = context.get("request")
     path = getattr(request, "path", "")
-    is_glucose_api = path.startswith(("/api/v1/glucose-entries", "/api/v1/tags"))
+    is_glucose_api = path.startswith(
+        (
+            "/api/v1/glucose-entries",
+            "/api/v1/tags",
+            "/api/v1/meals",
+            "/api/v1/meal-previews",
+            "/api/v1/foods",
+            "/api/v1/food-providers",
+            "/api/v1/nutrient-components",
+            "/api/v1/custom-foods",
+            "/api/v1/symptoms",
+            "/api/v1/me/nutrition-display-preferences",
+        )
+    )
     if not is_glucose_api:
         return response
 
@@ -42,10 +55,10 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Any:
         403: ("OPERATION_NOT_PERMITTED", "Operation not permitted"),
         404: ("NOT_FOUND", "Resource not found"),
     }
-    if isinstance(exc, ApiConflict):
+    if isinstance(exc, ApiConflict) or hasattr(exc, "api_code"):
         code = exc.api_code
-        message = exc.api_message
-        details = exc.api_details
+        message = getattr(exc, "api_message", "Request failed")
+        details = getattr(exc, "api_details", {})
     else:
         code, message = status_codes.get(
             response.status_code,

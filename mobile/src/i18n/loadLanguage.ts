@@ -56,8 +56,8 @@ async function ensureLanguage(code: string, force: boolean): Promise<void> {
   if (force || due(code, cached)) void request(code, cached).catch(() => undefined);
 }
 
-// Selection seam retains the Phase 2 signature. Explicit choices bypass the
-// revalidation throttle; startup and foreground use the throttled entry point.
+// Explicit choices bypass the revalidation throttle; startup and foreground
+// use the throttled entry point.
 export const loadLanguage = (code: string): Promise<void> => ensureLanguage(code, true);
 export const restoreLanguage = (code: string): Promise<void> => ensureLanguage(code, false);
 

@@ -1,34 +1,34 @@
 {
   "actions": {
-    "cancel": "Cancel",
-    "save": "Save",
-    "back": "Back",
-    "retry": "Retry",
-    "apply": "Apply",
-    "next": "Next",
-    "close": "Close",
-    "continue": "Continue",
-    "delete": "Delete",
-    "done": "Done"
+    "cancel": "Peruuta",
+    "save": "Tallenna",
+    "back": "Takaisin",
+    "retry": "Yritä uudelleen",
+    "apply": "Käytä",
+    "next": "Seuraava",
+    "close": "Sulje",
+    "continue": "Jatka",
+    "delete": "Poista",
+    "done": "Valmis"
   },
   "clock": {
-    "pickerTitle": "Choose time",
-    "chooseHoursLabel": "Choose hours",
-    "chooseMinutesLabel": "Choose minutes",
-    "hourPrompt": "Select an hour",
-    "minutePrompt": "Select minutes",
-    "confirmLabel": "Confirm time",
-    "confirmButton": "Use time",
-    "twelveHourHint": "12-hour time, hours and minutes. Choose AM or PM.",
-    "twentyFourHourHint": "24-hour time, hours and minutes.",
-    "inputLabel": "Time",
-    "togglePeriodHint": "Switch between AM and PM",
-    "addHourLabel": "Add one hour",
-    "addMinuteLabel": "Add one minute",
-    "subtractHourLabel": "Subtract one hour",
-    "subtractMinuteLabel": "Subtract one minute",
-    "hourValueLabel": "Hour {{value}}",
-    "minuteValueLabel": "Minute {{value}}",
+    "pickerTitle": "Valitse aika",
+    "chooseHoursLabel": "Valitse tunnit",
+    "chooseMinutesLabel": "Valitse minuutit",
+    "hourPrompt": "Valitse tunti",
+    "minutePrompt": "Valitse minuutit",
+    "confirmLabel": "Vahvista aika",
+    "confirmButton": "Käytä aikaa",
+    "twelveHourHint": "12 tunnin kello, tunnit ja minuutit. Valitse AM (aamupäivä) tai PM (iltapäivä).",
+    "twentyFourHourHint": "24 tunnin kello, tunnit ja minuutit.",
+    "inputLabel": "Aika",
+    "togglePeriodHint": "Vaihda aamupäivän (AM) ja iltapäivän (PM) välillä",
+    "addHourLabel": "Lisää yksi tunti",
+    "addMinuteLabel": "Lisää yksi minuutti",
+    "subtractHourLabel": "Vähennä yksi tunti",
+    "subtractMinuteLabel": "Vähennä yksi minuutti",
+    "hourValueLabel": "Tunti {{value}}",
+    "minuteValueLabel": "Minuutti {{value}}",
     "periodLabel": "{{label}} AM/PM",
     "amLabel": "AM",
     "pmLabel": "PM",
@@ -36,34 +36,34 @@
     "twentyFourHourPlaceholder": "HH:mm"
   },
   "picker": {
-    "dismissLabel": "Dismiss picker",
-    "closeLabel": "Close picker"
+    "dismissLabel": "Sulje valitsin",
+    "closeLabel": "Sulje valitsin"
   },
   "dates": {
-    "todayLabel": "Today",
-    "yesterdayLabel": "Yesterday"
+    "todayLabel": "Tänään",
+    "yesterdayLabel": "Eilen"
   },
   "status": {
-    "waitingMessage": "Please wait…"
+    "waitingMessage": "Odota hetki…"
   },
   "calendar": {
-    "title": "Choose date",
-    "previousMonthLabel": "Previous month",
-    "nextMonthLabel": "Next month",
-    "futureHint": "Future dates are unavailable. You can also type the date.",
-    "chooseDateLabel": "Choose date {{date}}",
-    "mondayLabel": "Mon",
-    "tuesdayLabel": "Tue",
-    "wednesdayLabel": "Wed",
-    "thursdayLabel": "Thu",
-    "fridayLabel": "Fri",
-    "saturdayLabel": "Sat",
-    "sundayLabel": "Sun"
+    "title": "Valitse päivämäärä",
+    "previousMonthLabel": "Edellinen kuukausi",
+    "nextMonthLabel": "Seuraava kuukausi",
+    "futureHint": "Tulevia päivämääriä ei voi valita. Voit myös kirjoittaa päivämäärän.",
+    "chooseDateLabel": "Valitse päivämäärä {{date}}",
+    "mondayLabel": "ma",
+    "tuesdayLabel": "ti",
+    "wednesdayLabel": "ke",
+    "thursdayLabel": "to",
+    "fridayLabel": "pe",
+    "saturdayLabel": "la",
+    "sundayLabel": "su"
   },
   "dateValidation": {
-    "invalidDate": "Enter a valid date.",
-    "futureDate": "Future dates are not allowed.",
-    "reversedRange": "End date must be on or after start date.",
-    "rangeTooLong": "Choose a range of 100 days or fewer."
+    "invalidDate": "Anna kelvollinen päivämäärä.",
+    "futureDate": "Päivämäärä ei voi olla tulevaisuudessa.",
+    "reversedRange": "Loppupäivän on oltava sama kuin alkupäivä tai sitä myöhempi.",
+    "rangeTooLong": "Valitse enintään 100 päivän ajanjakso."
   }
 }

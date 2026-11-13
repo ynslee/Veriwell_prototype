@@ -1,39 +1,39 @@
 {
   "screen": {
-    "title": "History",
-    "emptyMessage": "No records match these filters."
+    "title": "Historik",
+    "emptyMessage": "Inga registreringar matchar de här filtren."
   },
   "filters": {
-    "dateLabel": "History date filter",
-    "dismissLabel": "Dismiss history date selection",
-    "customTitle": "Custom range",
-    "dateTitle": "Filter by date",
-    "closeLabel": "Close date filters",
-    "startLabel": "Start date",
-    "endLabel": "End date",
-    "startInputLabel": "History start date",
-    "endInputLabel": "History end date",
-    "startCalendarLabel": "Choose history start date",
-    "endCalendarLabel": "Choose history end date",
-    "cancelLabel": "Cancel custom range",
-    "applyLabel": "Apply custom range",
-    "dateHint": "Date format: DD-MM-YYYY",
-    "datePlaceholder": "DD-MM-YYYY",
-    "categoryLabel": "History category {{category}}",
+    "dateLabel": "Datumfilter för historik",
+    "dismissLabel": "Stäng datumval för historik",
+    "customTitle": "Valfri period",
+    "dateTitle": "Filtrera efter datum",
+    "closeLabel": "Stäng datumfilter",
+    "startLabel": "Startdatum",
+    "endLabel": "Slutdatum",
+    "startInputLabel": "Startdatum för historik",
+    "endInputLabel": "Slutdatum för historik",
+    "startCalendarLabel": "Välj startdatum för historik",
+    "endCalendarLabel": "Välj slutdatum för historik",
+    "cancelLabel": "Avbryt valfri period",
+    "applyLabel": "Tillämpa valfri period",
+    "dateHint": "Datumformat: DD-MM-ÅÅÅÅ",
+    "datePlaceholder": "DD-MM-ÅÅÅÅ",
+    "categoryLabel": "Historikkategori {{category}}",
     "customRangeLabel": "{{start}} – {{end}}"
   },
   "categories": {
-    "allLabel": "All",
-    "glucoseLabel": "Glucose",
-    "mealsLabel": "Meals",
-    "medicationsLabel": "Meds",
-    "activityLabel": "Activity"
+    "allLabel": "Alla",
+    "glucoseLabel": "Blodsocker",
+    "mealsLabel": "Måltider",
+    "medicationsLabel": "Läkemedel",
+    "activityLabel": "Fysisk aktivitet"
   },
   "dates": {
-    "todayLabel": "Today",
-    "yesterdayLabel": "Yesterday",
-    "sevenDaysLabel": "Last 7 days",
-    "thirtyDaysLabel": "Last 30 days",
-    "customLabel": "Custom range"
+    "todayLabel": "Idag",
+    "yesterdayLabel": "Igår",
+    "sevenDaysLabel": "Senaste 7 dagarna",
+    "thirtyDaysLabel": "Senaste 30 dagarna",
+    "customLabel": "Valfri period"
   }
 }

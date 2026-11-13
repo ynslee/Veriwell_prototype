@@ -1,53 +1,53 @@
 {
   "header": {
-    "openMenuLabel": "Open health area menu",
-    "menuTitle": "Health areas",
-    "description": "Here is your summary for today.",
-    "notificationsLabel": "Notifications"
+    "openMenuLabel": "Avaa terveyden osa-alueiden valikko",
+    "menuTitle": "Terveyden osa-alueet",
+    "description": "Tässä on yhteenvetosi tältä päivältä.",
+    "notificationsLabel": "Ilmoitukset"
   },
   "insight": {
-    "title": "AI Insight",
-    "description": "Your glucose tends to rise after high-carb lunches. A 10-15 min walk after eating may help.",
-    "openLabel": "Open coach",
-    "openButton": "View in Coach"
+    "title": "Tekoälyn havainto",
+    "description": "Verensokerillasi on taipumus nousta runsaasti hiilihydraatteja sisältävän lounaan jälkeen. 10–15 minuutin kävely aterian jälkeen voi auttaa.",
+    "openLabel": "Avaa valmentaja",
+    "openButton": "Näytä valmentajassa"
   },
   "log": {
-    "title": "Today log",
-    "historyLabel": "See all glucose history",
-    "historyButton": "See all",
-    "breakfastTitle": "Breakfast",
-    "readingLabel": "Glucose measurement {{value}} {{unit}}",
+    "title": "Päivän kirjaukset",
+    "historyLabel": "Näytä koko verensokerihistoria",
+    "historyButton": "Näytä kaikki",
+    "breakfastTitle": "Aamiainen",
+    "readingLabel": "Verensokerimittaus {{value}} {{unit}}",
     "readingDescription": "{{time}} - {{contextLabel}}",
-    "breakfastLabel": "Breakfast, {{time}}, 45 grams carbs",
-    "breakfastDescription": "{{time}} - 45g carbs"
+    "breakfastLabel": "Aamiainen, {{time}}, 45 grammaa hiilihydraatteja",
+    "breakfastDescription": "{{time}} - 45 g hiilihydraatteja"
   },
   "nextReminder": {
-    "openLabel": "View lunch reminder",
-    "title": "Next up",
-    "description": "Lunch reminder",
-    "relativeTime": "in 45 min"
+    "openLabel": "Näytä lounasmuistutus",
+    "title": "Seuraavaksi",
+    "description": "Lounasmuistutus",
+    "relativeTime": "45 min kuluttua"
   },
   "metrics": {
-    "loadedCaption": "Loaded readings today",
-    "rangeGoalCaption": "Goal: >70%",
-    "readingsLabel": "Readings in range",
-    "timeInRangeLabel": "Time in Range",
-    "stepsLabel": "Steps",
-    "insulinCaption": "On Board",
-    "insulinLabel": "Active Insulin",
-    "stepsGoalCaption": "Goal: {{goal}}"
+    "loadedCaption": "Ladatut mittaukset tältä päivältä",
+    "rangeGoalCaption": "Tavoite: >70 %",
+    "readingsLabel": "Mittaukset tavoitealueella",
+    "timeInRangeLabel": "Aika tavoitealueella",
+    "stepsLabel": "Askeleet",
+    "insulinCaption": "Elimistössä vaikuttava",
+    "insulinLabel": "Aktiivinen insuliini",
+    "stepsGoalCaption": "Tavoite: {{goal}}"
   },
   "areas": {
-    "glucoseLabel": "Glucose",
-    "mealLabel": "Meal",
-    "medicationLabel": "Medication",
-    "fastingLabel": "Fasting",
-    "activityLabel": "Activity",
-    "glucoseMenuLabel": "Health area Glucose",
-    "mealMenuLabel": "Health area Meal",
-    "medicationMenuLabel": "Health area Medication",
-    "fastingMenuLabel": "Health area Fasting",
-    "activityMenuLabel": "Health area Activity"
+    "glucoseLabel": "Verensokeri",
+    "mealLabel": "Ateria",
+    "medicationLabel": "Lääkitys",
+    "fastingLabel": "Paasto",
+    "activityLabel": "Liikunta",
+    "glucoseMenuLabel": "Terveyden osa-alue: verensokeri",
+    "mealMenuLabel": "Terveyden osa-alue: ateria",
+    "medicationMenuLabel": "Terveyden osa-alue: lääkitys",
+    "fastingMenuLabel": "Terveyden osa-alue: paasto",
+    "activityMenuLabel": "Terveyden osa-alue: liikunta"
   },
   "greeting": {
     "morning": "Good morning",
@@ -240,5 +240,11 @@
     "cancelDelete": "Cancel",
     "confirmDelete": "Delete meal",
     "deleteMealError": "Could not delete the meal. Please try again."
+    "morning": "Hyvää huomenta",
+    "afternoon": "Hyvää iltapäivää",
+    "evening": "Hyvää iltaa",
+    "morningNamed": "Hyvää huomenta, {{name}}",
+    "afternoonNamed": "Hyvää iltapäivää, {{name}}",
+    "eveningNamed": "Hyvää iltaa, {{name}}"
   }
 }

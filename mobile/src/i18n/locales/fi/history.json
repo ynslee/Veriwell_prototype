@@ -1,39 +1,39 @@
 {
   "screen": {
-    "title": "History",
-    "emptyMessage": "No records match these filters."
+    "title": "Historia",
+    "emptyMessage": "Näitä suodattimia vastaavia merkintöjä ei ole."
   },
   "filters": {
-    "dateLabel": "History date filter",
-    "dismissLabel": "Dismiss history date selection",
-    "customTitle": "Custom range",
-    "dateTitle": "Filter by date",
-    "closeLabel": "Close date filters",
-    "startLabel": "Start date",
-    "endLabel": "End date",
-    "startInputLabel": "History start date",
-    "endInputLabel": "History end date",
-    "startCalendarLabel": "Choose history start date",
-    "endCalendarLabel": "Choose history end date",
-    "cancelLabel": "Cancel custom range",
-    "applyLabel": "Apply custom range",
-    "dateHint": "Date format: DD-MM-YYYY",
-    "datePlaceholder": "DD-MM-YYYY",
-    "categoryLabel": "History category {{category}}",
+    "dateLabel": "Historian päivämääräsuodatin",
+    "dismissLabel": "Sulje historian päivämäärävalinta",
+    "customTitle": "Valittu ajanjakso",
+    "dateTitle": "Suodata päivämäärän mukaan",
+    "closeLabel": "Sulje päivämääräsuodattimet",
+    "startLabel": "Alkupäivä",
+    "endLabel": "Loppupäivä",
+    "startInputLabel": "Historian alkupäivä",
+    "endInputLabel": "Historian loppupäivä",
+    "startCalendarLabel": "Valitse historian alkupäivä",
+    "endCalendarLabel": "Valitse historian loppupäivä",
+    "cancelLabel": "Peruuta valittu ajanjakso",
+    "applyLabel": "Käytä valittua ajanjaksoa",
+    "dateHint": "Päivämäärän muoto: PP-KK-VVVV",
+    "datePlaceholder": "PP-KK-VVVV",
+    "categoryLabel": "Historian luokka {{category}}",
     "customRangeLabel": "{{start}} – {{end}}"
   },
   "categories": {
-    "allLabel": "All",
-    "glucoseLabel": "Glucose",
-    "mealsLabel": "Meals",
-    "medicationsLabel": "Meds",
-    "activityLabel": "Activity"
+    "allLabel": "Kaikki",
+    "glucoseLabel": "Verensokeri",
+    "mealsLabel": "Ateriat",
+    "medicationsLabel": "Lääkkeet",
+    "activityLabel": "Liikunta"
   },
   "dates": {
-    "todayLabel": "Today",
-    "yesterdayLabel": "Yesterday",
-    "sevenDaysLabel": "Last 7 days",
-    "thirtyDaysLabel": "Last 30 days",
-    "customLabel": "Custom range"
+    "todayLabel": "Tänään",
+    "yesterdayLabel": "Eilen",
+    "sevenDaysLabel": "Viimeiset 7 päivää",
+    "thirtyDaysLabel": "Viimeiset 30 päivää",
+    "customLabel": "Valittu ajanjakso"
   }
 }

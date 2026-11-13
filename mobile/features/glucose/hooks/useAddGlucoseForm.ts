@@ -8,7 +8,7 @@ import { useGlucoseValidationScroll } from "./useGlucoseValidationScroll";
 import { useGlucoseFormFields } from "./useGlucoseFormFields";
 import { changeGlucoseDraftUnit, createGlucoseFormDraft, prepareNewGlucoseMeasurement } from "../services/glucoseForm";
 import { getGlucoseStatus, parseGlucoseValue } from "../services/glucose";
-import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schema/glucoseForm";
+import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schemas/glucoseForm";
 import type { GlucoseFormDraft, GlucoseFormErrors, GlucoseUnit } from "../types";
 
 export function useAddGlucoseForm() {

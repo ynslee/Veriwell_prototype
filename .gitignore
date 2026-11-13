@@ -27,3 +27,5 @@ server/staticfiles/
 !.github/workflows/**
 server/translation-assets/
 .aws
+
+docs/meal-flow*

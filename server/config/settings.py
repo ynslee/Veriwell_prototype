@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     "accounts",
     "glucose",
+    "meals",
     "common",
     "translations",
 ]
@@ -61,7 +62,7 @@ MIDDLEWARE = [
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = False
 
-CORS_ALLOW_HEADERS = [*default_headers, "if-none-match"]
+CORS_ALLOW_HEADERS = [*default_headers, "if-none-match", "if-match", "idempotency-key"]
 CORS_EXPOSE_HEADERS = ["ETag"]
 I18N_TRANSLATIONS_ROOT = Path(
     os.environ.get("I18N_TRANSLATIONS_ROOT", BASE_DIR / "translation-assets")
@@ -133,6 +134,8 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.ScopedRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {
+        "meal_read": "120/minute",
+        "meal_write": "60/minute",
         "registration": "5/hour",
         "login": "10/minute",
         "token_refresh": "60/minute",
@@ -152,11 +155,17 @@ SIMPLE_JWT = {
 }
 
 SPECTACULAR_SETTINGS = {
+    "OAS_VERSION": "3.1.0",
     "TITLE": "VeriWell API",
     "DESCRIPTION": "Versioned API for the VeriWell self-management application.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "ENUM_NAME_OVERRIDES": {
+        "NutritionEnergyUnitEnum": [("kJ", "kJ"), ("kcal", "kcal")],
+        "NutrientUnitEnum": [(v, v) for v in ("g", "mg", "ug", "kJ")],
+        "PortionUnitEnum": [(v, v) for v in ("g", "kg", "ml", "dl", "l")],
+        "ConversionKindEnum": [(v, v) for v in ("exact_unit", "provider", "app_default", "user")],
+        "ServingKindEnum": [(v, v) for v in ("household", "size", "package", "serving")],
         "GlucoseUnitEnum": [("mmol/L", "mmol/L"), ("mg/dL", "mg/dL")],
     },
 }
@@ -177,3 +186,6 @@ LOGGING = {
     },
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
+
+# Nutrition API credentials stay on the server. FDC is opt-in in provider metadata.
+FDC_API_KEY = os.environ.get("FDC_API_KEY", "")

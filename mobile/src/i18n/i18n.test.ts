@@ -2,7 +2,7 @@ import { t } from "i18next";
 import i18n, { resources } from "./index";
 import { formatList, formatNumber } from "./format";
 import { getGlucoseContextLabels } from "../../features/glucose/services/glucose";
-import { glucoseTagNameSchema } from "../../features/glucose/schema/glucoseTag";
+import { glucoseTagNameSchema } from "../../features/glucose/schemas/glucoseTag";
 import { getRecordingPeriodSummary } from "../../features/trends/services/trendsComparisonPresentation";
 import { formatDayLabel, isToday } from "../../utils/date";
 

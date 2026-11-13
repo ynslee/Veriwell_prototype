@@ -1,0 +1,264 @@
+[
+  {
+    "model": "meals.foodprovider",
+    "pk": "84886e44-6281-41bf-b7c1-f37a6da39890",
+    "fields": {
+      "slug": "fineli",
+      "name": "THL Fineli",
+      "adapter_key": "meals.providers.fineli.FineliProvider",
+      "enabled": true,
+      "capabilities": {
+        "search": true,
+        "detail": true,
+        "barcode": false,
+        "bulk": true
+      },
+      "cache_policy": {
+        "detail_freshness_seconds": 604800,
+        "search_seconds": 300,
+        "negative_barcode_seconds": 900
+      },
+      "created_at": "2026-11-06T00:00:00Z",
+      "updated_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.foodprovider",
+    "pk": "d660dd08-e935-4a92-aa70-c67afb8e85ae",
+    "fields": {
+      "slug": "fdc",
+      "name": "USDA FoodData Central",
+      "adapter_key": "meals.providers.fdc.FDCProvider",
+      "enabled": false,
+      "capabilities": {
+        "search": true,
+        "detail": true,
+        "barcode": true,
+        "bulk": true
+      },
+      "cache_policy": {
+        "detail_freshness_seconds": 604800,
+        "search_seconds": 300,
+        "negative_barcode_seconds": 900
+      },
+      "created_at": "2026-11-06T00:00:00Z",
+      "updated_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.foodprovider",
+    "pk": "f89b6ef8-8d8c-49e3-954a-977190048e32",
+    "fields": {
+      "slug": "user-entered",
+      "name": "User supplied",
+      "adapter_key": "user_entered",
+      "enabled": true,
+      "capabilities": {
+        "search": false,
+        "detail": true,
+        "barcode": false,
+        "bulk": false
+      },
+      "cache_policy": {
+        "detail_freshness_seconds": 604800,
+        "search_seconds": 300,
+        "negative_barcode_seconds": 900
+      },
+      "created_at": "2026-11-06T00:00:00Z",
+      "updated_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.nutrientcomponent",
+    "pk": "761f135a-c66c-437e-b7aa-18efc013b204",
+    "fields": {
+      "code": "ENERC",
+      "name": "Energy",
+      "unit": "kJ",
+      "definition": "Total metabolisable energy; retain source calculation method.",
+      "tag_system": "EuroFIR",
+      "tag": "ENERC",
+      "dictionary_version": "core-1",
+      "core": true,
+      "retired_at": null,
+      "created_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.nutrientcomponent",
+    "pk": "978bbbdb-66c2-4d8c-a0a7-c54bdbb58b30",
+    "fields": {
+      "code": "PROT",
+      "name": "Protein",
+      "unit": "g",
+      "definition": "Total protein; retain source nitrogen factor if supplied.",
+      "tag_system": "EuroFIR",
+      "tag": "PROT",
+      "dictionary_version": "core-1",
+      "core": true,
+      "retired_at": null,
+      "created_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.nutrientcomponent",
+    "pk": "b8c759c9-5f76-4431-adfc-6ebbf2280c82",
+    "fields": {
+      "code": "FAT",
+      "name": "Fat",
+      "unit": "g",
+      "definition": "Total lipid.",
+      "tag_system": "EuroFIR",
+      "tag": "FAT",
+      "dictionary_version": "core-1",
+      "core": true,
+      "retired_at": null,
+      "created_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.nutrientcomponent",
+    "pk": "42e1948b-0269-49eb-8156-f5e2598f8451",
+    "fields": {
+      "code": "CHOAVL",
+      "name": "Available carbohydrate",
+      "unit": "g",
+      "definition": "Available carbohydrate; excludes dietary fibre. Never replace with by-difference carbohydrate.",
+      "tag_system": "INFOODS",
+      "tag": "CHOAVL",
+      "dictionary_version": "core-1",
+      "core": true,
+      "retired_at": null,
+      "created_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.nutrientcomponent",
+    "pk": "a99e8624-1dd4-40f3-851a-9d1a4bee1ade",
+    "fields": {
+      "code": "CHOCDF",
+      "name": "Carbohydrate by difference",
+      "unit": "g",
+      "definition": "Carbohydrate calculated by difference; distinct from available carbohydrate.",
+      "tag_system": "INFOODS",
+      "tag": "CHOCDF",
+      "dictionary_version": "core-1",
+      "core": true,
+      "retired_at": null,
+      "created_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.nutrientcomponent",
+    "pk": "d81eb71c-e90f-4ae2-9867-a5d791b7f2b2",
+    "fields": {
+      "code": "FIBTG",
+      "name": "Dietary fibre",
+      "unit": "g",
+      "definition": "Total dietary fibre; retain analytical method.",
+      "tag_system": "INFOODS",
+      "tag": "FIBTG",
+      "dictionary_version": "core-1",
+      "core": true,
+      "retired_at": null,
+      "created_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.nutrientcomponent",
+    "pk": "e0cd18bb-e7a9-4f73-ad26-2636e15b8001",
+    "fields": {
+      "code": "SUGAR",
+      "name": "Total sugars",
+      "unit": "g",
+      "definition": "Total sugars, method and definition retained from source.",
+      "tag_system": "EuroFIR",
+      "tag": "SUGAR",
+      "dictionary_version": "core-1",
+      "core": true,
+      "retired_at": null,
+      "created_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.nutrientcomponent",
+    "pk": "763df01d-8a0f-4f02-964e-6493b2b1ddd3",
+    "fields": {
+      "code": "NA",
+      "name": "Sodium",
+      "unit": "mg",
+      "definition": "Elemental sodium; not salt.",
+      "tag_system": "INFOODS",
+      "tag": "NA",
+      "dictionary_version": "core-1",
+      "core": true,
+      "retired_at": null,
+      "created_at": "2026-11-06T00:00:00Z"
+    }
+  },
+  {
+    "model": "meals.symptom",
+    "pk": "00000000-0000-4000-8000-000000000001",
+    "fields": {
+      "code": "bloating",
+      "localized_labels": {
+        "en": "Bloating"
+      },
+      "vocabulary_version": "initial-ui-1",
+      "created_at": "2026-11-09T00:00:00Z",
+      "retired_at": null
+    }
+  },
+  {
+    "model": "meals.symptom",
+    "pk": "00000000-0000-4000-8000-000000000002",
+    "fields": {
+      "code": "fatigue",
+      "localized_labels": {
+        "en": "Fatigue"
+      },
+      "vocabulary_version": "initial-ui-1",
+      "created_at": "2026-11-09T00:00:00Z",
+      "retired_at": null
+    }
+  },
+  {
+    "model": "meals.symptom",
+    "pk": "00000000-0000-4000-8000-000000000003",
+    "fields": {
+      "code": "nausea",
+      "localized_labels": {
+        "en": "Nausea"
+      },
+      "vocabulary_version": "initial-ui-1",
+      "created_at": "2026-11-09T00:00:00Z",
+      "retired_at": null
+    }
+  },
+  {
+    "model": "meals.symptom",
+    "pk": "00000000-0000-4000-8000-000000000004",
+    "fields": {
+      "code": "headache",
+      "localized_labels": {
+        "en": "Headache"
+      },
+      "vocabulary_version": "initial-ui-1",
+      "created_at": "2026-11-09T00:00:00Z",
+      "retired_at": null
+    }
+  },
+  {
+    "model": "meals.symptom",
+    "pk": "00000000-0000-4000-8000-000000000005",
+    "fields": {
+      "code": "feeling_good",
+      "localized_labels": {
+        "en": "Feeling good"
+      },
+      "vocabulary_version": "initial-ui-1",
+      "created_at": "2026-11-09T00:00:00Z",
+      "retired_at": null
+    }
+  }
+]

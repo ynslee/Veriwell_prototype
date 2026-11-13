@@ -1,6 +1,6 @@
 import { t } from "i18next";
 import type { GlucoseMeasurement, GlucoseTag, GlucoseTagOption } from "../types";
-import { glucoseTagNameSchema } from "../schema/glucoseTag";
+import { glucoseTagNameSchema } from "../schemas/glucoseTag";
 import { getGlucoseTagSuggestions, normalizeGlucoseTags } from "./glucose";
 
 export function getGlucoseTagCatalog(measurements: GlucoseMeasurement[], selectedTags: string[]): string[] {

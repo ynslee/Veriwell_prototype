@@ -5,3 +5,6 @@ djangorestframework-simplejwt==5.5.1
 drf-spectacular==0.30.0
 psycopg[binary]==3.3.6
 uvicorn==0.53.0
+
+# Meal wire-contract validation (also pinned in requirements.lock).
+jsonschema==4.26.0
