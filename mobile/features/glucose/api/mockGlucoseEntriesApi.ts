@@ -9,10 +9,10 @@ let sequence = 10000;
 const nextId = () => `00000000-0000-4000-8000-${String(sequence++).padStart(12, "0")}`;
 const snapshot = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-function page<T>(items: T[], cursor?: string) {
+function page<T>(items: T[], cursor?: string, limit = 20) {
   const offset = cursor ? Number(cursor) : 0;
   if (!Number.isInteger(offset) || offset < 0) throw new GlucoseApiError("http", "Invalid mock cursor.", { status: 400 });
-  return snapshot({ items: items.slice(offset, offset + 20), next_cursor: offset + 20 < items.length ? String(offset + 20) : null });
+  return snapshot({ items: items.slice(offset, offset + limit), next_cursor: offset + limit < items.length ? String(offset + limit) : null });
 }
 function findEntry(id: string) {
   const entry = entries.find(item => item.id === id);
@@ -36,7 +36,8 @@ function save(input: GlucoseEntryCreateRequest, previous?: GlucoseEntryResponse)
 export function createMockGlucoseEntriesApi(): GlucoseEntriesApi {
   return {
     async listEntries(options = {}) {
-      return page([...entries].sort((a, b) => b.measured_at.localeCompare(a.measured_at) || b.id.localeCompare(a.id)), options.cursor);
+      const rows = entries.filter(row => (!options.from || Date.parse(row.measured_at) >= Date.parse(options.from)) && (!options.to || Date.parse(row.measured_at) < Date.parse(options.to)));
+      return page(rows.sort((a, b) => b.measured_at.localeCompare(a.measured_at) || b.id.localeCompare(a.id)), options.cursor, options.limit ?? 20);
     },
     async listTags() { return snapshot(tags.filter(tag => tag.archived_at === null)); },
     async listTagPage(options = {}) {

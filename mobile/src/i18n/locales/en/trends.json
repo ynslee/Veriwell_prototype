@@ -33,7 +33,8 @@
     "previousOneDay_one": "Previous period: {{value}} · {{count}} reading across {{days}} recording day.",
     "previousOneDay_other": "Previous period: {{value}} · {{count}} readings across {{days}} recording day.",
     "previousOtherDays_one": "Previous period: {{value}} · {{count}} reading across {{days}} recording days.",
-    "previousOtherDays_other": "Previous period: {{value}} · {{count}} readings across {{days}} recording days."
+    "previousOtherDays_other": "Previous period: {{value}} · {{count}} readings across {{days}} recording days.",
+    "recordedCaption": "Based on your recorded readings for this period."
   },
   "contexts": {
     "title": "Glucose by Context",
@@ -123,5 +124,12 @@
     "thirtyDaysLabel": "Last 30 days",
     "ninetyDaysLabel": "Last 90 days",
     "customLabel": "Custom range"
+  },
+  "source": {
+    "loading": "Loading readings for both periods",
+    "refreshing": "Updating glucose trends",
+    "loadError": "Could not load all readings for this period. Try again to see your trends.",
+    "retry": "Try loading trends again",
+    "unavailable": "Sign in to view trends from your recorded readings."
   }
 }

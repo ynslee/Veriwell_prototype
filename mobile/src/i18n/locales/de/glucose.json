@@ -260,7 +260,8 @@
     "mockNameLength": "Geben Sie einen Schlagwortnamen mit 1–40 Zeichen ein.",
     "mockDuplicateTag": "Schlagwort ist bereits vorhanden.",
     "zeroValue": "Der Wert in {{unit}} muss größer als 0 sein.",
-    "archivedTag": "Das Schlagwort „{{name}}“ ist archiviert. Stellen Sie es wieder her, bevor Sie es erneut verwenden."
+    "archivedTag": "Das Schlagwort „{{name}}“ ist archiviert. Stellen Sie es wieder her, bevor Sie es erneut verwenden.",
+    "repeatedEntryCursor": "Die Glukosewerte konnten nicht vollständig geladen werden. Versuche es erneut."
   },
   "units": {
     "selectorLabel": "Blutzuckereinheit",

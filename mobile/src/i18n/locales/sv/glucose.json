@@ -260,7 +260,8 @@
     "mockNameLength": "Ange ett etikettnamn med 1–40 tecken.",
     "mockDuplicateTag": "Etiketten finns redan.",
     "zeroValue": "Värdet i {{unit}} måste vara större än 0",
-    "archivedTag": "Etiketten ”{{name}}” är arkiverad. Återställ den innan du använder den igen."
+    "archivedTag": "Etiketten ”{{name}}” är arkiverad. Återställ den innan du använder den igen.",
+    "repeatedEntryCursor": "Glukosvärdena kunde inte laddas färdigt. Försök igen."
   },
   "units": {
     "selectorLabel": "Blodsockerenhet",

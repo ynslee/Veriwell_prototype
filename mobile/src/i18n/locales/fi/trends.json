@@ -33,7 +33,8 @@
     "previousOneDay_one": "Edellinen ajanjakso: {{value}} · {{count}} mittaus {{days}} mittauspäivältä.",
     "previousOneDay_other": "Edellinen ajanjakso: {{value}} · {{count}} mittausta {{days}} mittauspäivältä.",
     "previousOtherDays_one": "Edellinen ajanjakso: {{value}} · {{count}} mittaus {{days}} mittauspäivältä.",
-    "previousOtherDays_other": "Edellinen ajanjakso: {{value}} · {{count}} mittausta {{days}} mittauspäivältä."
+    "previousOtherDays_other": "Edellinen ajanjakso: {{value}} · {{count}} mittausta {{days}} mittauspäivältä.",
+    "recordedCaption": "Perustuu tämän jakson kirjattuihin mittauksiisi."
   },
   "contexts": {
     "title": "Verensokeri mittaustilanteen mukaan",
@@ -123,5 +124,12 @@
     "thirtyDaysLabel": "Viimeiset 30 päivää",
     "ninetyDaysLabel": "Viimeiset 90 päivää",
     "customLabel": "Valittu ajanjakso"
+  },
+  "source": {
+    "loading": "Ladataan molempien jaksojen mittauksia",
+    "refreshing": "Päivitetään verensokeritrendejä",
+    "loadError": "Kaikkia jakson mittauksia ei voitu ladata. Yritä uudelleen nähdäksesi trendit.",
+    "retry": "Lataa trendit uudelleen",
+    "unavailable": "Kirjaudu sisään nähdäksesi kirjattujen mittaustesi trendit."
   }
 }

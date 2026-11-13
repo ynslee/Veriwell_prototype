@@ -48,13 +48,21 @@ export interface GlucoseEntriesApiOptions {
 
 export type FetchImplementation = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
+export interface GlucoseEntryListOptions {
+  cursor?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
 export interface GlucoseEntriesApi {
   create: (request: GlucoseEntryCreateRequest, options?: { signal?: AbortSignal }) => Promise<GlucoseEntryResponse>;
   updateEntry: (entryId: string, request: GlucoseEntryCreateRequest, options?: { signal?: AbortSignal }) => Promise<GlucoseEntryResponse>;
   deleteEntry: (entryId: string, options?: { signal?: AbortSignal }) => Promise<void>;
   listTags: (options?: { signal?: AbortSignal }) => Promise<GlucoseTagResponse[]>;
   createTag: (name: string, options?: { signal?: AbortSignal }) => Promise<GlucoseTagResponse>;
-  listEntries: (options?: { cursor?: string; signal?: AbortSignal }) => Promise<GlucoseEntryPage>;
+  listEntries: (options?: GlucoseEntryListOptions) => Promise<GlucoseEntryPage>;
   listTagPage: (options?: { cursor?: string; includeArchived?: boolean; signal?: AbortSignal }) => Promise<GlucoseTagPage>;
 }
 
@@ -130,8 +138,10 @@ export function createGlucoseEntriesApi({
 
   return {
     async listEntries(options = {}) {
-      const params = new URLSearchParams({ limit: "50" });
+      const params = new URLSearchParams({ limit: String(options.limit ?? 50) });
       if (options.cursor) params.set("cursor", options.cursor);
+      if (options.from) params.set("from", options.from);
+      if (options.to) params.set("to", options.to);
       const { payload } = await requestJson(`${ENTRIES_PATH}?${params}`, "GET", undefined, options.signal);
       const parsed = glucoseEntryPageSchema.safeParse(payload);
       if (!parsed.success) throw new GlucoseApiError("invalid_response", t("glucose:errors.invalidHistoryResponse"));

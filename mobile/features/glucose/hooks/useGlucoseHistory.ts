@@ -5,6 +5,13 @@ import type { GlucoseHistoryPage, GlucoseRemoteBackend } from "../services/gluco
 import type { GlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
 import { sortMeasurements } from "../services/glucose";
 
+async function refreshRanges(client: ReturnType<typeof useQueryClient>, accountId: string) {
+  const filters = { queryKey: ["glucose", accountId, "range"] };
+  // Restart an unfinished multi-page read so a completed write cannot be missed.
+  await client.cancelQueries(filters);
+  await client.invalidateQueries(filters);
+}
+
 export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
   const client = useQueryClient();
   const active = useRef(true);
@@ -56,6 +63,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     // A history refresh failure must not turn a completed write into a failed save.
     void client.invalidateQueries({ queryKey: key });
     void client.invalidateQueries({ queryKey: ["glucose", remote.accountId, "tags"] });
+    void refreshRanges(client, remote.accountId);
     return created;
   }, [remote, client]);
 
@@ -73,6 +81,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     }));
     void client.invalidateQueries({ queryKey: key });
     void client.invalidateQueries({ queryKey: ["glucose", remote.accountId, "tags"] });
+    void refreshRanges(client, remote.accountId);
     return updated;
   }, [remote, client]);
 
@@ -90,6 +99,7 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     }));
     void client.invalidateQueries({ queryKey: key });
     void client.invalidateQueries({ queryKey: ["glucose", remote.accountId, "tags"] });
+    void refreshRanges(client, remote.accountId);
   }, [remote, client]);
 
   const measurements = useMemo(() => {

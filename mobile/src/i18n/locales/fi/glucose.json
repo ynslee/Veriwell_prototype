@@ -260,7 +260,8 @@
     "mockNameLength": "Anna tunnisteelle 1–40 merkin pituinen nimi.",
     "mockDuplicateTag": "Tunniste on jo olemassa.",
     "zeroValue": "Yksikön {{unit}} arvon on oltava suurempi kuin 0",
-    "archivedTag": "Tunniste ”{{name}}” on arkistoitu. Palauta se ennen käyttöä."
+    "archivedTag": "Tunniste ”{{name}}” on arkistoitu. Palauta se ennen käyttöä.",
+    "repeatedEntryCursor": "Verensokerimittausten lataus jäi kesken. Yritä uudelleen."
   },
   "units": {
     "selectorLabel": "Verensokerin yksikkö",

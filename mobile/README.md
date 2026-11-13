@@ -55,10 +55,10 @@ states. The glucose API pages at 20 entries to exercise loading more history.
 
 Glucose entry create/edit/delete, tag creation, and glucose settings are stored
 in memory until the JS session restarts. Medication dose marking keeps its
-existing in-memory behavior. Medications, Trends, and the default target now
-source their existing demo data from `fixtures/` in both modes; real-mode values
-and behavior are unchanged. Trends remains a separate demo dataset and does not
-track glucose edits. Tag rename/archive, medication CRUD persistence, network
+existing in-memory behavior. Medications and the default target source their
+existing demo data from `fixtures/` in both modes. Mock Trends uses a separate
+illustrative dataset and does not track glucose edits; real Trends reads the
+authenticated account's saved readings. Tag rename/archive, medication CRUD persistence, network
 failure simulation, WebSockets, and push notifications are not implemented.
 Time-display preferences retain their existing local device storage behavior.
 
@@ -483,20 +483,30 @@ history feature; it does not access feature APIs or repositories directly.
 
 ## Trends
 
-Review → Trends is an offline demonstration in `features/trends/`:
+Review → Trends displays the authenticated account's glucose readings in real
+mode and an illustrative dataset in mock mode. Its UI lives in `features/trends/`:
 
 - `components/` renders the date selector, interactive scatter plot, summary
   statistics, context averages, and recording activity using the existing theme.
 - `hooks/` owns date drafts, display unit, point selection, responsive chart size,
-  and the local demo snapshot.
+  and source selection through glucose's public `useGlucoseRange` hook.
 - `services/trends.ts` calculates date boundaries, normalized statistics,
   context averages, recording days, and chart geometry without React.
   `services/trendsScale.ts` calculates padded, outward-rounded unit-specific display
   bounds; `services/trendsComparison.ts` compares adjacent calendar-day periods.
 - `schema/` contains Zod validation for measurements and custom dates.
-- `api/mockTrends.ts` contains the small runtime demo dataset. History's former
-  runtime mock is no longer present; test fixtures stay in `test-utils/`.
+- `api/mockTrends.ts` exposes the illustrative fixture dataset only in mock mode.
 - Tests are colocated with the components, services, and schemas they cover.
+
+Real Trends requests the selected period and its preceding comparison period
+using the existing glucose API's `from`, `to`, and cursor parameters. The glucose
+range service follows every page before publishing data, independently of the
+loaded History pages. Loading and retry states prevent an incomplete response
+from appearing as empty or partial statistics. Future readings are excluded.
+Account-scoped queries refresh on entering Trends and after glucose writes;
+unfinished reads are cancelled when their range or account changes. A signed-out
+session does not fall back to sample readings. `npm run start:mock` keeps the
+illustrative chart without making HTTP requests.
 
 All calculations use local calendar boundaries. Ranges include Last 7 days
 (default), Last 14, Last 30, Last 90, and Custom range. Custom dates use

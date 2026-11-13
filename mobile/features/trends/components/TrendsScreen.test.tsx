@@ -10,7 +10,7 @@ const mockSavePreferredUnit = jest.fn();
 let mockChangeSettingsUnit: (unit: "mg/dL" | "mmol/L") => void;
 let mockMeasurements: TrendsMeasurement[] = [];
 jest.mock("expo-router", () => ({ useRouter: () => ({ setParams: mockSetParams }) }));
-jest.mock("../hooks/useTrendsData", () => ({ useTrendsData: () => mockMeasurements }));
+jest.mock("../hooks/useTrendsData", () => ({ useTrendsData: () => ({ measurements: mockMeasurements, isDemo: true, connected: true, loading: false, refreshing: false, error: null, retry: jest.fn() }) }));
 jest.mock("../../glucose/hooks/GlucoseProvider", () => ({
   useGlucose: () => {
     const { useState } = jest.requireActual<typeof import("react")>("react");

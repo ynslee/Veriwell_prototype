@@ -22,6 +22,6 @@ export function AverageGlucoseHeader({ model }: { model: TrendsView }) {
     {model.comparisonInfo ? <View testID="average-comparison-callout" className="mt-md">
       <TrendsInfo key={`${model.dateLabel}-${model.comparisonInfo.explanation}`} label={model.comparisonInfo.label} accessibilityLabel={t("trends:average.comparisonLabel")} explanation={model.comparisonInfo.explanation} />
     </View> : null}
-    <Text variant="caption" tone="muted" className="mt-lg">{t("trends:average.demoCaption")}</Text>
+    <Text variant="caption" tone="muted" className="mt-lg">{t(model.isDemo ? "trends:average.demoCaption" : "trends:average.recordedCaption")}</Text>
   </View>;
 }

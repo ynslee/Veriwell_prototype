@@ -33,7 +33,8 @@
     "previousOneDay_one": "Föregående period: {{value}} · {{count}} mätning under {{days}} mätdag.",
     "previousOneDay_other": "Föregående period: {{value}} · {{count}} mätningar under {{days}} mätdag.",
     "previousOtherDays_one": "Föregående period: {{value}} · {{count}} mätning under {{days}} mätdagar.",
-    "previousOtherDays_other": "Föregående period: {{value}} · {{count}} mätningar under {{days}} mätdagar."
+    "previousOtherDays_other": "Föregående period: {{value}} · {{count}} mätningar under {{days}} mätdagar.",
+    "recordedCaption": "Baserat på dina registrerade värden under perioden."
   },
   "contexts": {
     "title": "Blodsocker per mätsituation",
@@ -123,5 +124,12 @@
     "thirtyDaysLabel": "Senaste 30 dagarna",
     "ninetyDaysLabel": "Senaste 90 dagarna",
     "customLabel": "Valfri period"
+  },
+  "source": {
+    "loading": "Laddar värden för båda perioderna",
+    "refreshing": "Uppdaterar glukostrender",
+    "loadError": "Alla värden för perioden kunde inte laddas. Försök igen för att se dina trender.",
+    "retry": "Försök ladda trender igen",
+    "unavailable": "Logga in för att se trender från dina registrerade värden."
   }
 }

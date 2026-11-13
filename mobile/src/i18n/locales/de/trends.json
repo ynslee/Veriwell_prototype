@@ -33,7 +33,8 @@
     "previousOneDay_one": "Vorheriger Zeitraum: {{value}} · {{count}} Messung an {{days}} Erfassungstag.",
     "previousOneDay_other": "Vorheriger Zeitraum: {{value}} · {{count}} Messungen an {{days}} Erfassungstag.",
     "previousOtherDays_one": "Vorheriger Zeitraum: {{value}} · {{count}} Messung an {{days}} Erfassungstagen.",
-    "previousOtherDays_other": "Vorheriger Zeitraum: {{value}} · {{count}} Messungen an {{days}} Erfassungstagen."
+    "previousOtherDays_other": "Vorheriger Zeitraum: {{value}} · {{count}} Messungen an {{days}} Erfassungstagen.",
+    "recordedCaption": "Basierend auf deinen erfassten Messwerten in diesem Zeitraum."
   },
   "contexts": {
     "title": "Blutzucker nach Kontext",
@@ -123,5 +124,12 @@
     "thirtyDaysLabel": "Letzte 30 Tage",
     "ninetyDaysLabel": "Letzte 90 Tage",
     "customLabel": "Benutzerdefinierter Zeitraum"
+  },
+  "source": {
+    "loading": "Messwerte für beide Zeiträume werden geladen",
+    "refreshing": "Glukosetrends werden aktualisiert",
+    "loadError": "Nicht alle Messwerte konnten geladen werden. Versuche es erneut, um deine Trends zu sehen.",
+    "retry": "Trends erneut laden",
+    "unavailable": "Melde dich an, um Trends deiner erfassten Messwerte zu sehen."
   }
 }

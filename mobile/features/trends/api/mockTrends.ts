@@ -1,2 +1,2 @@
-// Existing demo API remains available in real mode with the same data.
+// Sample readings are used only by the explicit mock Trends mode.
 export { getMockTrendsMeasurements } from "../../../fixtures/trends";

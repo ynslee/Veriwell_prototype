@@ -260,7 +260,8 @@
     "mockNameLength": "Enter a tag name of 1–40 characters.",
     "mockDuplicateTag": "Tag already exists.",
     "zeroValue": "{{unit}} value needs to be greater than 0",
-    "archivedTag": "The tag “{{name}}” is archived. Restore it before using it again."
+    "archivedTag": "The tag “{{name}}” is archived. Restore it before using it again.",
+    "repeatedEntryCursor": "Could not finish loading glucose readings. Try again."
   },
   "units": {
     "selectorLabel": "Glucose unit",

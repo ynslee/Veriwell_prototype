@@ -1,4 +1,5 @@
 import { t } from "i18next";
+import { useTrendsData } from "./useTrendsData";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { getContextAveragesExplanation, getRecordingPeriodSummary, getComparisonInfo, getContextComparisonSummary } from "../services/trendsComparisonPresentation";
 import { compareTrends, compareTrendsContexts, getPreviousTrendsBounds } from "../services/trendsComparison";
@@ -8,9 +9,9 @@ import { AppState } from "react-native";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
 import { getTrendsBounds, summarizeTrends, trendsDateOptions, trendsDateOptionKeys } from "../services/trends";
 import { getTrendsDateRangeErrors, trendsDateRangeSchema } from "../schema/trendsDateRange";
-import type { TrendsDateRangeErrors, TrendsHelpers, TrendsMeasurement, TrendsRange, TrendsUnit } from "../types";
+import type { TrendsDateRangeErrors, TrendsHelpers, TrendsRange, TrendsUnit } from "../types";
 
-export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, helpers: TrendsHelpers) {
+export function useTrends(unit: TrendsUnit, helpers: TrendsHelpers) {
   const { timeFormat, language } = useTimePreferences();
   const [contextComparisonEnabled, setContextComparisonEnabled] = useState(true);
   const [range, setRange] = useState<TrendsRange>({ kind: "Last 7 days" });
@@ -29,6 +30,8 @@ export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, h
   }, []);
   const year = now.getFullYear(), month = now.getMonth(), day = now.getDate();
   const bounds = useMemo(() => getTrendsBounds(range, new Date(year, month, day)), [range, year, month, day]);
+  const source = useTrendsData(bounds);
+  const { measurements } = source;
   const { convertGlucose, formatGlucose, glucoseContextLabels } = helpers;
   const summary = useMemo(() => summarizeTrends(measurements, unit, bounds, { convertGlucose, formatGlucose, glucoseContextLabels }, timeFormat, language), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels, timeFormat, language]);
   const previous = useMemo(() => summarizeTrends(measurements, unit, bounds ? getPreviousTrendsBounds(bounds) : null, { convertGlucose, formatGlucose, glucoseContextLabels }, timeFormat, language), [measurements, unit, bounds, convertGlucose, formatGlucose, glucoseContextLabels, timeFormat, language]);
@@ -62,7 +65,7 @@ export function useTrends(measurements: TrendsMeasurement[], unit: TrendsUnit, h
     return difference < 0 ? t("trends:comparison.lower", { value, unit }) : t("trends:comparison.higher", { value, unit });
   }
   return {
-    summary, bounds, unit, selected, selectedIndex, comparison, contextComparisons, contextComparisonSummary, contextComparisonEnabled, setContextComparisonEnabled, scale, scaleAdjusted: scaleNotice.visible,
+    source, isDemo: source.isDemo, summary, bounds, unit, selected, selectedIndex, comparison, contextComparisons, contextComparisonSummary, contextComparisonEnabled, setContextComparisonEnabled, scale, scaleAdjusted: scaleNotice.visible,
     selectPoint: (id: string) => setSelectedId((previous) => previous === id ? null : id),
     clearSelection: () => setSelectedId(null),
     comparisonText: formatDifference(comparison.difference),
