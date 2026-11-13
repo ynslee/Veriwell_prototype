@@ -354,100 +354,44 @@ The mobile app combines an authenticated glucose flow with local prototype featu
 
 [System documentation](../docs/README.md) links the [authentication patterns](../docs/mobile-api-auth.md), [localisation architecture](../docs/i18n-architecture.md) and [meal data layer](../docs/meal-logging/client.md).
 
-## Meal logging MVP (frontend only)
+## Meal logging
 
-Open **Home → Health areas → Meal**. The meal flow lives inside the Home tab
-and reuses the existing `AppTabBar`, tab icons, active states, and safe-area
-ownership. The central Add chooser also opens Glucose or Meal;
-`hooks/useLogActionMenu.ts` owns its state and navigation.
-`app/(tabs)/today.tsx` composes the meal screen when `area=meal`; feature
-implementation lives in `features/meals/`.
+Open **Home → Health areas → Meal**, or choose Meal from the central Add action.
+`app/(tabs)/today.tsx` composes `features/meals/components/MealScreen.tsx` when
+`area=meal`, reusing the existing tab bar, safe areas and shared UI primitives.
 
-- `components/` renders the Figma-based log, search, portion, photo review,
-  summary, saved-meal list, and compact dialogs using shared primitives/tokens.
-- `hooks/useMealFlow.ts` owns screen transitions, controlled input drafts,
-  asynchronous loading/errors, photo suggestions, disclosures, and selections.
-- `services/` handles portion conversion, illustrative nutrient totals,
-  metadata normalization, ingredient updates, reviewed photo merging, custom
-  foods, symptom changes, draft/saved-meal operations, and data-layer orchestration. `schema/` validates
-  meal names, positive portions (up to 10,000 g), and local date/time inputs.
-- `api/mockMeals.ts` is the only data source. There are no food-database, AI,
-  camera, gallery, or backend integrations. Camera/gallery controls select a
-  simulated example; analysis stages three fixed foods until the user reviews
-  them. The demo error control exercises analysis failure and retry.
-- Editable meal dialogs use keyboard avoidance inside the modal, bounded scrolling,
-  and the shared dialog radius so their fields and actions can remain reachable.
+The manual flow connects to the authenticated meal API for food search, custom
+foods, portion/nutrition previews, saves, saved-meal history, revision-aware
+edits/deletes, symptoms and nutrition display preferences. Food and saved-meal
+models are shared with the API domain. The remaining editor draft holds
+unfinished fields and converts to a confirmed request before saving.
 
-On Log meal, Add a photo and Log manually require a meal name. Pressing either
-with an empty name scrolls to and focuses the name field, with an error beside
-its label.
+Provider portion definitions prefill editable amounts. Grams, millilitres and
+provider-defined portions preserve the selected definition and any final amount
+override. The server supplies nutrient totals and weight-based macro percentages;
+missing values and unavailable GI remain explicit. Saved summaries read frozen
+snapshots. Editing descriptive fields can preserve snapshots even after a source
+food is deleted; changing an ingredient requires a usable pinned source record.
 
-Manual ingredient search opens with three rice examples from `fixtures/meals.ts`:
-Brown rice, cooked; White rice, cooked; and Basmati rice, cooked. Searching
-filters the full fixture catalog; clearing the query restores these examples.
-Add opens a portion editor with grams/servings, a cooking-method picker, and
-scaled demo nutrients. Confirmed ingredients can be edited or removed before
-review. The initial meal stays empty until ingredients are confirmed.
+Save retries retain their idempotency key for the same confirmed payload. Edits
+and deletes use the saved revision. A conflict offers an explicit reload instead
+of silently overwriting another edit. Reuse creates a new eating occasion and
+clears prior notes/symptoms. Saved history exposes cursor paging; text filtering
+covers the loaded meals. Unsaved form inputs clear when leaving the flow.
 
-Meal logging supports fixture-backed saves and edits in **mock mode**, using the
-same pattern as `features/glucose/api/mockGlucoseEntriesApi.ts`. Run
-`npm run start:mock`. The feature API module initializes account-scoped
-JavaScript memory from copies of `fixtures/meals.ts`; no backend, file writer,
-additional transport adapter, or Metro middleware is needed.
+`npm run start:mock` opens the same UI without login, an API URL or backend.
+`services/mockMealService.ts` implements the same service interface over
+account-scoped memory and canonical sample records from `fixtures/meals.ts`.
+Mock saves, edits, deletes and preferences survive screen remounts and reset on
+a full JavaScript reload. Mock nutrition is illustrative and never supplies a
+GI estimate. Photo selection/review remains a labelled mock-only simulation;
+real photo upload and image analysis are deferred.
 
-Save meal validates and stores meal details, confirmed food/ingredient snapshots,
-portions, cooking methods, notes, and symptoms in this in-memory mock repository.
-The blue text-only Edit action opens an existing record; Save changes retains
-its ID and original measurement/saved timestamps and updates updatedAt. Use this
-meal creates a new ID and clears notes and symptoms from the prior occasion.
-Saved meals can be searched by meal name or ingredient, ignoring case. Each
-saved card places Edit, Use, and a red trash icon together at the top right.
-Deletion requires confirmation, and Cancel keeps the meal. Confirmed deletions
-update only the current account’s in-memory mock records and reset on reload.
-Recent meal cards place a transparent blue Use text action at the right of the
-meal details, with an accessible label naming the meal. Tapping a
-recent meal’s name or date opens its read-only summary; Use starts a new meal
-from that entry.
-Calorie-display preferences are separate from meal records and account-scoped.
-
-Unsaved inputs are discarded when leaving the meal flow or switching tabs.
-Cancelling an edit leaves the saved record unchanged. Saved mock meals and
-preferences survive navigation but reset on a full JavaScript reload/app restart.
-Fixture source files stay unchanged. There are no device-storage or real API
-writes; outside mock mode saving stays disabled and existing real APIs are
-unchanged. Tests reset mock state between cases.
-
-Supported portion units are grams and a food-specific serving when a fixture
-defines its weight. Unit switching retains the underlying grams. Custom foods
-have unknown nutrients; summary totals then show unavailable rather than
-presenting partial totals as complete. Macro proportions are by grams, not
-calories. Meal composition includes a Show kcal toggle and displays enabled
-calories above the macro bar. Calories remain hidden until enabled there or in Nutrition display preferences;
-both controls share the same preference. Unknown ingredient nutrients make the
-energy estimate unavailable. These values come from illustrative fixtures, not a food service.
-
-No clinical GI algorithm is implemented. Only the exact 150 g brown rice,
-100 g chicken, 50 g avocado demo recipe displays the fixed **Moderate · Demo**
-example; other meals show GI unavailable. The information icon opens a short
-explanation, with backdrop, Close, and native-back dismissal. The separate
-Advanced section starts expanded in Meal summary and shows only selected
-symptoms, or No symptoms when none are selected, without the optional-selection
-hint. The ingredient editor starts collapsed and keeps all 12 selectable symptom
-buttons and the selection hint. Folding it preserves selections.
-
-New UI strings use `today:meal.*`. Finnish, Swedish, and German additions are
-English placeholders pending translation, consistent with English fallback;
-only English is bundled. No backend translation release is registered here.
-
-Focused checks from `mobile/`:
-
-```bash
-npm run test:jest -- --runTestsByPath features/meals/services/meals.test.ts features/meals/hooks/useMealFlow.test.tsx
-```
-
-The Figma reference is [the meal logging flow](https://www.figma.com/design/n5ly2Sy9SuIqFSY4kYBArJ/Interactive-Prototype?node-id=61464-13967).
-The existing app navigation and documented shared primitives take precedence
-over simplified navigation and fixed geometry shown in the design.
+See [the mobile meal flow](../docs/meal-logging/client.md) for module ownership,
+confirmation, query/account lifetimes, mocks and verification. The Figma reference
+is [the meal logging flow](https://www.figma.com/design/n5ly2Sy9SuIqFSY4kYBArJ/Interactive-Prototype?node-id=61464-13967).
+The app's navigation and shared primitives take precedence over simplified
+navigation and fixed geometry in the design.
 
 ## History
 

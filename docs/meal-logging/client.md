@@ -1,33 +1,57 @@
-# Mobile meal data layer
+# Mobile meal flow
 
-The meal feature lives under `mobile/features/meals/`. It contains transport, schemas, domain mapping, services and query hooks; it has no meal screens. The app's feature pattern is component → hook → service → API client.
+The meal feature lives under `mobile/features/meals/`. The manual editor uses the same food catalogue, preview and saved-meal contracts in live and mock mode. The app's feature pattern is component → hook → service → API client.
 
 | Layer | Responsibility |
 | --- | --- |
+| `components/` | Meal details, catalogue search, provider portion selection, summary, history, edit/reuse and delete confirmation. |
+| `hooks/useAppMealBackend.ts` | Connects the authenticated account and API configuration; mock mode bypasses credentials and HTTP. |
+| `hooks/useMealFlow.ts` | In-memory form/navigation state, confirmation, preview presentation, retained save keys and revision conflicts. |
+| `hooks/useMeals.ts` | Account-scoped queries, cursors, mutations and invalidation. |
+| `services/meals.ts` | Converts unfinished editor state to confirmed API inputs and snapshot-preserving edits. Reads nutrition summaries without calculating replacement totals. |
+| `services/mealService.ts` | Live MealDataService operations, explicit mapping and account-lifetime credential leases; selects the mock adapter before constructing a transport. |
+| `services/mockMealService.ts` | The same MealDataService interface over account-scoped, session-only sample records. |
 | `api/mealApi.ts` | Authenticated HTTP, abort/timeout handling, one rejected-token refresh/replay, error envelopes, ETags, idempotency headers and runtime response validation. |
-| `api/mealDtos.ts` | Snake_case wire declarations. Some declarations describe reserved image-related shapes; they are not transport methods or installed endpoints. |
+| `api/mealDtos.ts` | Snake_case wire declarations. Reserved image shapes do not imply installed endpoints. |
 | `schemas/mealApi.ts` | Generated Zod schemas for the deterministic contract. |
-| `types.ts` | CamelCase domain types with Decimal strings, source metadata and explicit nulls. |
-| `services/mealMapping.ts` | Explicit field mapping; opaque metadata keys are preserved. |
-| `services/mealService.ts` | Implemented MealDataService operations and account-lifetime credential lease. |
-| `hooks/useMeals.ts` | Account-scoped queries, pagination, mutations and invalidation. |
+| `schemas/mealEditor.ts` | Validation of editable names, quantities and local date/time fields. |
+| `types.ts` | Canonical Food, Meal, confirmed MealDraft, decimal strings, source metadata and explicit nulls. |
+| `editorTypes.ts` | Unfinished form state and ingredient selection, referring to canonical Food, PortionInput and saved Meal types. |
 
-The service exposes food sources/components/search/detail/barcode, private custom foods, preview/save/history/revisions, symptoms and display preferences. Its operational `MealDataService` excludes the image/analysis methods retained in the broader type declarations. No provider credentials or direct Fineli requests enter the client.
+## Shared models and confirmation
 
-## Query and account lifetime
+There is one food model. Catalogue results and custom-food responses retain the API's immutable `sourceRecordId`, nutrient metadata and provider portion definitions. There is also one saved-meal model: history, view, edit and reuse read canonical `Meal` snapshots, including their nutrition and historical symptom labels. The editor does not flatten foods into separate macro fields or recreate saved meals in a separate UI schema.
 
-`useMealBackend` creates an activated service lease for a mounted account. Cleanup deactivates it so old requests cannot refresh into a different account's session. Query keys begin with account identity; the app's `AppQueryProvider` creates and disposes query clients when accounts change. Reads accept AbortSignal. Health data is not persisted in a query cache or offline queue.
+The remaining editor draft represents unconfirmed fields, a local identity, a date/time being edited, optional selections and empty notes. `confirmedDraft` normalizes notes to null, maps symptom choices to codes, supplies the `other` meal type if needed, and validates the confirmed input through the generated contract. Symptom answers distinguish unanswered, explicitly none and reported. Choices come from the service vocabulary rather than hardcoded screen codes.
 
-`useFoodSearch`, `useCustomFoods`, `useMealHistory` and `useMealRevisions` use infinite queries with server cursors. `useSavedMeal`, `useMealPreview`, `useMealSymptoms` and `useNutritionDisplayPreferences` expose account-scoped reads. Save/update/delete/preferences hooks invalidate that account's meal queries after success. Automatic query/mutation retries are disabled; previews are discarded when unused.
+Provider portions prefill their original definition and multiplier. Selecting grams or millilitres can override the final total through `measuredOverride`; the selected provider default stays attached. The UI supports volume-based foods without inventing a density. Unit conversion in the editor is for amount display; canonical resolution and nutrient calculations come from preview/save.
 
-## Draft and write semantics
+## Preview and saved values
 
-The consumer retains an in-memory draft with pinned source IDs and original portion choices. Provider serving values can prefill a defined portion; an editable total amount goes in `measuredOverride`, preserving the original definition. Canonical conversion and nutrient calculation belong to the server's preview/save path.
+Catalogue searches and previews wait for a 250 ms pause in typing. Previous preview values are hidden when their confirmed inputs no longer match the form. The summary displays the service's decimal nutrient totals, energy unit, completeness and GI state. Missing nutrients stay unavailable; the live editor has no alternative macro, energy or GI calculation.
 
-Save callers retain one idempotency key for one confirmed payload, including retries after an uncertain result. A changed payload requires a new key. Edits/deletes pass the current numeric revision, which transport formats as If-Match. Conflicts remain explicit rather than silently overwriting another edit.
+Saved views display frozen nutrition. Metadata-only edits retain the existing summary and send `reuseSnapshot` for unchanged ingredients, allowing notes/name edits when the original food has been deleted. Opening an ingredient for editing requests its pinned catalogue record; an unavailable record remains visible as a saved snapshot and can be kept or removed/replaced. Reusing a meal creates a new eating occasion with new entry identities and clears symptoms/notes. New saves require usable source records.
 
-API clients validate network JSON; TypeScript declarations alone are not validation. Services retain decimal strings, unavailable values and estimate flags rather than rounding or treating null as zero. Display preferences can format/hide frozen values without rewriting saved snapshots.
+## Writes, conflicts and account lifetime
 
-## Contract generation
+`useMealBackend` creates an activated service lease for a mounted account. Cleanup deactivates it and advances the credential generation, so an old request cannot obtain credentials from a later activation. App composition keys the screen and `AppQueryProvider` by account. Reads accept AbortSignal; drafts and query data stay in memory and clear when the flow/account unmounts. There is no offline write queue.
 
-`python3 mobile/scripts/generate-meal-schemas.py` regenerates Zod schemas from `server/meals/contract.json`; `--check` verifies they are current. API/service/hook tests use injected transports. `mobile/scripts/check-meal-data-flow.ts` exercises the real client stack against an explicitly isolated local backend and refuses unrelated origins. See [verification and operations](operations.md).
+Save retains one idempotency key per confirmed payload, including explicit retries after an uncertain response. Changing the payload starts a new key. Edits and deletes pass the current numeric revision, formatted as If-Match by transport. A conflict leaves the draft intact and offers an explicit reload that replaces unsaved edits. Saves, edits and deletes invalidate account meal queries and the account's Today query namespace. Automatic write retries are disabled.
+
+History and food searches use server cursors and expose load-more actions. Saved-meal text filtering covers loaded pages and is labelled accordingly. Loading, partial catalogue results, missing sources and failed reads/writes have explicit UI states. The energy toggle updates nutrition display preferences with their revision and preserves other choices; it does not alter saved nutrient snapshots.
+
+## Runnable mock UI
+
+Run `npm run start:mock` from `mobile/`. The normal mock identity opens the same screens without login, an API URL or backend. Even if an API URL is configured, the meal factory selects `createMockMealService` before creating authenticated transport.
+
+`mobile/fixtures/meals.ts` supplies canonical sample foods and saved meals. `api/mockMeals.ts` owns per-account in-memory stores; records and preferences survive screen remounts until a JavaScript reload. The mock service supports search/paging, previews, custom foods, saves with idempotency, revision checks, immutable saved snapshots, history, deletes, vocabulary and display preferences. Returned data is detached from the store.
+
+`api/mockMealCalculations.ts` supplies illustrative mock preview/snapshot values only, with explicit mock provenance and estimated values. It never supplies a GI estimate. It is not a production nutrition implementation. Live mode gets its authoritative calculations from the server.
+
+Photo selection/analysis remains a labelled simulation shown only in mock mode. Accepting those sample ingredients goes through the same confirmed manual preview/save path. No live image upload or recognition methods are enabled.
+
+## Contract generation and verification
+
+`python3 mobile/scripts/generate-meal-schemas.py` regenerates Zod schemas from `server/meals/contract.json`; `--check` verifies they are current. API/service/hook tests use injected transports. `mobile/integration/liveMealEditor.test.tsx` exercises editor confirmation through authenticated transport; `mockMealEditor.test.tsx` opens the actual login-free mock screen and saves/edits/remounts without HTTP. Compile-only tests reject raw editor drafts at the API boundary.
+
+`mobile/scripts/check-meal-data-flow.ts` exercises the real client stack against an explicitly isolated local backend and refuses unrelated origins. See [verification and operations](operations.md).
