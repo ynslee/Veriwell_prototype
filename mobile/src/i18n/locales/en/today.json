@@ -295,7 +295,8 @@
     "retakeAndAnalyse": "New photo & re-analyse",
     "retakeOnly": "Retake photo only",
     "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
-    "preferencesError": "Could not save your display preference. Try again."
+    "preferencesError": "Could not save your display preference. Try again.",
+    "portionSize": "Portion size"
   },
   "preferences": {
     "title": "Daily carbohydrate limit",

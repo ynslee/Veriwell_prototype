@@ -295,7 +295,8 @@
     "retakeAndAnalyse": "New photo & re-analyse",
     "retakeOnly": "Retake photo only",
     "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
-    "preferencesError": "Die Anzeigeeinstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
+    "preferencesError": "Die Anzeigeeinstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+    "portionSize": "Portionsgröße"
   },
   "preferences": {
     "title": "Tägliche Kohlenhydratgrenze",

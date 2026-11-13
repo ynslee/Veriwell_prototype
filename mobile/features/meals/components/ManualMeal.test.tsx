@@ -129,3 +129,15 @@ it("searches and displays translated mock foods and switches an open food to Eng
   act(() => model.review());
   expect(texts()).toContain("Brown rice, cooked");
 });
+
+it("keeps the portion count when changing size and uses the chosen mass in the meal", async () => {
+  await act(async () => { renderer = create(<Harness />); }); await settleMeals();
+  act(() => { model.changeMetadata("name", "Rice lunch"); model.openFood(model.results[0]); });
+  act(() => model.setAmount("2"));
+  press("Large");
+  expect(model.amount).toBe("2"); expect(model.grams).toBe(500);
+  press("Small");
+  expect(model.amount).toBe("2"); expect(model.grams).toBe(200);
+  act(() => model.addPortion());
+  expect(model.session.draft.ingredients[0]).toMatchObject({ grams: 200, portion: { kind: "defined", definitionId: "10000000-0000-4000-8000-000000011001", quantity: "2" } });
+});

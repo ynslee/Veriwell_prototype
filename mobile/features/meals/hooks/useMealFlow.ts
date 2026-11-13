@@ -133,7 +133,13 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     setPreservedPortion(portion);
     setUnit(next);
   }
-  function chooseDefinition(id: string) { const selected = food?.portions.find(row => row.id === id); if (selected) { setPreservedPortion(null); setDefinition(selected); setDefinitionQuantity("1"); setUnit("serving"); setAmountText("1"); } }
+  function chooseDefinition(id: string) {
+    const selected = food?.portions.find(row => row.id === id);
+    if (selected) {
+      const quantity = unit === "serving" ? amount : "1";
+      setPreservedPortion(null); setDefinition(selected); setDefinitionQuantity(quantity); setUnit("serving"); setAmountText(quantity);
+    }
+  }
   function addPortion() {
     if (!food || !portion) return;
     if (editingSuggestion) setSuggestions(items => upsertMealIngredient(items, food, portion, method, ingredientId, "photo-demo"));

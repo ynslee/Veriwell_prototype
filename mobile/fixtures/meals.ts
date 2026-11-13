@@ -21,6 +21,10 @@ export const demoFoods: Food[] = [
   mockFood(5, "Avocado", 50, [8.5, 2, 14.7, 730], "raw"),
   mockFood(6, "Broccoli", 80, [7, 2.4, 0.4, 172], "steamed")
 ].map((food, index) => ({ ...food,
+  portions: index === 0 ? [...food.portions,
+    { ...food.portions[0], id: mockMealId(11001), code: "small", kind: "size" as const, label: "Small", grams: "100" },
+    { ...food.portions[0], id: mockMealId(11002), code: "large", kind: "size" as const, label: "Large", grams: "250" }
+  ] : food.portions,
   localizedNames: {
   en: food.name,
   fi: ["Täysjyväriisi, keitetty", "Valkoinen riisi, keitetty", "Basmatiriisi, keitetty", "Broilerin rintafilee", "Avokado", "Parsakaali"][index],

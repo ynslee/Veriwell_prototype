@@ -49,7 +49,6 @@ export function IngredientPortion({ model: m }: { model: MealFlow }) {
     <Text variant="page-title">{m.food.name}</Text>
     <Text variant="small" tone="muted">{m.food.source.providerSlug === "user-entered" ? t("today:meal.customFood") : m.food.source.attributionText}</Text>
     <MealCard>
-      {m.food.portions.length > 1 ? <View className="gap-xs">{m.food.portions.map(row => <Pressable key={row.id} accessibilityRole="radio" accessibilityLabel={row.label} accessibilityState={{ checked: m.definition?.id === row.id }} onPress={() => m.chooseDefinition(row.id)} className="min-h-touch-compact justify-center"><Text variant="body" tone={m.definition?.id === row.id ? "primary" : "default"}>{row.label}</Text></Pressable>)}</View> : null}
       <Text variant="body">{t("today:meal.howMuch")}</Text>
       <View className="flex-row flex-wrap items-end gap-md">
         <View className="min-w-0 flex-1 basis-1/3">
@@ -67,8 +66,21 @@ export function IngredientPortion({ model: m }: { model: MealFlow }) {
           </View>
         </View>
       </View>
+      {m.unit === "serving" && m.food.portions.length > 1 ? <View className="gap-sm">
+        <Text variant="caption" tone="muted">{t("today:meal.portionSize")}</Text>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("today:meal.portionSize")} className="flex-row flex-wrap gap-sm">
+          {m.food.portions.map(row => {
+            const selected = m.definition?.id === row.id;
+            return <Pressable key={row.id} accessibilityRole="radio" accessibilityLabel={row.label} accessibilityState={{ checked: selected }} onPress={() => m.chooseDefinition(row.id)}
+              className={`min-h-touch min-w-touch flex-1 basis-1/4 items-center justify-center gap-xs rounded-md border px-md py-sm ${selected ? "border-primary bg-surface-muted" : "border-border bg-surface"}`}>
+              <Text variant="small" weight="semibold" tone={selected ? "primary" : "default"}>{row.label}</Text>
+              {row.grams !== null ? <Text variant="caption" tone="muted">{t("today:meal.gramsValue", { value: formatNumber(Number(row.grams), { maximumFractionDigits: 2 }) })}</Text> : null}
+            </Pressable>;
+          })}
+        </View>
+      </View> : null}
       {!m.portionValid ? <Text variant="small" tone="danger">{t("today:meal.portionInvalid")}</Text> : m.grams !== null ? <Text variant="caption" tone="muted">{t("today:meal.totalWeight", { value: formatNumber(m.grams, { maximumFractionDigits: 2 }) })}</Text> : null}
-      {m.definition?.grams ? <Text variant="caption" tone="muted">{t("today:meal.servingWeight", { value: m.definition?.grams, label: m.definition?.label })}</Text> : null}
+      {m.unit === "serving" && m.food.portions.length === 1 && m.definition?.grams ? <Text variant="caption" tone="muted">{t("today:meal.servingWeight", { value: m.definition.grams, label: m.definition.label })}</Text> : null}
       <View className="flex-row items-center gap-sm border-t border-border pt-md">
         <View className="min-w-0 flex-1 gap-xs">
           <Text variant="body" weight="semibold">{t("today:meal.cookingMethod")}</Text>
