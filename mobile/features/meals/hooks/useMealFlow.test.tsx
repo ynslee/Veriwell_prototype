@@ -106,7 +106,7 @@ it("clears mock records to fixture copies on a new JavaScript session", async ()
 
 it("keeps photo simulation in mock mode and requires review before adding its foods", async () => {
   const network = jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Offline demo"));
-  await mount(); act(() => model.changeMetadata("name", "Photo demo")); act(() => model.beginLogging("photo")); act(() => model.setPhoto("gallery"));
+  await mount(); act(() => model.changeMetadata("name", "Photo demo")); act(() => model.beginLogging("photo")); act(() => model.setPhoto("gallery")); act(() => model.preparePhotoReview());
   await act(async () => { await model.analyse(true); }); expect(model.error).toBe("analysis");
   await act(async () => { await model.analyse(); }); expect(model.step).toBe("analysis"); expect(model.analysing).toBe(false);
   expect(model.session.draft.ingredients).toHaveLength(0); expect(model.suggestions).toHaveLength(3);

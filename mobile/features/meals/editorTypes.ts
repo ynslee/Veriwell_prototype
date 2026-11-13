@@ -2,7 +2,7 @@ import type { CookingMethod, Food, IngredientSnapshot, Meal, MealDraft as Confir
 
 /** Unfinished form state. Foods and saved meals use the canonical domain models. */
 export type PortionUnit = "g" | "ml" | "serving";
-export type MealStep = "log" | "editor" | "search" | "portion" | "photo" | "analysis" | "summary" | "history" | "saved";
+export type MealStep = "log" | "editor" | "search" | "portion" | "photo" | "photo-confirm" | "analysis" | "summary" | "history" | "saved";
 
 export interface Ingredient {
   id: string;

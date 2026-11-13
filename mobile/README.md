@@ -385,7 +385,18 @@ account-scoped memory and canonical sample records from `fixtures/meals.ts`.
 Mock saves, edits, deletes and preferences survive screen remounts and reset on
 a full JavaScript reload. Mock nutrition is illustrative and never supplies a
 GI estimate. Photo selection/review remains a labelled mock-only simulation;
-real photo upload and image analysis are deferred.
+real photo upload and image analysis are deferred. Analyze photo opens Confirm
+meal with an editable demo description and an icon placeholder, without a mock
+photo asset. Confirm & analyze stages fixed sample ingredients for review;
+description edits remain in the flow, and ingredients/portions can be corrected
+before saving. Retake returns to photo selection, and choosing another photo
+resets the description and suggestions.
+
+The manual ingredient screen, AI results screen and saved-meal editor share the
+Advanced symptom picker, using the service vocabulary. Selections survive review
+and back navigation and are included in the confirmed save. Summary shows only
+the recorded answer; an explicit No symptoms answer remains distinct from an
+unanswered question.
 
 See [the mobile meal flow](../docs/meal-logging/client.md) for module ownership,
 confirmation, query/account lifetimes, mocks and verification. The Figma reference

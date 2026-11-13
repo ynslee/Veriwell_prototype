@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { appConfig } from "../../../constants/appConfig";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
-import { customFoodNameSchema, mealNameSchema, validMealTimestamp } from "../schemas/mealEditor";
+import { customFoodNameSchema, mealNameSchema, photoDescriptionSchema, validMealTimestamp } from "../schemas/mealEditor";
 import { analyseDemoPhoto } from "../services/mealDemo";
 import { beginMealEditor, cancelMealEditor, cookingMethod, confirmedDraft, defaultDefinition, draftFromSavedMeal, filterSavedMeals, loadMealSession, mealChanges, mealId, mealMetadataPatch, mergeReviewedPhotoIngredients, newMeal, nutritionDisplay, photoMealIngredients, portionFromFields, portionGrams, removeMealIngredient, toggleMealSymptom, unchangedSnapshot, upsertMealIngredient } from "../services/meals";
 import { useMealDebounce } from "./useMealDebounce";
@@ -44,7 +44,9 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const [unit, setUnit] = useState<PortionUnit>("g"), [method, setMethod] = useState<CookingMethod>("unknown");
   const [definition, setDefinition] = useState<PortionDefinition | undefined>(), [definitionQuantity, setDefinitionQuantity] = useState("1");
   const [preservedPortion, setPreservedPortion] = useState<PortionInput | null>(null);
-  const [photo, setPhoto] = useState<"camera" | "gallery" | null>(null), [analysing, setAnalysing] = useState(false);
+  const [photo, updatePhoto] = useState<"camera" | "gallery" | null>(null), [analysing, setAnalysing] = useState(false);
+  const [photoDescription, setPhotoDescription] = useState("");
+  const [confirmedPhotoDescription, setConfirmedPhotoDescription] = useState("");
   const [suggestions, setSuggestions] = useState<Ingredient[]>([]);
   const [advanced, setAdvanced] = useState(!!initialMeal), [giOpen, setGiOpen] = useState(false), [caloriesOpen, setCaloriesOpen] = useState(false);
   const [customName, setCustomName] = useState(""), [customOpen, setCustomOpen] = useState(false);
@@ -132,11 +134,35 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     back();
   }
   function removeIngredient(id: string) { updateDraft({ ingredients: removeMealIngredient(sessionRef.current.draft.ingredients, id) }); }
-  async function analyse(fail = false) {
+  function setPhoto(next: "camera" | "gallery" | null) {
+    operation.current++;
+    setAnalysing(false); updatePhoto(next); setError(null);
+    setPhotoDescription(""); setConfirmedPhotoDescription(""); setSuggestions([]);
+  }
+  function preparePhotoReview() {
     if (!appConfig.useMocks || !photo || analysing) return;
+    if (!photoDescription) setPhotoDescription(t("today:meal.demoPhotoDescription"));
+    go("photo-confirm");
+  }
+  function retakePhoto() {
+    operation.current++; setAnalysing(false); setError(null);
+    setTrail(history => {
+      const photoIndex = history.lastIndexOf("photo");
+      return photoIndex >= 0 ? history.slice(0, photoIndex) : history;
+    });
+    setStep("photo");
+  }
+  async function analyse(fail = false) {
+    const description = photoDescriptionSchema.safeParse(photoDescription);
+    if (!appConfig.useMocks || !photo || analysing || step !== "photo-confirm" || !description.success) return;
     const current = ++operation.current; setAnalysing(true); setError(null);
-    try { const foods = await analyseDemoPhoto(fail); if (mounted.current && operation.current === current) { setSuggestions(photoMealIngredients(foods)); go("analysis"); } }
-    catch { if (mounted.current && operation.current === current) setError("analysis"); }
+    try {
+      const foods = await analyseDemoPhoto(fail);
+      if (mounted.current && operation.current === current) {
+        setConfirmedPhotoDescription(description.data);
+        setSuggestions(photoMealIngredients(foods)); go("analysis");
+      }
+    } catch { if (mounted.current && operation.current === current) setError("analysis"); }
     finally { if (mounted.current && operation.current === current) setAnalysing(false); }
   }
   function acceptPhoto(next: "summary" | "search" = "summary") { updateDraft({ ingredients: mergeReviewedPhotoIngredients(sessionRef.current.draft.ingredients, suggestions) }); setViewed(null); go(next); }
@@ -222,7 +248,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     historyLoading: history.isPending && !!backend, historyError: history.error, retryHistory: history.refetch, moreHistory: history.hasNextPage, loadMoreHistory: history.fetchNextPage,
     query, setQuery: updateQuery, results: searchCurrent ? search.data?.pages.flatMap(page => page.items) ?? [] : [], searchLoading: search.isFetching || (!searchCurrent && query.trim().length >= 2), searchNeedsQuery: query.trim().length < 2, retrySearch: search.refetch, searchError: searchCurrent ? search.error : null, moreFoods: searchCurrent && search.hasNextPage, loadMoreFoods: search.fetchNextPage, partialFoods: search.data?.pages.some(page => page.partial), error,
     food, amount, setAmount, unit, changeUnit, definition, chooseDefinition, method, setMethod, grams, portionValid: !!portion, openFood, openIngredient, addPortion, ingredientId, removeIngredient,
-    photo, setPhoto, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
+    photo, setPhoto, photoDescription, setPhotoDescription, confirmedPhotoDescription, photoDescriptionValid: photoDescriptionSchema.safeParse(photoDescription).success, preparePhotoReview, retakePhoto, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
     advanced, setAdvanced, giOpen, setGiOpen, caloriesOpen, setCaloriesOpen,
     toggleCalories: async () => {
       if (savingRef.current || !preferences.data) return;
