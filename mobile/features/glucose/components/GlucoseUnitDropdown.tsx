@@ -7,7 +7,8 @@ import { colors, shadows, sizing } from "../../../constants/tokens";
 import { useGlucoseUnitDropdown } from "../hooks/useGlucoseUnitDropdown";
 import type { GlucoseUnit } from "../types";
 
-export function GlucoseUnitDropdown({ value, onChange }: {
+export function GlucoseUnitDropdown({ value, onChange, disabled = false }: {
+  disabled?: boolean;
   value: GlucoseUnit;
   onChange: (unit: GlucoseUnit) => void;
 }) {
@@ -19,7 +20,8 @@ export function GlucoseUnitDropdown({ value, onChange }: {
         accessibilityRole="button"
         accessibilityLabel={t("glucose:units.selectorLabel")}
         accessibilityValue={{ text: value }}
-        accessibilityState={{ expanded: open }}
+        disabled={disabled}
+        accessibilityState={{ expanded: open, disabled }}
         onPress={toggle}
         className="min-h-input flex-row items-center justify-between gap-xs rounded-md border border-border bg-surface px-md py-sm"
       >

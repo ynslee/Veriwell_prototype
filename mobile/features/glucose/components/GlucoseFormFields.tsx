@@ -24,8 +24,9 @@ const contextIcons: Partial<Record<GlucoseContext, typeof MoonIcon>> = {
   other: DotsThreeIcon
 };
 
-export function GlucoseFormFields({ form, requiredContext = false, fieldErrors = {}, onDateBlur, onTimeBlur, registerField }: {
+export function GlucoseFormFields({ form, requiredContext = false, fieldErrors = {}, onDateBlur, onTimeBlur, registerField, readOnly = false }: {
   form: GlucoseFormFieldsState;
+  readOnly?: boolean;
   requiredContext?: boolean;
   /** @deprecated Both form modes now wrap from their contents when needed. */
   wrapWhen?: boolean;
@@ -48,7 +49,8 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
                   accessibilityRole="button"
                   accessibilityLabel={label}
                   accessibilityState={{ selected }}
-                  onPress={() => form.changeContext(option)}
+                  disabled={readOnly}
+                  onPress={readOnly ? undefined : () => form.changeContext(option)}
                   className={`min-h-context-tile min-w-context-tile flex-1 basis-1/4 items-center justify-center gap-xs rounded-xl border-2 px-sm py-md ${selected ? "border-primary bg-surface-muted" : "border-surface-muted bg-surface-muted"}`}
                 >
                   <Icon size={sizing["icon-md"]} color={selected ? colors.primary : colors.textMuted} />
@@ -66,8 +68,8 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
             <View ref={registerField?.("dateInput")} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
               <Text className="mb-sm text-small text-text-muted">{t("glucose:entry.dateLabel")}</Text>
               <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
-                <TextInput accessibilityLabel={t("glucose:entry.dateInputLabel")} accessibilityHint={t("glucose:entry.dateHint")} placeholder={t("glucose:entry.datePlaceholder")} onChangeText={form.changeDate} onBlur={onDateBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.dateInput} />
-                <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.calendarLabel")} onPress={form.openCalendar} className="size-touch-compact shrink-0 items-center justify-center"><CalendarBlankIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
+                <TextInput editable={!readOnly} accessibilityLabel={t("glucose:entry.dateInputLabel")} accessibilityHint={t("glucose:entry.dateHint")} placeholder={t("glucose:entry.datePlaceholder")} onChangeText={readOnly ? undefined : form.changeDate} onBlur={onDateBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.dateInput} />
+                <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.calendarLabel")} disabled={readOnly} onPress={readOnly ? undefined : form.openCalendar} className="size-touch-compact shrink-0 items-center justify-center"><CalendarBlankIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
               </View>
               <Text className="mt-xs pl-md text-caption text-text-muted">{t("glucose:entry.datePlaceholder")}</Text>
               {fieldErrors.dateInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{fieldErrors.dateInput}</Text> : null}
@@ -75,8 +77,8 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
             <View ref={registerField?.("timeInput")} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
               <Text className="mb-sm text-small text-text-muted">{t("glucose:entry.timeLabel")}</Text>
               <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
-                <TimeInput accessibilityLabel={t("glucose:entry.timeInputLabel")} onChangeText={form.changeTime} onBlur={onTimeBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.timeInput} />
-                <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.clockLabel")} onPress={form.openClock} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
+                <TimeInput editable={!readOnly} accessibilityLabel={t("glucose:entry.timeInputLabel")} onChangeText={readOnly ? undefined : form.changeTime} onBlur={onTimeBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.timeInput} />
+                <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.clockLabel")} disabled={readOnly} onPress={readOnly ? undefined : form.openClock} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
               </View>
               {fieldErrors.timeInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{fieldErrors.timeInput}</Text> : null}
             </View>
@@ -90,15 +92,15 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
           <View className="flex-row flex-wrap gap-sm">
             {form.tagOptions.map(({ label: tag, selected }) => {
               return (
-                <Pressable key={tag.toLowerCase()} accessibilityRole="button" accessibilityLabel={t("glucose:entry.tagLabel", { name: tag })} accessibilityState={{ selected }} onPress={() => form.toggleTag(tag)} className={`min-h-touch-compact flex-row items-center gap-xs rounded-pill border px-md py-sm ${selected ? "border-primary bg-surface-muted" : "border-surface-muted bg-surface-muted"}`}>
+                <Pressable key={tag.toLowerCase()} accessibilityRole="button" accessibilityLabel={t("glucose:entry.tagLabel", { name: tag })} accessibilityState={{ selected }} disabled={readOnly} onPress={readOnly ? undefined : () => form.toggleTag(tag)} className={`min-h-touch-compact flex-row items-center gap-xs rounded-pill border px-md py-sm ${selected ? "border-primary bg-surface-muted" : "border-surface-muted bg-surface-muted"}`}>
                   {selected ? <CheckIcon size={sizing["icon-xs"]} color={colors.primary} /> : null}
                   <Text className={`text-caption ${selected ? "font-bold text-primary" : "text-text-muted"}`}>{tag}</Text>
                 </Pressable>
               );
             })}
-            <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.moreTagsLabel")} accessibilityState={{ expanded: form.tagPickerOpen }} onPress={form.openTagPicker} className="min-h-touch-compact flex-row items-center gap-xs rounded-pill border border-dashed border-border px-md py-sm">
+            {!readOnly ? <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.moreTagsLabel")} accessibilityState={{ expanded: form.tagPickerOpen }} onPress={form.openTagPicker} className="min-h-touch-compact flex-row items-center gap-xs rounded-pill border border-dashed border-border px-md py-sm">
               <Text className="text-caption text-text-muted">{t("glucose:entry.moreTagsButton")}</Text><CaretCircleRightIcon size={sizing["icon-sm"]} color={colors.textMuted} weight="bold" />
-            </Pressable>
+            </Pressable> : null}
           </View>
 
         </View>
@@ -109,7 +111,7 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
             <Text className="flex-1 text-caption font-bold uppercase tracking-widest text-text-muted">{form.hasNote ? t("glucose:entry.notesAddedHeading") : t("glucose:entry.notesOptionalHeading")}</Text>
             {form.notesOpen ? <CaretUpIcon size={sizing["icon-sm"]} color={colors.textMuted} /> : <CaretDownIcon size={sizing["icon-sm"]} color={colors.textMuted} />}
           </Pressable>
-          {form.notesOpen ? <TextInput accessibilityLabel={t("glucose:entry.notesInputLabel")} multiline onChangeText={form.changeNote} placeholder={t("glucose:entry.notesPlaceholder")} className="mt-md min-h-notes-min rounded-md border border-border bg-surface p-lg text-small text-text" value={form.draft.noteInput} /> : null}
+          {form.notesOpen ? <TextInput editable={!readOnly} accessibilityLabel={t("glucose:entry.notesInputLabel")} multiline onChangeText={readOnly ? undefined : form.changeNote} placeholder={t("glucose:entry.notesPlaceholder")} className="mt-md min-h-notes-min rounded-md border border-border bg-surface p-lg text-small text-text" value={form.draft.noteInput} /> : null}
         </View>
 
     </>

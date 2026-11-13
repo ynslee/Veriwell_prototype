@@ -290,7 +290,11 @@
     "descriptionExample": "For example: chicken is fried, and there is no avocado.",
     "descriptionDemoNotice": "Demo only · Your description stays in this flow. Analysis returns fixed sample ingredients; edit them on the next screen.",
     "confirmAndAnalyse": "Confirm & analyze",
-    "photoDescriptionRequired": "Please fill in the meal description."
+    "photoDescriptionRequired": "Please fill in the meal description.",
+    "retakeChoiceHint": "Would you like to re-analyse the meal with a new photo, or only replace the photo and keep your current description and ingredients?",
+    "retakeAndAnalyse": "New photo & re-analyse",
+    "retakeOnly": "Retake photo only",
+    "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept."
   },
   "preferences": {
     "title": "Päivittäinen hiilihydraattiraja",

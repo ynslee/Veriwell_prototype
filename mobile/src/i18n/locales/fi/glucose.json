@@ -76,7 +76,9 @@
     "localDeleteMessage": "Tämä mittaus poistetaan paikallisesta historiasta.",
     "deleteTitle": "Poista verensokerimittaus",
     "remoteDeleteWebPrompt": "Poistetaanko verensokerimittaus?\n\nTämä mittaus poistetaan tililtäsi pysyvästi.",
-    "localDeleteWebPrompt": "Poistetaanko verensokerimittaus?\n\nTämä mittaus poistetaan paikallisesta historiasta."
+    "localDeleteWebPrompt": "Poistetaanko verensokerimittaus?\n\nTämä mittaus poistetaan paikallisesta historiasta.",
+    "editButton": "Edit measurement",
+    "editMeasurementLabel": "Edit glucose measurement"
   },
   "target": {
     "invalidUnitChange": "Anna kelvollinen tavoitealue ennen yksikön vaihtamista.",

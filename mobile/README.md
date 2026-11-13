@@ -449,6 +449,17 @@ The Figma reference is [the meal logging flow](https://www.figma.com/design/n5ly
 The existing app navigation and documented shared primitives take precedence
 over simplified navigation and fixed geometry shown in the design.
 
+Retake photo on Confirm meal and Review photo results opens a choice dialog.
+New photo & re-analyse starts a fresh photo review. Retake photo only keeps the
+current description and ingredient edits; selecting a replacement returns to
+the screen that opened the dialog. Cancel leaves the meal unchanged.
+
+Saved-meal details opened from Review → History provide Edit and Delete meal.
+Edits use the existing revision-aware editor and return to the updated summary.
+Deletion requires confirmation, keeps the detail open on failure, and returns to
+History after success. The Log another meal action is removed from saved details
+and save confirmations.
+
 ## History
 
 Review → History combines glucose readings and saved meals into a timeline grouped
@@ -772,10 +783,14 @@ and [query invalidation guidance](https://tanstack.com/query/latest/docs/framewo
 
 ### Glucose detail layout (demo editor)
 
-- In demo mode, tapping a reading in Today or History opens its detail editor. Only the detail
+- Tapping a glucose reading in Today or Review → History opens a modal review.
+  The same detail cards are read-only until Edit measurement is pressed. Delete
+  uses the existing confirmation; device readings remain read-only. The top-right
+  close action dismisses the popup. Only the detail
   editor and Add share the same context, When, tags, and collapsible notes
   layout. Shared theme tokens remain unchanged.
-- The main value uses the saved display unit. The smaller equivalent value uses
+- The edit reading underline stays visible while unfocused and turns red for
+  invalid input. The main value uses the saved display unit. The smaller equivalent value uses
   the other unit, marked approximate because display formatting rounds it.
   The unit dropdown keeps the entered number unchanged and changes the unit for
   this reading only, without changing the saved display preference. Saving without changing the value or unit preserves

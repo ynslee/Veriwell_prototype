@@ -13,12 +13,13 @@ import { getGlucoseTrendLabels, glucoseTrendOptions } from "../services/glucose"
 import { getGlucoseFormErrors, validateNewGlucoseForm } from "../schemas/glucoseForm";
 import type { GlucoseFormDraft, GlucoseFormErrors, GlucoseUnit } from "../types";
 
-export function useEditGlucoseForm(measurementId?: string) {
+export function useEditGlucoseForm(measurementId?: string, reviewFirst = false) {
   const { formatDateTime } = useTimePreferences();
   const router = useGlucoseNavigation();
   const validationScroll = useGlucoseValidationScroll();
   const { measurements, preferredUnit, updateMeasurement, deleteMeasurement, isRemote } = useGlucose();
   const measurement = measurements.find((item) => item.id === measurementId);
+  const [editing, setEditing] = useState(!reviewFirst);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const fields = useGlucoseFormFields(() => createGlucoseFormDraft(preferredUnit, measurement));
@@ -43,6 +44,7 @@ export function useEditGlucoseForm(measurementId?: string) {
     : t("glucose:trend.unavailableHelp");
   const close = () => router.back();
   return {
+    editing, startEditing: () => setEditing(true),
     validationScroll,
     fields: { ...fields, fieldErrors },
     blurField: (field: keyof GlucoseFormDraft) => setTouched((current) => ({ ...current, [field]: true })),

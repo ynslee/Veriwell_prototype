@@ -1,3 +1,4 @@
+import { GlucoseDetailsHeader } from "./details/GlucoseDetailsHeader";
 import { formatList } from "../../../src/i18n/format";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -13,8 +14,8 @@ export function RemoteGlucoseDetails({ measurementId }: { measurementId?: string
   const router = useGlucoseNavigation();
   const measurement = measurements.find(item => item.id === measurementId);
   return (
-    <ScreenContainer maxWidth="form" edges={["right", "bottom", "left"]}>
-      <Text variant="page-title" weight="black" className="mb-lg">{t("glucose:details.title")}</Text>
+    <ScreenContainer maxWidth="form" edges={["top", "right", "bottom", "left"]}>
+      <GlucoseDetailsHeader onClose={() => router.back()} readOnly />
       {historyLoading ? <ActivityIndicator accessibilityLabel={t("glucose:details.loadingLabel")} /> : null}
       {!measurement && !historyLoading ? (
         <Text variant="small" tone="muted" className="mb-lg">

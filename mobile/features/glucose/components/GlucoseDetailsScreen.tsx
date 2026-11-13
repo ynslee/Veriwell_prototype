@@ -9,7 +9,7 @@ interface GlucoseDetailsScreenProps {
 export function GlucoseDetailsScreen({ measurementId }: GlucoseDetailsScreenProps) {
   const { isRemote, measurements } = useGlucose();
   const measurement = measurements.find((item) => item.id === measurementId);
-  return isRemote && measurement?.source !== "manual"
+  return measurement?.source === "device" || (isRemote && measurement?.source !== "manual")
     ? <RemoteGlucoseDetails measurementId={measurementId} />
-    : <EditableGlucoseDetails measurementId={measurementId} />;
+    : <EditableGlucoseDetails key={measurementId} measurementId={measurementId} reviewFirst />;
 }

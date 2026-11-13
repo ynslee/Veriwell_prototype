@@ -74,7 +74,16 @@ export function MealSummary({ model: m }: { model: MealFlow }) {
     </MealCard>
     <MealAdvanced model={m} summary />
     {m.error === "save" ? <Text variant="small" tone="danger" accessibilityRole="alert">{t("today:meal.saveError")}</Text> : null}
-    {readOnly ? <MealAction label={t("today:meal.logAnother")} onPress={m.startNew} /> : <MealAction label={t("today:meal.saveMeal")} onPress={m.save} disabled={!m.canSave || !m.activeMeal.ingredients.length} />}
+    {readOnly ? <>
+      <MealAction label={t("today:meal.edit")} onPress={() => { if (m.viewed) m.editSaved(m.viewed); }} disabled={!m.canManageMeals} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.deleteSavedMeal", { name: m.activeMeal.name })}
+        disabled={!m.canManageMeals} onPress={() => { if (m.viewed) m.requestDelete(m.viewed); }}
+        className="min-h-button flex-row items-center justify-center gap-sm rounded-md border border-border px-lg py-md">
+        <TrashIcon size={sizing["icon-sm"]} color={colors.danger} />
+        <Text variant="body-lg" weight="bold" tone="danger" constrained>{t("today:meal.confirmDelete")}</Text>
+      </Pressable>
+      <DeleteMealDialog model={m} />
+    </> : <MealAction label={t("today:meal.saveMeal")} onPress={m.save} disabled={!m.canSave || !m.activeMeal.ingredients.length} />}
     <MealAction secondary label={t("today:meal.nutritionPreferences")} onPress={() => m.setCaloriesOpen(true)} />
     <MealDialog title={t("today:meal.giInfo")} open={m.giOpen} close={() => m.setGiOpen(false)}><Text variant="body">{t("today:meal.giExplanation")}</Text></MealDialog>
     <MealDialog title={t("today:meal.nutritionPreferences")} open={m.caloriesOpen} close={() => m.setCaloriesOpen(false)}>
@@ -90,7 +99,6 @@ export function SavedMeals({ model: m }: { model: MealFlow }) {
     <Text variant="title">{m.viewed?.name}</Text>
     <Text variant="body" tone="muted">{m.isMockMode ? (m.savedWasEdit ? t("today:meal.updatedNotice") : t("today:meal.savedNotice")) : t("today:meal.savedLiveNotice")}</Text>
     <MealAction label={t("today:meal.history")} onPress={() => m.go("history")} />
-    <MealAction secondary label={t("today:meal.logAnother")} onPress={m.startNew} />
   </>;
   return <>
       <Text variant="page-title">{t("today:meal.history")}</Text>
@@ -118,14 +126,7 @@ export function SavedMeals({ model: m }: { model: MealFlow }) {
         <MealAction secondary label={t("today:meal.viewSaved")} onPress={() => m.viewSaved(meal)} />
       </MealCard>)}
       {m.moreHistory ? <MealAction secondary label={t("today:meal.loadMore")} onPress={() => { void m.loadMoreHistory(); }} disabled={m.historyLoading} /> : null}
-      <MealDialog title={t("today:meal.deleteMealTitle")} open={!!m.pendingDelete} close={m.cancelDelete} closeLabel={t("today:meal.cancelDelete")}>
-        <Text variant="body">{t("today:meal.deleteMealConfirmation", { name: m.pendingDelete?.name ?? "" })}</Text>
-        {m.error === "delete" ? <Text variant="small" tone="danger" accessibilityRole="alert">{t("today:meal.deleteMealError")}</Text> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.confirmDelete")} disabled={m.saving} onPress={m.confirmDelete}
-          className="min-h-button items-center justify-center rounded-md bg-danger px-xl py-md">
-          <Text variant="body-lg" weight="bold" constrained tone="inverse">{t("today:meal.confirmDelete")}</Text>
-        </Pressable>
-      </MealDialog>
+      <DeleteMealDialog model={m} />
   </>;
 }
 
@@ -153,4 +154,22 @@ export function MealAdvanced({ model: m, summary = false }: { model: MealFlow; s
         </>}
       </View> : null}
     </View>;
+}
+
+function DeleteMealDialog({ model: m }: { model: MealFlow }) {
+  const { t } = m;
+  return (
+      <MealDialog title={t("today:meal.deleteMealTitle")} open={!!m.pendingDelete} close={m.cancelDelete} closeLabel={t("today:meal.cancelDelete")}>
+        <Text variant="body">{t("today:meal.deleteMealConfirmation", { name: m.pendingDelete?.name ?? "" })}</Text>
+        {m.error === "conflict" ? <>
+          <Text variant="small" tone="danger" accessibilityRole="alert">{t("today:meal.conflictError")}</Text>
+          <MealAction secondary label={t("today:meal.reloadMeal")} onPress={() => { void m.reloadEditor(); }} />
+        </> : null}
+        {m.error === "delete" ? <Text variant="small" tone="danger" accessibilityRole="alert">{t("today:meal.deleteMealError")}</Text> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={t("today:meal.confirmDelete")} disabled={m.saving} onPress={m.confirmDelete}
+          className="min-h-button items-center justify-center rounded-md bg-danger px-xl py-md">
+          <Text variant="body-lg" weight="bold" constrained tone="inverse">{t("today:meal.confirmDelete")}</Text>
+        </Pressable>
+      </MealDialog>
+  );
 }

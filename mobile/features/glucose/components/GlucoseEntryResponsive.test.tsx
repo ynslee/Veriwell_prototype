@@ -57,6 +57,7 @@ describe("glucose entry and tag dialog responsiveness", () => {
   it("keeps the editable reading at 72dp with native font scaling and a growing line box", async () => {
     const reading = glucoseTestMeasurements[0];
     await act(async () => { renderer = create(<GlucoseTestProvider><GlucoseDetailsScreen measurementId={reading.id} /></GlucoseTestProvider>); });
+    act(() => button("Edit glucose measurement").props.onPress());
     const value = input("Blood glucose value").props.value;
     for (const fontScale of [1, 2, 1]) {
       act(() => Dimensions.set({ window: { ...initialWindow, width: 320, height: 320, fontScale } }));

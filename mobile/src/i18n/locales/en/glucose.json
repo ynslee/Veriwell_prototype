@@ -76,7 +76,9 @@
     "localDeleteMessage": "This reading will be removed from the local history.",
     "deleteTitle": "Delete glucose reading",
     "remoteDeleteWebPrompt": "Delete glucose reading?\n\nThis reading will be permanently removed from your account.",
-    "localDeleteWebPrompt": "Delete glucose reading?\n\nThis reading will be removed from the local history."
+    "localDeleteWebPrompt": "Delete glucose reading?\n\nThis reading will be removed from the local history.",
+    "editButton": "Edit measurement",
+    "editMeasurementLabel": "Edit glucose measurement"
   },
   "target": {
     "invalidUnitChange": "Enter a valid range before changing units.",

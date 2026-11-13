@@ -3,7 +3,8 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Platform, Text, TextInput } from "react-native";
 
 import { AddGlucoseScreen } from "./AddGlucoseScreen";
-import { GlucoseDetailsScreen } from "./GlucoseDetailsScreen";
+// These regression tests exercise the editor after the user has chosen Edit.
+import { EditableGlucoseDetails as GlucoseDetailsScreen } from "./details/EditableGlucoseDetails";
 import { useGlucose } from "../hooks/GlucoseProvider";
 import { GlucoseTestProvider as GlucoseProvider } from "../../../test-utils/GlucoseTestProvider";
 import type { GlucoseMeasurement } from "../types";

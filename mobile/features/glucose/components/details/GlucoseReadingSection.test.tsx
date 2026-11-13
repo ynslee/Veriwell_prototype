@@ -53,15 +53,15 @@ describe("glucose reading focus", () => {
     expect(focus).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the blue underline only while the native input is focused", () => {
+  it("keeps the blue underline visible before focus and after blur", () => {
     const input = renderer.root.findByType(TextInput);
     const underline = () => renderer.root.findAllByType(View)
       .find(node => node.props.pointerEvents === "none")!;
-    expect(StyleSheet.flatten(underline().props.style).borderBottomColor).toBe("transparent");
+    expect(StyleSheet.flatten(underline().props.style).borderBottomColor).toBe(colors.primary);
     act(() => input.props.onFocus());
     expect(StyleSheet.flatten(underline().props.style).borderBottomColor).toBe(colors.primary);
     act(() => input.props.onBlur());
-    expect(StyleSheet.flatten(underline().props.style).borderBottomColor).toBe("transparent");
+    expect(StyleSheet.flatten(underline().props.style).borderBottomColor).toBe(colors.primary);
     expect(onBlur).toHaveBeenCalledTimes(1);
   });
 });

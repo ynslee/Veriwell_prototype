@@ -76,7 +76,9 @@
     "localDeleteMessage": "Den här mätningen tas bort från den lokala historiken.",
     "deleteTitle": "Ta bort blodsockermätning",
     "remoteDeleteWebPrompt": "Ta bort blodsockermätningen?\n\nDen här mätningen tas bort permanent från ditt konto.",
-    "localDeleteWebPrompt": "Ta bort blodsockermätningen?\n\nDen här mätningen tas bort från den lokala historiken."
+    "localDeleteWebPrompt": "Ta bort blodsockermätningen?\n\nDen här mätningen tas bort från den lokala historiken.",
+    "editButton": "Edit measurement",
+    "editMeasurementLabel": "Edit glucose measurement"
   },
   "target": {
     "invalidUnitChange": "Ange ett giltigt målområde innan du byter enhet.",

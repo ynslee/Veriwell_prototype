@@ -2,7 +2,7 @@ import { ActivityIndicator, View } from "react-native";
 import { CameraIcon } from "phosphor-react-native";
 import { Text } from "../../../components/ui/Text";
 import { colors, sizing } from "../../../constants/tokens";
-import { IngredientRows, MealAction, MealCard, MealField } from "./MealUI";
+import { IngredientRows, MealAction, MealCard, MealField, MealDialog } from "./MealUI";
 import type { MealFlow } from "../hooks/useMealFlow";
 import { MealAdvanced } from "./MealSummary";
 
@@ -25,8 +25,8 @@ export function PhotoMeal({ model: m }: { model: MealFlow }) {
       <MealAction secondary label={t("today:meal.chooseGallery")} onPress={() => m.setPhoto("gallery")} />
     </>}
     <Text variant="small" tone="muted">{t("today:meal.photoSimulation")}</Text>
-    <Text variant="body" tone="muted">{t("today:meal.photoNextHint")}</Text>
-    <MealAction label={t("today:meal.analyse")} onPress={m.preparePhotoReview} disabled={!m.photo} />
+    <Text variant="body" tone="muted">{t(m.replacingPhotoOnly ? "today:meal.retakeOnlyHint" : "today:meal.photoNextHint")}</Text>
+    {!m.replacingPhotoOnly ? <MealAction label={t("today:meal.analyse")} onPress={m.preparePhotoReview} disabled={!m.photo} /> : null}
   </>;
 }
 export function ConfirmPhotoMeal({ model: m }: { model: MealFlow }) {
@@ -45,7 +45,8 @@ export function ConfirmPhotoMeal({ model: m }: { model: MealFlow }) {
     {m.error === "analysis" ? <Text accessibilityRole="alert" variant="small" tone="danger">{t("today:meal.analysisError")}</Text> : null}
     <MealAction label={m.error === "analysis" ? t("today:meal.retry") : t("today:meal.confirmAndAnalyse")}
       onPress={() => { void m.analyse(); }} disabled={!m.photoDescriptionValid || m.analysing} />
-    <MealAction secondary label={t("today:meal.retake")} onPress={m.retakePhoto} />
+    <MealAction secondary label={t("today:meal.retake")} onPress={m.requestRetakePhoto} />
+    <RetakePhotoDialog model={m} />
   </>;
 }
 export function PhotoReview({ model: m }: { model: MealFlow }) {
@@ -62,6 +63,16 @@ export function PhotoReview({ model: m }: { model: MealFlow }) {
     <MealAction secondary label={t("today:meal.addMissing")} onPress={() => m.acceptPhoto("search")} />
     <MealAdvanced model={m} />
     <MealAction label={t("today:meal.reviewMeal")} disabled={!m.suggestions.length && !m.session.draft.ingredients.length} onPress={() => m.acceptPhoto("summary")} />
-    <MealAction secondary label={t("today:meal.retake")} onPress={m.retakePhoto} />
+    <MealAction secondary label={t("today:meal.retake")} onPress={m.requestRetakePhoto} />
+    <RetakePhotoDialog model={m} />
   </>;
+}
+
+function RetakePhotoDialog({ model: m }: { model: MealFlow }) {
+  const { t } = m;
+  return <MealDialog title={t("today:meal.retake")} open={m.retakeOpen} close={m.closeRetake} closeLabel={t("today:meal.cancelDelete")}>
+    <Text variant="body">{t("today:meal.retakeChoiceHint")}</Text>
+    <MealAction label={t("today:meal.retakeAndAnalyse")} onPress={() => m.retakePhoto(true)} />
+    <MealAction secondary label={t("today:meal.retakeOnly")} onPress={() => m.retakePhoto(false)} />
+  </MealDialog>;
 }

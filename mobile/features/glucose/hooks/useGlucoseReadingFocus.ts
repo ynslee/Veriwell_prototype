@@ -3,13 +3,13 @@ import { Platform, type TextInputInstance } from "react-native";
 import { useNavigation } from "expo-router";
 import type { NativeStackNavigationProp } from "expo-router/native-stack";
 
-export function useGlucoseReadingFocus(onBlur: () => void) {
+export function useGlucoseReadingFocus(onBlur: () => void, enabled = true) {
   const [isEditing, setIsEditing] = useState(false);
   const inputRef = useRef<TextInputInstance>(null);
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
 
   useEffect(() => {
-    if (Platform.OS === "web") return;
+    if (!enabled || Platform.OS === "web") return;
 
     const focusReading = () => {
       if (navigation.isFocused()) inputRef.current?.focus();
@@ -24,7 +24,7 @@ export function useGlucoseReadingFocus(onBlur: () => void) {
       cancelAnimationFrame(frame);
       unsubscribe();
     };
-  }, [navigation]);
+  }, [navigation, enabled]);
 
   return {
     inputRef,

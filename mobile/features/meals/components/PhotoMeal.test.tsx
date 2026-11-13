@@ -66,8 +66,8 @@ it("retakes from results and clears old description when another photo is select
     await jest.advanceTimersByTimeAsync(500);
   });
   press("Retake photo");
+  press("New photo & re-analyse");
   expect(model.step).toBe("photo");
-  press("Choose another photo");
   expect(model.photo).toBeNull();
   expect(model.suggestions).toEqual([]);
   expect(model.photoDescription).toBe("");
@@ -84,8 +84,34 @@ it("ignores an in-flight analysis after retaking the photo", async () => {
   expect(model.analysing).toBe(true);
   expect(button("Confirm & analyze").props.disabled).toBe(true);
   press("Retake photo");
+  press("New photo & re-analyse");
   await act(async () => { await jest.advanceTimersByTimeAsync(500); });
   expect(model.step).toBe("photo");
   expect(model.suggestions).toEqual([]);
+  expect(model.analysing).toBe(false);
+});
+
+it.each(["photo-confirm", "analysis"])("can replace only the photo from %s and preserve edits", async origin => {
+  await openConfirmation();
+  act(() => model.setPhotoDescription("My corrected description"));
+  if (origin === "analysis") {
+    await act(async () => { button("Confirm & analyze").props.onPress(); await jest.advanceTimersByTimeAsync(500); });
+    act(() => model.setSuggestions(items => items.slice(0, 2)));
+  }
+  const before = JSON.stringify(model.suggestions);
+  press("Retake photo");
+  expect(model.retakeOpen).toBe(true);
+  expect(model.step).toBe(origin);
+  press("Cancel");
+  expect(model.retakeOpen).toBe(false);
+  expect(model.photoDescription).toBe("My corrected description");
+  press("Retake photo");
+  press("Retake photo only");
+  expect(model.step).toBe("photo");
+  expect(model.replacingPhotoOnly).toBe(true);
+  press("Take a photo (demo)");
+  expect(model.step).toBe(origin);
+  expect(model.photoDescription).toBe("My corrected description");
+  expect(JSON.stringify(model.suggestions)).toBe(before);
   expect(model.analysing).toBe(false);
 });

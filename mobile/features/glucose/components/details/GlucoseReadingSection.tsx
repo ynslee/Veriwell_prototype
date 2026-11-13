@@ -9,6 +9,7 @@ import { useGlucoseReadingFocus } from "../../hooks/useGlucoseReadingFocus";
 import { GlucoseUnitDropdown } from "../GlucoseUnitDropdown";
 
 interface GlucoseReadingSectionProps {
+  readOnly?: boolean;
   value: string;
   unit: GlucoseUnit;
   equivalentText: string;
@@ -19,25 +20,26 @@ interface GlucoseReadingSectionProps {
   onBlur: () => void;
 }
 
-export function GlucoseReadingSection({ value, unit, equivalentText, error, fieldRef, onChangeValue, onChangeUnit, onBlur }: GlucoseReadingSectionProps) {
+export function GlucoseReadingSection({ readOnly = false, value, unit, equivalentText, error, fieldRef, onChangeValue, onChangeUnit, onBlur }: GlucoseReadingSectionProps) {
   const { t } = useTranslation(["glucose"]);
-  const { inputRef, isEditing, onFocus, onBlur: handleBlur } = useGlucoseReadingFocus(onBlur);
+  const { inputRef, onFocus, onBlur: handleBlur } = useGlucoseReadingFocus(onBlur, !readOnly);
   return (
     <View ref={fieldRef} collapsable={false} className="z-20 mb-lg rounded-dialog border border-border bg-surface px-lg py-xl">
       <Text variant="caption" weight="bold" tone="muted" className="text-center">{t("glucose:entry.valueLabel")}</Text>
       <TextInput
         ref={inputRef}
-        autoFocus
+        autoFocus={!readOnly}
+        editable={!readOnly}
         accessibilityLabel={t("glucose:entry.valueLabel")}
-        accessibilityHint={t("glucose:entry.valueEditHint")}
+        accessibilityHint={readOnly ? undefined : t("glucose:entry.valueEditHint")}
         keyboardType={unit === "mg/dL" ? "number-pad" : "decimal-pad"}
         inputMode={unit === "mg/dL" ? "numeric" : "decimal"}
         showSoftInputOnFocus
         selectionColor={colors.primary}
         cursorColor={colors.primary}
         underlineColorAndroid="transparent"
-        onChangeText={onChangeValue}
-        onFocus={onFocus}
+        onChangeText={readOnly ? undefined : onChangeValue}
+        onFocus={readOnly ? undefined : onFocus}
         onBlur={handleBlur}
         allowFontScaling
         maxFontSizeMultiplier={fontScaling.constrainedMax}
@@ -48,11 +50,11 @@ export function GlucoseReadingSection({ value, unit, equivalentText, error, fiel
       <View
         pointerEvents="none"
         className="mb-md w-1/2 self-center border-b-2"
-        style={{ borderBottomColor: isEditing ? (error ? colors.danger : colors.primary) : "transparent" }}
+        style={{ borderBottomColor: readOnly ? "transparent" : error ? colors.danger : colors.primary }}
       />
       {error ? <Text accessibilityLiveRegion="polite" variant="caption" weight="bold" tone="danger" className="mb-md text-center">{error}</Text> : null}
       <View className="z-30 max-w-full self-center">
-        <GlucoseUnitDropdown value={unit} onChange={onChangeUnit} />
+        <GlucoseUnitDropdown value={unit} onChange={onChangeUnit} disabled={readOnly} />
       </View>
       <Text accessibilityLabel={t("glucose:details.equivalentLabel")} variant="caption" tone="muted" className="mt-sm text-center">
         {equivalentText}

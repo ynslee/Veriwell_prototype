@@ -76,7 +76,9 @@
     "localDeleteMessage": "Dieser Messwert wird aus dem lokalen Verlauf entfernt.",
     "deleteTitle": "Blutzuckermesswert löschen",
     "remoteDeleteWebPrompt": "Blutzuckermesswert löschen?\n\nDieser Messwert wird endgültig aus Ihrem Konto entfernt.",
-    "localDeleteWebPrompt": "Blutzuckermesswert löschen?\n\nDieser Messwert wird aus dem lokalen Verlauf entfernt."
+    "localDeleteWebPrompt": "Blutzuckermesswert löschen?\n\nDieser Messwert wird aus dem lokalen Verlauf entfernt.",
+    "editButton": "Edit measurement",
+    "editMeasurementLabel": "Edit glucose measurement"
   },
   "target": {
     "invalidUnitChange": "Geben Sie einen gültigen Bereich ein, bevor Sie die Einheit ändern.",
