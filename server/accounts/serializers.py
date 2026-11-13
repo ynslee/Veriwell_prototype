@@ -43,7 +43,8 @@ class AccountProfileSerializer(serializers.ModelSerializer):
         return attrs
 
 
-# TODO(auth): Add email ownership verification when account verification becomes not an obstacle to dev
+# TODO(auth): Add email ownership verification when account verification
+# becomes not an obstacle to dev.
 class RegistrationSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=150)
     password = serializers.CharField(write_only=True, trim_whitespace=False)

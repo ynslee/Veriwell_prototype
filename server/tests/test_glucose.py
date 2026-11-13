@@ -162,7 +162,7 @@ def test_entry_converts_exact_decimal_to_canonical_mg_dl(client: APIClient) -> N
 def test_entry_response_preserves_three_decimal_canonical_value(client: APIClient) -> None:
     client, _ = create_account(client, "glucose-response-precision@example.test")
     created = create_entry(client)
-    GlucoseEntry.objects.filter(pk=created["id"]).update(glucose_mg_dl=Decimal("112.125"))
+    GlucoseEntry.objects.filter(pk=str(created["id"])).update(glucose_mg_dl=Decimal("112.125"))
 
     response = client.get(f"{ENTRIES_URL}/{created['id']}")
 
