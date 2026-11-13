@@ -39,6 +39,7 @@ The collection assumes the seeded default providers: Fineli and user-entered are
 | Private custom foods and catalogue paging | Validation, missing versus zero, private food creation/detail, stable source IDs, custom/search cursors and barcode errors. |
 | Preview calculations and input validation | Editable original portion defaults, final overrides, macro weight percentages, kJ/kcal, unavailable GI, no preview writes, partial totals and rejected unsupported inputs. |
 | Meal creation, idempotency and history | Required keys, exact replay, payload mismatch, incomplete saves, time boundaries, pagination, ETags, append-only edits and original-response replay after edits. |
+| Today overview | Whole-day carbohydrate totals, bounded log feed, absent source status and user-entered/cleared daily limits. |
 | Source revisions and display preferences | Source updates, old pinned source reads, independent display choices, unchanged saved values, source deletion and explicit frozen-snapshot reuse. |
 | Account isolation | Foreign list/detail/edit/delete/history, source visibility, private search, cursor ownership, idempotency scope and independent preferences. |
 | Soft deletion and token cleanup | Hidden deleted resources/history, repeat-delete behavior, blocked replay after deletion, empty active lists and logout. |

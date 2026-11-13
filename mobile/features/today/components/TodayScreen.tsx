@@ -1,46 +1,34 @@
 import { useTranslation } from "react-i18next";
-import { isToday } from "../../../utils/date";
-import { formatNumber } from "../../../src/i18n/format";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { ScreenContainer } from "../../../components/ScreenContainer";
-import { Grid } from "../../../components/ui/Layout";
 import { colors } from "../../../constants/theme";
 import { GlucoseSummaryCard } from "../../glucose/components/GlucoseSummaryCard";
 import { useGlucose } from "../../glucose/hooks/GlucoseProvider";
 import { useGlucoseNavigation, useGlucoseView } from "../../glucose/hooks/useGlucoseView";
 import { useTodayGreeting } from "../hooks/useTodayGreeting";
-import { DashboardMetricTile } from "./DashboardMetricTile";
+import { TodayMetrics } from "./TodayMetrics";
+import { useTodayData } from "../hooks/useTodayData";
+import { appConfig } from "../../../constants/appConfig";
 import { TodayHeader } from "./TodayHeader";
 import { TodayInsightCard } from "./TodayInsightCard";
 import { TodayLogSection } from "./TodayLogSection";
 import { TodayNextUpCard } from "./TodayNextUpCard";
 
 export function TodayScreen() {
-  const { t } = useTranslation(["today"]);
+  // Keep the call-time greeting in sync with language changes as well as the clock.
+  useTranslation(["today"]);
   const greeting = useTodayGreeting();
   const { latestMeasurement, measurements, preferredUnit, target, isRemote, historyLoading, historyError, refreshHistory } = useGlucose();
   const router = useGlucoseNavigation();
   const {
-    getGlucoseStatus,
-    getReadingsInRange
+    getGlucoseStatus
   } = useGlucoseView();
   const glucoseStatus = latestMeasurement ? getGlucoseStatus(latestMeasurement, target) : null;
   const statusColor = glucoseStatus === "In range" ? colors.accent : colors.danger;
   const [isDashboardMenuOpen, setIsDashboardMenuOpen] = useState(false);
 
-  const todayMeasurements = useMemo(
-    () =>
-      measurements.filter(
-        (measurement) => isToday(measurement.measuredAt)
-      ),
-    [measurements]
-  );
-
-  const readingsInRange = getReadingsInRange(todayMeasurements, target);
-  const timeInRange = readingsInRange === null ? null : Math.round(readingsInRange * 100);
-
-  const recentLog = todayMeasurements.length > 0 ? todayMeasurements : measurements;
+  const today = useTodayData(target, measurements, isRemote);
 
   const selectDashboardMenuItem = (item: string) => {
     setIsDashboardMenuOpen(false);
@@ -76,39 +64,14 @@ export function TodayScreen() {
         target={target}
       />
 
-      <Grid cols={{ base: 2, md: 3 }} gap="md" className="mb-md">
-        <DashboardMetricTile
-          accentColor={colors.accent}
-          caption={isRemote ? t("today:metrics.loadedCaption") : t("today:metrics.rangeGoalCaption")}
-          label={isRemote ? t("today:metrics.readingsLabel") : t("today:metrics.timeInRangeLabel")}
-          progress={readingsInRange ?? 0}
-          value={timeInRange === null ? "—" : formatNumber(timeInRange / 100, { style: "percent", maximumFractionDigits: 0 })}
-        />
-        <DashboardMetricTile
-          accentColor={colors.primary}
-          caption={t("today:metrics.stepsGoalCaption", { goal: formatNumber(8000) })}
-          label={t("today:metrics.stepsLabel")}
-          progress={0.68}
-          value={formatNumber(6842)}
-          tone="mock"
-        />
-        <DashboardMetricTile
-          accentColor={colors.purple}
-          caption={t("today:metrics.insulinCaption")}
-          label={t("today:metrics.insulinLabel")}
-          progress={0.52}
-          unit="U"
-          value={formatNumber(1.2, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-          tone="mock"
-        />
-      </Grid>
+      <TodayMetrics summary={today.data} />
 
-      <TodayNextUpCard onPress={() => router.push("/coach")} />
-
-      <TodayInsightCard onPress={() => router.push("/coach")} />
+      {appConfig.useMocks ? <><TodayNextUpCard onPress={() => router.push("/coach")} /><TodayInsightCard onPress={() => router.push("/coach")} /></> : null}
 
       <TodayLogSection
-        measurements={recentLog}
+        logs={today.logs}
+        loading={today.loading}
+        error={!!today.error}
         onOpenHistory={() => router.push("/history")}
       />
     </ScreenContainer>

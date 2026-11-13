@@ -1,3 +1,4 @@
+import { DailyCarbohydrateLimitSetting } from "../../today";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -69,6 +70,8 @@ export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
       </CareSettingsSection>
 
       <LanguageSetting />
+
+      <DailyCarbohydrateLimitSetting />
 
       <CareSettingsSection title={t("settings:screen.timeFormatHeading")}>
         <TimeFormatSetting />

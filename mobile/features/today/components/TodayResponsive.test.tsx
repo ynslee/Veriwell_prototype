@@ -4,7 +4,9 @@ import { ScreenContainer } from "../../../components/ScreenContainer";
 import { Container, Grid } from "../../../components/ui/Layout";
 import { DashboardMetricTile } from "./DashboardMetricTile";
 import { TodayScreen } from "./TodayScreen";
+import { todaySummary } from "../__fixtures__/today";
 
+jest.mock("../hooks/useTodayData", () => ({ useTodayData: () => ({ data: jest.requireActual("../__fixtures__/today").todaySummary, logs: jest.requireActual("../__fixtures__/today").todaySummary.recentLogs, isRemote: true, now: new Date(), timeZone: "Europe/Helsinki", refresh: jest.fn() }) }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("../../glucose/hooks/GlucoseProvider", () => ({
   useGlucose: () => ({ measurements: [], preferredUnit: "mmol/L", target: {}, isRemote: true })
@@ -43,7 +45,7 @@ describe("Today responsive migration", () => {
       const measured = grid.findAllByType(View).find((node) => typeof node.props.onLayout === "function")!;
       act(() => measured.props.onLayout({ nativeEvent: { layout: { width: parentWidth } } }));
       const cells = renderer.root.findAllByType(DashboardMetricTile).map((node) => node.parent!);
-      const columns = width >= 600 ? 3 : 2;
+      const columns = width >= 840 ? 4 : 2;
       for (const cell of cells) {
         const cellWidth = StyleSheet.flatten(cell.props.style).width as number;
         expect(cellWidth * columns + (columns - 1) * 12).toBeCloseTo(parentWidth);
@@ -56,13 +58,16 @@ describe("Today responsive migration", () => {
   it("keeps the metric data and proportional progress bars", () => {
     act(() => { renderer = create(<TodayScreen />); });
     const labels = renderer.root.findAllByType(Text).map((node) => node.props.children);
-    expect(labels).toEqual(expect.arrayContaining(["Readings in range", "Steps", "Active Insulin", "6,842", "1.2", "U"]));
-    for (const value of ["6,842", "1.2"]) {
+    expect(labels).toEqual(expect.arrayContaining(["Readings in range", "Steps", "Insulin intake", "Carb intake", "60", "g"]));
+    for (const value of ["60"]) {
       const readout = renderer.root.findAllByType(Text).find((node) => node.props.children === value)!;
       expect(StyleSheet.flatten(readout.props.style)).toMatchObject({ fontSize: 28, lineHeight: 36, fontWeight: "900" });
     }
+    expect(renderer.root.findAllByType(DashboardMetricTile)).toHaveLength(4);
+    expect(todaySummary.widgets.carbohydrate_intake.totalGrams).toBe("60");
+    expect(labels).not.toEqual(expect.arrayContaining(["6,842", "1.2"]));
     const progress = renderer.root.findAllByType(View).map((node) => StyleSheet.flatten(node.props.style)?.width);
-    expect(progress).toEqual(expect.arrayContaining(["0%", "68%", "52%"]));
+    expect(progress).toEqual(expect.arrayContaining(["60%", "30%"]));
   });
 
   it("bounds existing screens and uses section spacing below their content", () => {

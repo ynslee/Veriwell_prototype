@@ -33,6 +33,8 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Any:
             "/api/v1/custom-foods",
             "/api/v1/symptoms",
             "/api/v1/me/nutrition-display-preferences",
+            "/api/v1/today",
+            "/api/v1/me/today-preferences",
         )
     )
     if not is_glucose_api:

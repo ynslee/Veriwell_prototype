@@ -19,7 +19,13 @@
     "readingLabel": "Glucose measurement {{value}} {{unit}}",
     "readingDescription": "{{time}} - {{contextLabel}}",
     "breakfastLabel": "Breakfast, {{time}}, 45 grams carbs",
-    "breakfastDescription": "{{time}} - 45g carbs"
+    "breakfastDescription": "{{time}} - 45g carbs",
+    "loading": "Loading today's logs",
+    "loadError": "Could not refresh today. Any displayed values are from the last successful load.",
+    "empty": "No logs today yet.",
+    "mealCarbs": "{{grams}} g carbs",
+    "mealKnownCarbs": "At least {{grams}} g carbs",
+    "carbsUnavailable": "Carbs unavailable"
   },
   "nextReminder": {
     "openLabel": "View lunch reminder",
@@ -35,7 +41,17 @@
     "stepsLabel": "Steps",
     "insulinCaption": "On Board",
     "insulinLabel": "Active Insulin",
-    "stepsGoalCaption": "Goal: {{goal}}"
+    "stepsGoalCaption": "Goal: {{goal}}",
+    "unavailable": "No data available",
+    "activityUnavailable": "No activity source connected",
+    "insulinUnavailable": "No insulin log source connected",
+    "insulinIntakeLabel": "Insulin intake",
+    "carbsLabel": "Carb intake",
+    "carbLimit": "Daily upper limit: {{limit}} g",
+    "carbLimitUnset": "Set a daily limit in Care",
+    "carbsPartial": "Some logged meals have unknown carbs",
+    "carbsEstimated": "Includes estimated values",
+    "readingCount": "{{matched}} of {{total}} readings"
   },
   "areas": {
     "glucoseLabel": "Glucose",
@@ -264,5 +280,19 @@
     "unknownMethod": "Not specified",
     "portionAmount": "{{value}} {{unit}}",
     "giSourceNotice": "GI estimate supplied by the meal summary."
+  },
+  "preferences": {
+    "title": "Daily carbohydrate limit",
+    "description": "Set your own daily upper limit. No limit is assumed until you set one.",
+    "loading": "Loading carbohydrate limit",
+    "loadError": "Could not load your carbohydrate limit.",
+    "limitLabel": "Daily upper limit (g)",
+    "unsetPlaceholder": "Not set",
+    "clearHint": "Leave blank and save to remove the limit.",
+    "invalidLimit": "Enter a positive number with up to two decimal places.",
+    "saveError": "Could not save your limit. Please try again.",
+    "saved": "Carbohydrate limit saved.",
+    "saving": "Saving…",
+    "save": "Save limit"
   }
 }

@@ -6,8 +6,11 @@ import { glucoseTestMeasurements } from "../../../test-utils/glucoseFixtures";
 import { TodayHeader } from "./TodayHeader";
 import { TodayLogSection } from "./TodayLogSection";
 import { TodayScreen } from "./TodayScreen";
+import { todaySummary } from "../__fixtures__/today";
+import type { TodayLog } from "../types";
 
 const mockPush = jest.fn();
+jest.mock("../hooks/useTodayData", () => ({ useTodayData: () => ({ data: jest.requireActual("../__fixtures__/today").todaySummary, logs: jest.requireActual("../__fixtures__/today").todaySummary.recentLogs, isRemote: true, now: new Date(), timeZone: "Europe/Helsinki", refresh: jest.fn() }) }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("../../../components/icons/AppIcon", () => ({ __esModule: true, default: () => null }));
@@ -41,24 +44,28 @@ describe("Today supporting components", () => {
     press("Open health area menu"); press("Health area Medication");
     expect(mockPush).toHaveBeenCalledWith("/medications");
     expect(originalHeader.props.isDashboardMenuOpen).toBe(false);
-    press("Open coach"); press("View lunch reminder");
-    expect(mockPush.mock.calls.filter(([path]) => path === "/coach")).toHaveLength(2);
+    expect(renderer.root.findAll((node) => node.props.accessibilityLabel === "Open coach")).toHaveLength(0);
+    expect(renderer.root.findAllByType(Text).some(node => node.props.children === "Rice bowl")).toBe(true);
   });
 
   it("keeps two recent log readings, numeric typography and history/detail actions", async () => {
     const history = jest.fn();
-    const measurements = glucoseTestMeasurements.slice(0, 3);
+    const measurements = glucoseTestMeasurements.slice(0, 2);
+    const logs: TodayLog[] = [todaySummary.recentLogs[1], ...measurements.map(m => ({ kind: "glucose" as const, id: m.id, occurredAt: m.measuredAt, value: String(m.value), unit: m.unit, context: m.context }))];
     await act(async () => { renderer = create(<GlucoseTestProvider>
-      <TodayLogSection measurements={measurements} onOpenHistory={history} />
+      <TodayLogSection logs={logs} onOpenHistory={history} />
     </GlucoseTestProvider>); });
     const rows = renderer.root.findAll((node) => node.props.accessibilityLabel?.startsWith("Glucose measurement ") && typeof node.props.onPress === "function");
     expect(rows).toHaveLength(2);
-    const value = rows[0].findAllByType(Text).find((node) => Array.isArray(node.props.children) && node.props.children.includes("mmol/L"))!;
+    const value = rows[0].findAllByType(Text).find((node) => typeof node.props.children === "string" && node.props.children.includes("mmol/L"))!;
     expect(StyleSheet.flatten(value.props.style)).toMatchObject({ fontSize: 16, lineHeight: 24, fontWeight: "900" });
     expect(value.props.allowFontScaling).toBe(true);
     act(() => rows[0].props.onPress());
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/glucose/[id]", params: { id: measurements[0].id } });
-    press("See all glucose history"); press("Breakfast, 07:15, 45 grams carbs");
-    expect(history).toHaveBeenCalledTimes(2);
+    expect(renderer.root.findAllByType(Text).some(node => node.props.children === "See all")).toBe(true);
+    press("See all glucose history");
+    expect(history).toHaveBeenCalledTimes(1);
+    expect(renderer.root.findAllByType(Text).some(node => node.props.children === "Rice bowl")).toBe(true);
+    expect(renderer.root.findAll((node) => node.props.accessibilityLabel?.startsWith("Breakfast,"))).toHaveLength(0);
   });
 });

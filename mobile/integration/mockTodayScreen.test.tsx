@@ -1,0 +1,51 @@
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { TextInput } from "react-native";
+import { QueryClient } from "@tanstack/react-query";
+import { AuthProvider, useAuth } from "../features/auth";
+import { GlucoseProvider, useGlucoseBackend } from "../features/glucose";
+import { AppQueryProvider } from "../providers/AppQueryProvider";
+import { TodayScreen } from "../features/today/components/TodayScreen";
+import { TodayMetrics } from "../features/today/components/TodayMetrics";
+import { TodayLogSection } from "../features/today/components/TodayLogSection";
+import { DailyCarbohydrateLimitSetting } from "../features/today/components/DailyCarbohydrateLimitSetting";
+import { PrimaryButton } from "../components/PrimaryButton";
+import { useMealBackend, useSaveMeal } from "../features/meals";
+import { demoDraft } from "../fixtures/meals";
+import type { MealDraft, Meal } from "../features/meals";
+import { resetMockMeals } from "../fixtures/mockMealStore";
+import { mockUser } from "../fixtures/user";
+import { createMockTodayApi } from "../features/today/api/mockTodayApi";
+
+jest.mock("../constants/appConfig",()=>({appConfig:{useMocks:true,apiBaseUrl:"https://must-not-be-contacted.invalid"}}));
+jest.mock("expo-router",()=>({useRouter:()=>({push:jest.fn()}),useFocusEffect:(callback:()=>void)=>jest.requireActual("react").useEffect(callback,[callback])}));
+jest.mock("react-native-safe-area-context",()=>jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("../components/icons/AppIcon",()=>({__esModule:true,default:()=>null}));
+let renderer:ReactTestRenderer;
+let authStatus:string;
+let saveMeal:(draft:MealDraft)=>Promise<Meal>;
+function Demo() {
+  const auth=useAuth();authStatus=auth.status;
+  const meals=useMealBackend(auth.profile?.id,undefined), save=useSaveMeal(meals);
+  saveMeal=draft=>save.mutateAsync({draft,idempotencyKey:"today-ui-shared-meal"});
+  const remote=useGlucoseBackend(auth.profile?.id,auth.getAccessToken,auth.refreshAccessToken);
+  return <GlucoseProvider remote={remote}><TodayScreen/><DailyCarbohydrateLimitSetting/></GlucoseProvider>;
+}
+afterEach(()=>{act(()=>renderer?.unmount());jest.useRealTimers();jest.restoreAllMocks();});
+it("opens the actual no-login mock UI with Today data and editable demo limits",async()=>{
+  jest.useFakeTimers();jest.setSystemTime(new Date("2026-11-09T12:00:00Z"));
+  resetMockMeals();await createMockTodayApi(mockUser.id).setCarbohydrateLimit("200");
+  const network=jest.spyOn(globalThis,"fetch").mockRejectedValue(new Error("Mock mode must not use HTTP"));
+  const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:Infinity},mutations:{retry:false,gcTime:Infinity}}});
+  await act(async()=>{renderer=create(<AuthProvider><AppQueryProvider client={client}><Demo/></AppQueryProvider></AuthProvider>);await jest.advanceTimersByTimeAsync(100);});
+  await act(async()=>{await jest.advanceTimersByTimeAsync(100);});
+  expect(authStatus).toBe("authenticated");
+  expect(renderer.root.findByType(TodayMetrics).props.summary.widgets.carbohydrate_intake).toMatchObject({totalGrams:"81.85",dailyUpperLimitGrams:"200",percent:"40.925"});
+  expect(renderer.root.findByType(TodayLogSection).props.logs.some((row:{kind:string})=>row.kind==="meal")).toBe(true);
+  expect(renderer.root.findByType(TextInput).props.value).toBe("200");
+  act(()=>renderer.root.findByType(TextInput).props.onChangeText("150"));
+  await act(async()=>{renderer.root.findByType(DailyCarbohydrateLimitSetting).findByType(PrimaryButton).props.onPress();await jest.advanceTimersByTimeAsync(100);});
+  expect(renderer.root.findByType(TodayMetrics).props.summary.widgets.carbohydrate_intake).toMatchObject({dailyUpperLimitGrams:"150",percent:"54.56666667"});
+  await act(async()=>{await saveMeal(demoDraft());await jest.advanceTimersByTimeAsync(100);});
+  expect(renderer.root.findByType(TodayMetrics).props.summary.widgets.carbohydrate_intake).toMatchObject({totalGrams:"116.35",dailyUpperLimitGrams:"150",percent:"77.56666667"});
+  expect(network).not.toHaveBeenCalled();
+});

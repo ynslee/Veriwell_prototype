@@ -19,7 +19,13 @@
     "readingLabel": "Blodsockermätning {{value}} {{unit}}",
     "readingDescription": "{{time}} - {{contextLabel}}",
     "breakfastLabel": "Frukost, {{time}}, 45 gram kolhydrater",
-    "breakfastDescription": "{{time}} - 45 g kolhydrater"
+    "breakfastDescription": "{{time}} - 45 g kolhydrater",
+    "loading": "Läser in dagens logg",
+    "loadError": "Kunde inte uppdatera idag. Värden som visas kommer från den senaste lyckade inläsningen.",
+    "empty": "Inga loggar idag ännu.",
+    "mealCarbs": "{{grams}} g kolhydrater",
+    "mealKnownCarbs": "Minst {{grams}} g kolhydrater",
+    "carbsUnavailable": "Kolhydratuppgifter saknas"
   },
   "nextReminder": {
     "openLabel": "Visa lunchpåminnelse",
@@ -35,7 +41,17 @@
     "stepsLabel": "Steg",
     "insulinCaption": "Kvar i kroppen",
     "insulinLabel": "Aktivt insulin",
-    "stepsGoalCaption": "Mål: {{goal}}"
+    "stepsGoalCaption": "Mål: {{goal}}",
+    "unavailable": "Inga uppgifter tillgängliga",
+    "activityUnavailable": "Ingen aktivitetskälla ansluten",
+    "insulinUnavailable": "Ingen källa för insulinloggar ansluten",
+    "insulinIntakeLabel": "Insulinintag",
+    "carbsLabel": "Kolhydratintag",
+    "carbLimit": "Daglig övre gräns: {{limit}} g",
+    "carbLimitUnset": "Ange en daglig gräns under Vård",
+    "carbsPartial": "Vissa måltider saknar kolhydratuppgifter",
+    "carbsEstimated": "Innehåller uppskattade värden",
+    "readingCount": "{{matched}} av {{total}} mätningar"
   },
   "areas": {
     "glucoseLabel": "Blodsocker",
@@ -264,5 +280,19 @@
     "unknownMethod": "Inte angivet",
     "portionAmount": "{{value}} {{unit}}",
     "giSourceNotice": "GI-uppskattning från måltidens sammanfattning."
+  },
+  "preferences": {
+    "title": "Daglig kolhydratgräns",
+    "description": "Ange din egen dagliga övre gräns. Ingen gräns antas innan du anger en.",
+    "loading": "Läser in kolhydratgräns",
+    "loadError": "Kunde inte läsa in din kolhydratgräns.",
+    "limitLabel": "Daglig övre gräns (g)",
+    "unsetPlaceholder": "Inte angiven",
+    "clearHint": "Lämna tomt och spara för att ta bort gränsen.",
+    "invalidLimit": "Ange ett positivt tal med högst två decimaler.",
+    "saveError": "Kunde inte spara gränsen. Försök igen.",
+    "saved": "Kolhydratgränsen har sparats.",
+    "saving": "Sparar…",
+    "save": "Spara gräns"
   }
 }

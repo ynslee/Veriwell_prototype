@@ -8,6 +8,7 @@ import { CareScreen } from "./CareScreen";
 import { GlucoseHistoryRow } from "./GlucoseHistoryRow";
 
 const mockPush = jest.fn();
+jest.mock("../../today", () => ({ DailyCarbohydrateLimitSetting: () => null }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("../../../components/icons/AppIcon", () => ({ __esModule: true, default: () => null }));

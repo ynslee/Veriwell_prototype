@@ -44,7 +44,7 @@ History and food searches use server cursors and expose load-more actions. Saved
 
 Run `npm run start:mock` from `mobile/`. The normal mock identity opens the same screens without login, an API URL or backend. Even if an API URL is configured, the meal factory selects `createMockMealService` before creating authenticated transport.
 
-`mobile/fixtures/meals.ts` supplies canonical sample foods and saved meals. `api/mockMeals.ts` owns per-account in-memory stores; records and preferences survive screen remounts until a JavaScript reload. The mock service supports search/paging, previews, custom foods, saves with idempotency, revision checks, immutable saved snapshots, history, deletes, vocabulary and display preferences. Returned data is detached from the store.
+`mobile/fixtures/meals.ts` supplies canonical sample foods and saved meals. `mobile/fixtures/mockMealStore.ts` owns the per-account in-memory stores shared with the Today summary; records and preferences survive screen remounts until a JavaScript reload. The mock service supports search/paging, previews, custom foods, saves with idempotency, revision checks, immutable saved snapshots, history, deletes, vocabulary and display preferences. Returned data is detached from the store.
 
 `api/mockMealCalculations.ts` supplies illustrative mock preview/snapshot values only, with explicit mock provenance and estimated values. It never supplies a GI estimate. It is not a production nutrition implementation. Live mode gets its authoritative calculations from the server.
 
