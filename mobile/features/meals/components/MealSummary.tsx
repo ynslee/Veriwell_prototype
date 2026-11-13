@@ -30,22 +30,8 @@ export function MealSummary({ model: m }: { model: MealFlow }) {
       <Text variant="small" tone="muted">{t(m.totals.gi?.status === "estimated" ? "today:meal.giSourceNotice" : "today:meal.giUnavailableNotice")}</Text>
     </MealCard> : null}
     <View className="gap-sm rounded-xl border border-border bg-surface p-lg">
-      <View className="flex-row flex-wrap items-center justify-between gap-md">
-        <Text variant="section-title">{t("today:meal.macroTitle")}</Text>
-        <View className="flex-row items-center gap-sm">
-          <Text variant="small" tone="muted">{t("today:meal.showKcal")}</Text>
-          <Switch disabled={m.saving} accessibilityLabel={t("today:meal.showKcal")} value={m.session.showCalories} onValueChange={m.toggleCalories} />
-        </View>
-      </View>
+      <Text variant="section-title">{t("today:meal.macroTitle")}</Text>
       {m.showMacroSplit ? <Text variant="caption" tone="muted">{t("today:meal.byGrams")}</Text> : null}
-      {m.session.showCalories ? (!m.activeMeal.ingredients.length ? <Text variant="small" tone="muted">{t("today:meal.energyEmpty")}</Text>
-        : m.totals.calories !== null ? <>
-          <Text variant="page-title" weight="bold" accessibilityLabel={t("today:meal.energyValue", { value: formatNumber(Number(m.totals.calories), { maximumFractionDigits: 0 }), unit: m.totals.energyUnit })}>
-            {formatNumber(Number(m.totals.calories), { maximumFractionDigits: 0 })}
-            <Text variant="small" weight="regular" tone="muted">{` ${m.totals.energyUnit}`}</Text>
-          </Text>
-          <Text variant="caption" tone="muted">{t("today:meal.energyEstimateNotice")}</Text>
-        </> : <Text variant="small" tone="muted">{t("today:meal.energyUnavailable")}</Text>) : null}
       {m.showMacroSplit ? m.totals.known ? <>
         <View accessible accessibilityLabel={t("today:meal.macroTitle")} className="h-md flex-row overflow-hidden rounded-full bg-surface-muted my-xs">
           {m.totals.ratios.map((ratio, index) => <View key={labels[index]} style={{ width: `${Number(ratio ?? 0)}%`, backgroundColor: barColors[index] }} />)}
@@ -64,6 +50,21 @@ export function MealSummary({ model: m }: { model: MealFlow }) {
           <Text variant="small" tone="muted">{m.totals.ratios[index] === null ? "—" : formatNumber(Number(m.totals.ratios[index]) / 100, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 })}</Text>
         </View>)}</View>
       </> : <Text variant="body" tone="muted">{t("today:meal.nutrientsUnavailable")}</Text> : null}
+      <View className="gap-sm border-t border-border pt-md mt-sm">
+        <View className="flex-row items-center justify-between gap-md">
+          <Text variant="small" tone="muted" className="min-w-0 flex-1">{t("today:meal.showKcal")}</Text>
+          <Switch disabled={m.saving || m.preferencesSaving} accessibilityLabel={t("today:meal.showKcal")} value={m.session.showCalories} onValueChange={m.toggleCalories} />
+        </View>
+        {m.session.showCalories ? (!m.activeMeal.ingredients.length ? <Text variant="small" tone="muted">{t("today:meal.energyEmpty")}</Text>
+          : m.totals.calories !== null ? <>
+            <Text variant="page-title" weight="bold" accessibilityLabel={t("today:meal.energyValue", { value: formatNumber(Number(m.totals.calories), { maximumFractionDigits: 0 }), unit: m.totals.energyUnit })}>
+              {formatNumber(Number(m.totals.calories), { maximumFractionDigits: 0 })}
+              <Text variant="small" weight="regular" tone="muted">{` ${m.totals.energyUnit}`}</Text>
+            </Text>
+            <Text variant="caption" tone="muted">{t("today:meal.energyEstimateNotice")}</Text>
+          </> : <Text variant="small" tone="muted">{t("today:meal.energyUnavailable")}</Text>) : null}
+        {m.error === "preferences" ? <Text variant="small" tone="danger" accessibilityRole="alert">{t("today:meal.preferencesError")}</Text> : null}
+      </View>
       <Text variant="caption" tone="muted" className="mt-xs">{t(m.isMockMode ? "today:meal.compositionNotice" : "today:meal.snapshotNotice")}</Text>
     </View>
     <MealCard>
@@ -89,7 +90,8 @@ export function MealSummary({ model: m }: { model: MealFlow }) {
     <MealAction secondary label={t("today:meal.nutritionPreferences")} onPress={() => m.setCaloriesOpen(true)} />
     <MealDialog title={t("today:meal.giInfo")} open={m.giOpen} close={() => m.setGiOpen(false)}><Text variant="body">{t("today:meal.giExplanation")}</Text></MealDialog>
     <MealDialog title={t("today:meal.nutritionPreferences")} open={m.caloriesOpen} close={() => m.setCaloriesOpen(false)}>
-      <View className="flex-row flex-wrap items-center justify-between gap-md"><Text variant="body">{t("today:meal.showCalories")}</Text><Switch disabled={m.saving} accessibilityLabel={t("today:meal.showCalories")} value={m.session.showCalories} onValueChange={m.toggleCalories} /></View>
+      <View className="flex-row flex-wrap items-center justify-between gap-md"><Text variant="body">{t("today:meal.showCalories")}</Text><Switch disabled={m.saving || m.preferencesSaving} accessibilityLabel={t("today:meal.showCalories")} value={m.session.showCalories} onValueChange={m.toggleCalories} /></View>
+      {m.error === "preferences" ? <Text variant="small" tone="danger" accessibilityRole="alert">{t("today:meal.preferencesError")}</Text> : null}
       <Text variant="small" tone="muted">{t("today:meal.calorieNotice")}</Text>
     </MealDialog>
   </>;

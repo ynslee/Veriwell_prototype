@@ -36,7 +36,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const [metadata, setMetadata] = useState(() => ({ name: session.draft.name, ...getMeasurementDateTimeInputs(session.draft.measuredAt) }));
   const [savedQuery, setSavedQuery] = useState(""), [pendingDelete, setPendingDelete] = useState<Meal | null>(null);
   const [query, updateQuery] = useState(appConfig.useMocks ? "rice" : "");
-  const [error, setError] = useState<"search" | "analysis" | "save" | "delete" | "custom" | "ingredient" | "conflict" | null>(null);
+  const [error, setError] = useState<"search" | "analysis" | "save" | "delete" | "custom" | "ingredient" | "conflict" | "preferences" | null>(null);
   const searchQuery = useMealDebounce(query);
   const searchCurrent = query === searchQuery;
   const search = useFoodSearch(backend, { q: searchQuery, locale: i18n.language });
@@ -56,6 +56,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const [customName, setCustomName] = useState(""), [customOpen, setCustomOpen] = useState(false);
   const [savedWasEdit, setSavedWasEdit] = useState(false), [viewed, setViewed] = useState<Meal | null>(initialMeal ?? null);
   const editorViewed = useRef<Meal | null>(null), [saving, setSaving] = useState(false), savingRef = useRef(false);
+  const preferencesSavingRef = useRef(false);
   const mounted = useRef(true), operation = useRef(0), pendingSave = useRef<{ fingerprint: string; key: string } | null>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   function commit(next: MealSession) { sessionRef.current = next; setSession(next); }
@@ -288,13 +289,17 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     food, amount, setAmount, unit, changeUnit, definition, chooseDefinition, method, setMethod, grams, portionValid: !!portion, openFood, openIngredient, addPortion, ingredientId, removeIngredient,
     photo, setPhoto, photoDescription, setPhotoDescription, confirmedPhotoDescription, photoDescriptionValid: photoDescriptionSchema.safeParse(photoDescription).success, preparePhotoReview, requestRetakePhoto, retakePhoto, retakeOpen, closeRetake: () => setRetakeOpen(false), replacingPhotoOnly: !!photoReplacement, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
     advanced, setAdvanced, giOpen, setGiOpen, caloriesOpen, setCaloriesOpen,
-    toggleCalories: async () => {
-      if (savingRef.current || !preferences.data) return;
-      savingRef.current = true; setSaving(true);
+    preferencesSaving: preferencesMutation.isPending,
+    toggleCalories: async (enabled = !session.showCalories) => {
+      if (savingRef.current || preferencesSavingRef.current || !preferences.data) return;
+      preferencesSavingRef.current = true;
+      setError(previous => previous === "preferences" ? null : previous);
       const { revision, updatedAt: _updatedAt, ...choices } = preferences.data;
-      try { await preferencesMutation.mutateAsync({ revision, choices: { ...choices, componentCodes: session.showCalories ? choices.componentCodes.filter(code => code !== "ENERC") : [...choices.componentCodes, "ENERC"] } }); }
-      catch { if (mounted.current) setError("save"); }
-      finally { savingRef.current = false; if (mounted.current) setSaving(false); }
+      const componentCodes = choices.componentCodes.filter(code => code !== "ENERC");
+      if (enabled) componentCodes.push("ENERC");
+      try { await preferencesMutation.mutateAsync({ revision, choices: { ...choices, componentCodes } }); }
+      catch { if (mounted.current) setError("preferences"); }
+      finally { preferencesSavingRef.current = false; }
     },
     customName, setCustomName, customOpen, setCustomOpen, addCustom, customValid: !!backend && customFoodNameSchema.safeParse(customName).success,
     updateDraft, toggleSymptom, setNoSymptoms: () => updateDraft({ symptoms: [], symptomsAnswer: "none" }),

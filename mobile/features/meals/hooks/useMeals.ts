@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createAppMealBackendLease, type MealBackendOptions } from "../services/mealService";
 import type { FoodSearch, MealDataService, MealRange } from "../services/mealService.types";
-import type { MealChanges, MealDraft, NutritionDisplayChoices } from "../types";
+import type { MealChanges, MealDraft, NutritionDisplayChoices, NutritionDisplayPreferences } from "../types";
 import { foodLocale, localizeFood } from "../services/foodLanguage";
 
 export interface MealBackend { accountId: string; service: MealDataService }
@@ -84,9 +84,20 @@ export function useDeleteMeal(backend: MealBackend | undefined) {
 }
 export function useUpdateNutritionPreferences(backend: MealBackend | undefined) {
   const client = useQueryClient();
+  const key = [...root(backend), "preferences"];
   return useMutation({ mutationKey: [...root(backend), "preferences-update"], retry: false,
     mutationFn: ({ choices, revision }: { choices: NutritionDisplayChoices; revision: number }) => required(backend).service.updateDisplayPreferences(choices, revision),
-    onSuccess: () => client.invalidateQueries({ queryKey: root(backend) }) });
+    onMutate: async ({ choices }) => {
+      await client.cancelQueries({ queryKey: key, exact: true });
+      const previous = client.getQueryData<NutritionDisplayPreferences>(key);
+      if (previous) client.setQueryData(key, { ...previous, ...choices });
+      return { previous };
+    },
+    onSuccess: saved => { client.setQueryData(key, saved); },
+    onError: (error, _input, context) => {
+      if (context?.previous) client.setQueryData(key, context.previous);
+      if ("status" in error && error.status === 412) void client.invalidateQueries({ queryKey: key, exact: true });
+    } });
 }
 
 export function useCustomFoods(backend: MealBackend | undefined) {

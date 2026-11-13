@@ -294,7 +294,8 @@
     "retakeChoiceHint": "Would you like to re-analyse the meal with a new photo, or only replace the photo and keep your current description and ingredients?",
     "retakeAndAnalyse": "New photo & re-analyse",
     "retakeOnly": "Retake photo only",
-    "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept."
+    "retakeOnlyHint": "Choose a replacement photo. Your current description and ingredients will be kept.",
+    "preferencesError": "Die Anzeigeeinstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
   },
   "preferences": {
     "title": "Tägliche Kohlenhydratgrenze",
