@@ -356,12 +356,10 @@ The mobile app combines an authenticated glucose flow with local prototype featu
 
 ## Meal logging
 
-Open **Home → Health areas → Meal**. The meal flow lives inside the Home tab
-and reuses the existing `AppTabBar`, tab icons, active states, and safe-area
-ownership. The central Add chooser also opens Glucose or Meal;
-`hooks/useLogActionMenu.ts` owns its state and navigation.
-`app/(tabs)/today.tsx` composes the meal screen when `area=meal`; feature
-implementation lives in `features/meals/`.
+Open **Home → Health areas → Meal**, or choose Meal from the central Add action.
+`app/meals/add.tsx` composes `features/meals/components/MealScreen.tsx` in the
+authenticated root stack, alongside glucose entry. The flow opens above the tabs
+and returns to its originating screen on exit; direct entry falls back to Today.
 
 - `components/` renders the Figma-based log, search, portion, photo review,
   summary, saved-meal list, and compact dialogs using shared primitives/tokens.

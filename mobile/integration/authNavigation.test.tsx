@@ -72,6 +72,7 @@ it("renders the navigator in every auth state and resets screen state between ac
   await act(async () => renderer.update(<RootLayout />));
   expect(availableScreens()).toContain("(tabs)");
   expect(availableScreens()).toContain("glucose/add");
+  expect(availableScreens()).toContain("meals/add");
   expect(availableScreens()).not.toContain("auth/login");
   expect(mockLifecycle.mounts).toBe(2);
   expect(mockLifecycle.unmounts).toBe(1);

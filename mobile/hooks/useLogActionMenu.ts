@@ -14,7 +14,7 @@ export function useLogActionMenu() {
     onSelect: (kind: "glucose" | "meal") => {
       setVisible(false);
       if (kind === "glucose") router.push("/glucose/add");
-      else router.push({ pathname: "/today", params: { area: "meal" } });
+      else router.push("/meals/add");
     }
   };
 }

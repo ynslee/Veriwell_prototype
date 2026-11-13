@@ -2,6 +2,13 @@
 
 The meal feature lives under `mobile/features/meals/`. The manual editor uses the same food catalogue, preview and saved-meal contracts in live and mock mode. The app's feature pattern is component → hook → service → API client.
 
+Meal entry opens at `/meals/add` in the authenticated root stack, like glucose
+entry. Both the central Add chooser and Home's Meal action push this route above
+the tabs. Internal Back moves through meal steps; exiting the first step returns
+to the originating screen, with Today as the fallback for direct entry. The flow
+owns its safe areas, including bottom clearance for the editor action. Screen
+blur clears unfinished inputs. Saved summaries continue to use `/meals/[id]`.
+
 | Layer | Responsibility |
 | --- | --- |
 | `components/` | Meal details, catalogue search, provider portion selection, summary, history, edit/reuse and delete confirmation. |

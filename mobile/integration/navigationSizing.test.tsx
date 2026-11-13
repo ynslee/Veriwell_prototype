@@ -87,7 +87,7 @@ describe("navigation sizing and safe-area ownership", () => {
 
   it.each([
     ["Add glucose", "/glucose/add"],
-    ["Log meal", { pathname: "/today", params: { area: "meal" } }]
+    ["Log meal", "/meals/add"]
   ])("opens the chooser before navigating through %s", (label, destination) => {
     act(() => { renderer = create(<TabsLayout />); });
     expect(renderer.root.findByType(Modal).props.visible).toBe(false);

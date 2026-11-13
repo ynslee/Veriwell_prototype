@@ -59,3 +59,12 @@ it("shows a recoverable error for a removed or inaccessible meal", async () => {
   const back = renderer.root.findAllByType(PrimaryButton).find(node => node.props.label === "Back")!;
   act(() => back.props.onPress()); expect(mockBack).toHaveBeenCalledTimes(1);
 });
+
+it("opens meal entry above Home from the health-area menu", async () => {
+  await act(async () => { renderer = create(<App />); }); await settleMeals();
+  for (const label of ["Open health area menu", "Health area Meal"]) {
+    const button = renderer.root.findAll(node => node.props.accessibilityLabel === label && typeof node.props.onPress === "function")[0];
+    expect(button).toBeDefined(); act(() => button.props.onPress());
+  }
+  expect(mockPush).toHaveBeenCalledWith("/meals/add");
+});

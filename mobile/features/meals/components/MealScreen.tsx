@@ -17,14 +17,15 @@ import { IngredientPortion, ManualMeal } from "./ManualMeal";
 import { PhotoMeal, ConfirmPhotoMeal, PhotoReview } from "./PhotoMeal";
 import { MealSummary, SavedMeals } from "./MealSummary";
 
-export function MealScreen({ accountId }: { accountId: string }) {
+interface MealScreenProps { accountId: string; onExit?: () => void }
+export function MealScreen(props: MealScreenProps) {
   const active = useMealScreenActive();
-  return active ? <MealPreview key={accountId} accountId={accountId} /> : null;
+  return active ? <MealPreview key={props.accountId} {...props} /> : null;
 }
 
-function MealPreview({ accountId }: { accountId: string }) {
+function MealPreview({ accountId, onExit }: MealScreenProps) {
   const backend = useAppMealBackend(accountId);
-  return <MealFlowScreen accountId={accountId} backend={backend} />;
+  return <MealFlowScreen accountId={accountId} backend={backend} onExit={onExit} />;
 }
 
 export function MealFlowScreen({ accountId, backend, initialMeal, onExit }: { accountId: string; backend?: MealBackend; initialMeal?: Meal; onExit?: () => void }) {
@@ -52,7 +53,7 @@ export function MealFlowScreen({ accountId, backend, initialMeal, onExit }: { ac
         {m.step === "history" || m.step === "saved" ? <SavedMeals model={m} /> : null}
       </View>
     </ScreenContainer>
-    {m.step === "editor" ? <View className="border-t border-border bg-background"><SafeAreaView edges={["left", "right"]}><View className="px-screen-x py-md md:px-xxl lg:px-3xl">
+    {m.step === "editor" ? <View className="border-t border-border bg-background"><SafeAreaView edges={["left", "right", "bottom"]}><View className="px-screen-x py-md md:px-xxl lg:px-3xl">
       <Container maxWidth="form"><MealAction label={m.session.editor?.mode === "edit" ? m.t("today:meal.saveChanges") : m.t("today:meal.reviewMeal")}
         onPress={m.session.editor?.mode === "edit" ? m.save : m.review} disabled={m.saving || !m.metadataValid || !m.session.draft.ingredients.length || (m.session.editor?.mode === "edit" && !m.canSave)} /></Container>
     </View></SafeAreaView></View> : null}
