@@ -14,7 +14,7 @@ interface LogActionMenuProps {
 
 /** A compact chooser above the central add button, with native back dismissal. */
 export function LogActionMenu({ visible, onClose, onSelect }: LogActionMenuProps) {
-  const { t } = useTranslation(["navigation", "today", "common"]);
+  const { t } = useTranslation(["navigation", "today", "meals", "common"]);
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 justify-end" accessibilityViewIsModal>
@@ -41,7 +41,7 @@ export function LogActionMenu({ visible, onClose, onSelect }: LogActionMenuProps
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t("today:meal.logTitle")}
+              accessibilityLabel={t("meals:entry.title")}
               onPress={() => onSelect("meal")}
               className="min-h-touch min-w-touch items-center gap-sm"
             >

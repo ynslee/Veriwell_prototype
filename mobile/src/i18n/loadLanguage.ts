@@ -1,9 +1,9 @@
 import { defaultLanguage, getLanguage } from "./languages";
-import { registerLanguageResources } from "./index";
+import { registerLanguageResources, resources as bundledResources } from "./index";
 import { appConfig } from "../../constants/appConfig";
 import { fetchTranslation } from "./api/translationsApi";
 import { listCachedLanguages, readTranslationCache, removeTranslationCache, writeTranslationCache } from "./api/translationCache";
-import { parseCache, parseTranslation, translationSchemaVersion, validEtag, type TranslationCache } from "./translationBundle";
+import { parseCache, parseTranslation, translationSchemaVersion, validEtag, type TranslationCache, type TranslationTree } from "./translationBundle";
 import { TranslationLoadError } from "./translationErrors";
 
 export { TranslationLoadError } from "./translationErrors";
@@ -47,13 +47,21 @@ function due(code: string, cached: TranslationCache) {
   return Date.now() < last || Date.now() - last >= appConfig.translationRevalidateMs;
 }
 
+function missingGroups(expected: TranslationTree, cached: TranslationTree): boolean {
+  return Object.entries(expected).some(([key, value]) => typeof value !== "string" &&
+    (typeof cached[key] !== "object" || missingGroups(value, cached[key])));
+}
+
 async function ensureLanguage(code: string, force: boolean): Promise<void> {
   if (code === defaultLanguage) return;
   if (!getLanguage(code)) throw new TranslationLoadError("http", 404);
   const cached = await readCache(code);
   if (!cached) { await request(code, null); return; }
   registerLanguageResources(code, cached.resources);
-  if (force || due(code, cached)) void request(code, cached).catch(() => undefined);
+  // New namespaces or reorganized groups refresh once at startup after an app update.
+  // Ignore missing string leaves: the server intentionally filters keys by supported releases.
+  const changedStructure = !lastAttempt.has(code) && missingGroups(bundledResources, cached.resources);
+  if (force || changedStructure || due(code, cached)) void request(code, cached).catch(() => undefined);
 }
 
 // Explicit choices bypass the revalidation throttle; startup and foreground

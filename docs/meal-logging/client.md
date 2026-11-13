@@ -2,6 +2,23 @@
 
 The meal feature lives under `mobile/features/meals/`. The manual editor uses the same food catalogue, preview and saved-meal contracts in live and mock mode. The app's feature pattern is component → hook → service → API client.
 
+Meal-flow UI translations belong to `meals.json` and use `meals:` keys. English
+is bundled; Finnish, Swedish (`sv`) and German are delivered by the translation
+backend. All four files share nested groups for shared actions, entry, form,
+editor, search, ingredients, custom foods, portions, preparation, photos,
+nutrition, symptoms, summary, history, saved confirmation and status/errors.
+For example, fields use `meals:form.name.label`, preparation choices use
+`meals:preparation.methods.boiled`, and macro labels use
+`meals:nutrition.macros.carbs`. Today retains dashboard labels and daily dashboard
+preferences. Meal names supplied by users and food catalogue names remain data,
+separate from UI translations. Known symptom codes use translated UI labels when the vocabulary
+does not provide a label in the selected language; supplied historical labels
+and labels for additional vocabulary codes remain available as fallbacks.
+The translation backend also needs the supported release-key manifest for the
+current keys. A cached language bundle missing a newly bundled namespace or
+nested group refreshes on startup without waiting for the usual revalidation
+interval.
+
 Meal entry opens at `/meals/add` in the authenticated root stack, like glucose
 entry. Both the central Add chooser and Home's Meal action push this route above
 the tabs. Internal Back moves through meal steps; exiting the first step returns

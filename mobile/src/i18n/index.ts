@@ -9,12 +9,13 @@ import auth from "./locales/en/auth.json";
 import glucose from "./locales/en/glucose.json";
 import settings from "./locales/en/settings.json";
 import today from "./locales/en/today.json";
+import meals from "./locales/en/meals.json";
 import history from "./locales/en/history.json";
 import trends from "./locales/en/trends.json";
 import medications from "./locales/en/medications.json";
 import coach from "./locales/en/coach.json";
 
-export const resources = { common, navigation, auth, glucose, settings, today, history, trends, medications, coach };
+export const resources = { common, navigation, auth, glucose, settings, today, meals, history, trends, medications, coach };
 
 const initialResources: Record<string, Record<string, object>> = { [defaultLanguage]: resources };
 

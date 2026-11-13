@@ -1,0 +1,305 @@
+{
+  "actions": {
+    "add": "Lägg till",
+    "edit": "Redigera",
+    "remove": "Ta bort",
+    "back": "Tillbaka",
+    "close": "Stäng",
+    "retry": "Försök igen",
+    "change": "Ändra",
+    "loadMore": "Läs in fler",
+    "reuse": "Använd",
+    "reuseMealLabel": "Använd {{name}}",
+    "review": "Granska måltid",
+    "save": "Spara måltid",
+    "logAnother": "Logga en måltid till",
+    "saveChanges": "Spara ändringar",
+    "done": "Klart"
+  },
+  "entry": {
+    "title": "Logga måltid",
+    "heading": "Börja med det du åt",
+    "description": "Bygg din måltid en ingrediens i taget.",
+    "manual": {
+      "title": "Logga mat manuellt",
+      "description": "Sök efter mat och lägg till ingredienser och portioner.",
+      "action": "Logga manuellt"
+    },
+    "photo": {
+      "title": "Analysera måltiden med AI",
+      "description": "Prova en simulerad bildanalys och granska sedan maten och mängderna.",
+      "action": "Lägg till foto"
+    },
+    "recent": {
+      "title": "Dina senaste måltider",
+      "description": "Använd en tidigare måltid som utgångspunkt.",
+      "empty": "Inga sparade måltider ännu.",
+      "viewAll": "Visa alla sparade måltider"
+    }
+  },
+  "form": {
+    "name": {
+      "label": "Måltidens namn",
+      "placeholder": "T.ex. lunch",
+      "required": "Ange måltidens namn."
+    },
+    "type": {
+      "label": "Typ av måltid",
+      "options": {
+        "breakfast": "Frukost",
+        "lunch": "Lunch",
+        "dinner": "Middag",
+        "snack": "Mellanmål",
+        "other": "Annan"
+      }
+    },
+    "date": {
+      "label": "Datum",
+      "invalid": "Ange ett giltigt datum (DD-MM-ÅÅÅÅ) och en tid som inte ligger i framtiden."
+    },
+    "time": {
+      "label": "Tid"
+    },
+    "hints": {
+      "unsaved": "Ändringarna stannar i formuläret tills du sparar måltiden.",
+      "incomplete": "Fyll i fälten för att fortsätta. Inget har sparats ännu."
+    },
+    "notes": {
+      "label": "Anteckningar",
+      "placeholder": "Lägg till en anteckning om måltiden",
+      "empty": "Inga anteckningar"
+    },
+    "advanced": "Fler uppgifter"
+  },
+  "editor": {
+    "addTitle": "Lägg till måltid",
+    "editTitle": "Redigera sparad måltid",
+    "editDescription": "Uppdatera måltidens uppgifter och portioner.",
+    "reuseDescription": "Anpassa en kopia av måltiden innan du sparar den som en ny måltid.",
+    "editHint": "Ändringarna tillämpas när du trycker på Spara ändringar.",
+    "reuseHint": "Nytt utkast · Den ursprungliga måltiden ändras inte."
+  },
+  "search": {
+    "title": "Sök ingredienser",
+    "label": "Sök mat eller ingredienser",
+    "placeholder": "T.ex. ris",
+    "results": "Sökresultat",
+    "loading": "Läser in mat",
+    "empty": "Ingen mat hittades. Prova en annan sökning eller lägg till en egen ingrediens.",
+    "choosePortion": "Välj portion · Mat från databasen",
+    "missingIngredient": "Hittar du inte ingrediensen?",
+    "minimum": "Ange minst två tecken för att söka efter mat.",
+    "partial": "Det gick inte att söka i alla matkällor. Försök igen för att se fler resultat."
+  },
+  "ingredients": {
+    "addLabel": "Lägg till {{name}}",
+    "editLabel": "Redigera {{name}}",
+    "removeLabel": "Ta bort {{name}}",
+    "count_one": "Din måltid · {{count}} ingrediens",
+    "count_other": "Din måltid · {{count}} ingredienser",
+    "empty": "Lägg till minst en ingrediens för att granska måltiden.",
+    "editorCount_one": "Ingredienser · {{count}}",
+    "editorCount_other": "Ingredienser · {{count}}",
+    "addAction": "Lägg till ingrediens"
+  },
+  "customFood": {
+    "add": "Lägg till egen ingrediens",
+    "notice": "Du kan spara egen mat utan näringsvärden, men dess näringsinnehåll förblir otillgängligt.",
+    "nameLabel": "Ingrediensens namn",
+    "choosePortion": "Välj portion",
+    "label": "Egen mat",
+    "demoLabel": "Exempel på matpost",
+    "error": "Det gick inte att skapa egen mat. Försök igen."
+  },
+  "portion": {
+    "title": "Ingrediensens portion",
+    "question": "Hur mycket åt du?",
+    "amountLabel": "Mängd",
+    "unitLabel": "Enhet",
+    "units": {
+      "grams": "Gram (g)",
+      "millilitres": "Milliliter",
+      "serving": "Portion"
+    },
+    "invalid": "Ange en positiv mängd på högst 10 000 i den valda enheten.",
+    "totalWeight": "Total mängd: {{value}} g",
+    "definitionWeight": "1 × {{label}} = {{value}} g",
+    "sizeLabel": "Portionsstorlek",
+    "nutritionTitle": "För denna portion",
+    "editHint": "Du kan ändra portionen senare i måltiden.",
+    "updateAction": "Uppdatera ingrediens",
+    "addAction": "Lägg till i måltid",
+    "backAction": "Tillbaka till ingredienser",
+    "gramsValue": "{{value}} g",
+    "amountValue": "{{value}} {{unit}}",
+    "weightUnavailable": "Vikt saknas"
+  },
+  "preparation": {
+    "label": "Tillagningssätt",
+    "changeLabel": "Ändra tillagningssätt",
+    "methods": {
+      "boiled": "Kokt",
+      "grilled": "Grillad",
+      "steamed": "Ångkokt",
+      "raw": "Rå",
+      "other": "Annat",
+      "fried": "Stekt",
+      "baked": "Ugnstillagad",
+      "unknown": "Inte angivet"
+    },
+    "chooseFood": "Välj den mat som motsvarar det du åt. Dess näringsvärden ersätter den nuvarande matens värden.",
+    "weightNotice": "Mängden avser vikten efter tillagning. Lägg till extra olja och andra ingredienser separat om de inte ingår i den valda maten.",
+    "searchLabel": "Sök tillagad mat",
+    "empty": "Ingen matchande mat för denna tillagning. Prova en annan sökning eller behåll nuvarande mat.",
+    "selectLabel": "Använd {{name}}",
+    "weightRequired": "Ange en giltig vikt innan du väljer annan tillagad mat."
+  },
+  "photo": {
+    "header": "Måltidsfoto",
+    "title": "Lägg till ett måltidsfoto",
+    "description": "Se till att hela tallriken syns.",
+    "previewLabel": "Ditt måltidsfoto",
+    "simulationNotice": "Kamera och galleri simuleras i denna gränssnittsprototyp.",
+    "takeAction": "Ta foto (demo)",
+    "galleryAction": "Välj från galleri (demo)",
+    "analyseAction": "Analysera foto",
+    "retakeAction": "Ta om fotot",
+    "retake": {
+      "choiceHint": "Vill du analysera måltiden igen med ett nytt foto, eller bara byta foto och behålla din nuvarande beskrivning och dina ingredienser?",
+      "reanalyseAction": "Nytt foto och ny analys",
+      "replaceAction": "Ta bara ett nytt foto",
+      "replaceHint": "Välj ett nytt foto. Din nuvarande beskrivning och dina ingredienser behålls."
+    },
+    "chooseAnotherAction": "Välj ett annat foto",
+    "nextHint": "Du kan granska och korrigera beskrivningen i nästa steg.",
+    "confirmation": {
+      "header": "Bekräfta måltid",
+      "title": "Ser det här rätt ut?",
+      "aiLabel": "AI-beskrivning",
+      "descriptionLabel": "Måltidsbeskrivning",
+      "exampleDescription": "En skål fullkornsris med grillat kycklingbröst och skivad avokado.",
+      "editHint": "Ändra mat, portioner eller tillagningssätt innan du fortsätter.",
+      "exampleHint": "Till exempel: kycklingen är stekt och det finns ingen avokado.",
+      "demoNotice": "Endast demo · Beskrivningen stannar i detta flöde. Analysen ger fasta exempelingredienser som du kan ändra på nästa skärm.",
+      "action": "Bekräfta och analysera",
+      "required": "Ange måltidsbeskrivningen."
+    },
+    "analysis": {
+      "loading": "Förbereder demoanalys…",
+      "error": "Demoanalysen misslyckades. Försök igen eller logga måltiden manuellt.",
+      "header": "Granska fotoresultat",
+      "title": "Kontrollera vad vi hittade",
+      "notice": "Simulerad AI-uppskattning · Granska mat och mängder innan du sparar.",
+      "count_one": "{{count}} föreslagen ingrediens",
+      "count_other": "{{count}} föreslagna ingredienser",
+      "empty": "Inga förslag återstår. Lägg till ingredienser manuellt.",
+      "addMissing": "Lägg till saknad ingrediens"
+    }
+  },
+  "nutrition": {
+    "gi": {
+      "title": "Uppskattat GI-värde",
+      "illustrativeNotice": "Exempel på näringsuppskattning",
+      "infoLabel": "Om uppskattat GI",
+      "demoCategory": "Måttligt · Demo",
+      "unavailable": "Inte tillgängligt",
+      "demoNotice": "Fast exempelvärde för denna demomåltid, inte ett beräknat GI eller en prognos för ditt glukossvar.",
+      "unavailableNotice": "Denna prototyp saknar validerade GI-data för måltider. Inget GI beräknas för denna måltid.",
+      "explanation": "GI visas bara när måltidssammanfattningen innehåller en uppskattning som stöds. Annars är värdet inte tillgängligt.",
+      "value": "{{value}} ({{category}})",
+      "sourceNotice": "GI-uppskattningen kommer från måltidssammanfattningen."
+    },
+    "macros": {
+      "title": "Måltidens sammansättning",
+      "basis": "Andel av makronäringsämnenas totala vikt",
+      "carbs": "Kolhydrater",
+      "protein": "Protein",
+      "fat": "Fett",
+      "value": "{{value}} g · {{ratio}}",
+      "unit": "g"
+    },
+    "energy": {
+      "showCalories": "Visa kalorier",
+      "showEnergy": "Visa energi",
+      "calorieValue": "Uppskattad energi: {{value}} kcal",
+      "kcalUnit": "kcal",
+      "empty": "Lägg till ingredienser för att se en energiuppskattning.",
+      "sourceNotice": "Energi från de valda livsmedlens näringsdata.",
+      "unavailable": "Energi är inte tillgänglig eftersom en eller flera ingredienser saknar näringsuppgifter.",
+      "value": "Energi: {{value}} {{unit}}"
+    },
+    "preferences": {
+      "title": "Visningsinställningar för näringsdata",
+      "description": "Energivisning är valfri. Den ändrar inte måltidens sparade näringsvärden.",
+      "error": "Det gick inte att spara visningsinställningen. Försök igen."
+    },
+    "unavailable": "Fullständiga näringsvärden kan inte beräknas eftersom en eller flera ingredienser saknar näringsuppgifter.",
+    "previewError": "Det gick inte att beräkna måltiden. Kontrollera ingredienser och portioner och försök igen.",
+    "demoNotice": "Exempel på näringsvärden från lokala demodata.",
+    "compositionNotice": "Exempel på näringsvärden",
+    "snapshotNotice": "Näringsvärdena baseras på valda livsmedel och portioner. Saknade värden förblir otillgängliga."
+  },
+  "symptoms": {
+    "title": "Symtom / Hur du mår",
+    "none": "Inga symtom",
+    "hint": "Valfritt · Välj alla som stämmer",
+    "unanswered": "Inte registrerat",
+    "loadError": "Det gick inte att läsa in symtomvalen.",
+    "labels": {
+      "bloating": "Uppblåsthet",
+      "fatigue": "Trötthet",
+      "brain_fog": "Hjärndimma",
+      "heartburn": "Halsbränna",
+      "nausea": "Illamående",
+      "headache": "Huvudvärk",
+      "energy_boost": "Ökad energi",
+      "stomach_cramp": "Magkramper",
+      "skin_flush": "Hudrodnad",
+      "joint_pain": "Ledvärk",
+      "good_mood": "Gott humör",
+      "sluggish": "Orkeslöshet"
+    }
+  },
+  "summary": {
+    "title": "Måltidssammanfattning"
+  },
+  "history": {
+    "title": "Sparade måltider",
+    "viewLabel": "Visa sparad måltid",
+    "editLabel": "Redigera {{name}}",
+    "searchLabel": "Sök bland inlästa måltider",
+    "searchPlaceholder": "Måltidens namn eller ingrediens",
+    "emptySearch": "Inga matchande måltider bland de inlästa resultaten.",
+    "loadError": "Det gick inte att läsa in sparade måltider.",
+    "refreshError": "Det gick inte att uppdatera sparade måltider. Tidigare inlästa måltider visas fortfarande.",
+    "loadingMeal": "Läser in måltid",
+    "mealError": "Det gick inte att läsa in måltiden. Den kan ha tagits bort.",
+    "delete": {
+      "label": "Ta bort {{name}}",
+      "title": "Ta bort måltiden?",
+      "confirmation": "Vill du verkligen ta bort ”{{name}}” från dina sparade måltider?",
+      "cancel": "Avbryt",
+      "confirm": "Ta bort måltid",
+      "error": "Det gick inte att ta bort måltiden. Försök igen."
+    }
+  },
+  "saved": {
+    "title": "Måltiden sparad",
+    "demoNotice": "Måltiden är sparad för denna appsession. Den återställs när appen laddas om.",
+    "notice": "Måltiden har sparats på ditt konto.",
+    "updatedTitle": "Måltiden uppdaterad",
+    "updatedDemoNotice": "Ändringarna är sparade för denna appsession. De återställs när appen laddas om."
+  },
+  "status": {
+    "connected": "Måltider sparas på ditt konto.",
+    "demo": "Demoläge · Måltider sparas i minnet tills appen laddas om. Ingen serveranslutning.",
+    "saving": "Sparar…",
+    "signInRequired": "Logga in för att söka efter mat och spara måltider."
+  },
+  "errors": {
+    "save": "Det gick inte att spara måltiden. Kontrollera uppgifterna och anslutningen och försök igen.",
+    "ingredientUnavailable": "Denna sparade ingrediens kan inte längre redigeras. Du kan behålla de sparade värdena eller ersätta ingrediensen med annan mat.",
+    "conflict": "Måltiden har ändrats på annat håll. Läs in den igen innan du redigerar. Omladdningen ersätter osparade ändringar.",
+    "reloadAction": "Läs in måltiden igen"
+  }
+}

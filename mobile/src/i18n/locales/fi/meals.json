@@ -1,0 +1,305 @@
+{
+  "actions": {
+    "add": "Lisää",
+    "edit": "Muokkaa",
+    "remove": "Poista",
+    "back": "Takaisin",
+    "close": "Sulje",
+    "retry": "Yritä uudelleen",
+    "change": "Vaihda",
+    "loadMore": "Lataa lisää",
+    "reuse": "Käytä",
+    "reuseMealLabel": "Käytä ateriaa {{name}}",
+    "review": "Tarkista ateria",
+    "save": "Tallenna ateria",
+    "logAnother": "Kirjaa toinen ateria",
+    "saveChanges": "Tallenna muutokset",
+    "done": "Valmis"
+  },
+  "entry": {
+    "title": "Kirjaa ateria",
+    "heading": "Aloita siitä, mitä söit",
+    "description": "Kokoa ateria ainesosa kerrallaan.",
+    "manual": {
+      "title": "Kirjaa ruoka käsin",
+      "description": "Hae ruokia ja lisää ainesosat sekä annosmäärät.",
+      "action": "Kirjaa käsin"
+    },
+    "photo": {
+      "title": "Analysoi ateria tekoälyllä",
+      "description": "Kokeile simuloitua kuva-analyysia ja tarkista sitten ruoat ja määrät.",
+      "action": "Lisää kuva"
+    },
+    "recent": {
+      "title": "Viimeisimmät ateriasi",
+      "description": "Käytä aiempaa ateriaa uuden pohjana.",
+      "empty": "Ei vielä tallennettuja aterioita.",
+      "viewAll": "Näytä kaikki tallennetut ateriat"
+    }
+  },
+  "form": {
+    "name": {
+      "label": "Aterian nimi",
+      "placeholder": "Esim. lounas",
+      "required": "Anna aterian nimi."
+    },
+    "type": {
+      "label": "Ateriatyyppi",
+      "options": {
+        "breakfast": "Aamiainen",
+        "lunch": "Lounas",
+        "dinner": "Päivällinen",
+        "snack": "Välipala",
+        "other": "Muu"
+      }
+    },
+    "date": {
+      "label": "Päivämäärä",
+      "invalid": "Anna kelvollinen päivämäärä (PP-KK-VVVV) ja kellonaika, joka ei ole tulevaisuudessa."
+    },
+    "time": {
+      "label": "Kellonaika"
+    },
+    "hints": {
+      "unsaved": "Muutokset säilyvät tässä lomakkeessa, kunnes tallennat aterian.",
+      "incomplete": "Täytä kentät jatkaaksesi. Mitään ei ole vielä tallennettu."
+    },
+    "notes": {
+      "label": "Muistiinpanot",
+      "placeholder": "Lisää muistiinpano ateriasta",
+      "empty": "Ei muistiinpanoja"
+    },
+    "advanced": "Lisätiedot"
+  },
+  "editor": {
+    "addTitle": "Lisää ateria",
+    "editTitle": "Muokkaa tallennettua ateriaa",
+    "editDescription": "Päivitä aterian tiedot ja annosmäärät.",
+    "reuseDescription": "Muokkaa aterian kopiota ennen sen tallentamista uutena ateriana.",
+    "editHint": "Muutokset tulevat voimaan, kun valitset Tallenna muutokset.",
+    "reuseHint": "Uusi luonnos · Alkuperäinen ateria säilyy ennallaan."
+  },
+  "search": {
+    "title": "Hae ainesosia",
+    "label": "Hae ruokia tai ainesosia",
+    "placeholder": "Esim. riisi",
+    "results": "Löydetyt ruoat",
+    "loading": "Ladataan ruokia",
+    "empty": "Ruokia ei löytynyt. Kokeile toista hakua tai lisää oma ainesosa.",
+    "choosePortion": "Valitse annos · Tietokannan ruoka",
+    "missingIngredient": "Etkö löydä ainesosaa?",
+    "minimum": "Kirjoita vähintään kaksi merkkiä hakeaksesi ruokia.",
+    "partial": "Kaikista ruokalähteistä ei voitu hakea tietoja. Yritä uudelleen nähdäksesi lisää tuloksia."
+  },
+  "ingredients": {
+    "addLabel": "Lisää {{name}}",
+    "editLabel": "Muokkaa ainesosaa {{name}}",
+    "removeLabel": "Poista {{name}}",
+    "count_one": "Ateriasi · {{count}} ainesosa",
+    "count_other": "Ateriasi · {{count}} ainesosaa",
+    "empty": "Lisää vähintään yksi ainesosa tarkistaaksesi aterian.",
+    "editorCount_one": "Ainesosat · {{count}}",
+    "editorCount_other": "Ainesosat · {{count}}",
+    "addAction": "Lisää ainesosa"
+  },
+  "customFood": {
+    "add": "Lisää oma ainesosa",
+    "notice": "Voit tallentaa oman ruoan ilman ravintoarvoja, mutta sen ravintosisältöä ei voida näyttää.",
+    "nameLabel": "Ainesosan nimi",
+    "choosePortion": "Valitse annos",
+    "label": "Oma ruoka",
+    "demoLabel": "Esimerkkiruoka",
+    "error": "Omaa ruokaa ei voitu luoda. Yritä uudelleen."
+  },
+  "portion": {
+    "title": "Ainesosan annos",
+    "question": "Kuinka paljon söit?",
+    "amountLabel": "Määrä",
+    "unitLabel": "Yksikkö",
+    "units": {
+      "grams": "Grammat (g)",
+      "millilitres": "Millilitrat",
+      "serving": "Annos"
+    },
+    "invalid": "Anna positiivinen määrä, enintään 10 000 valitussa yksikössä.",
+    "totalWeight": "Kokonaismäärä: {{value}} g",
+    "definitionWeight": "1 × {{label}} = {{value}} g",
+    "sizeLabel": "Annoskoko",
+    "nutritionTitle": "Tälle annokselle",
+    "editHint": "Voit muokata tätä annosta myöhemmin aterian tiedoissa.",
+    "updateAction": "Päivitä ainesosa",
+    "addAction": "Lisää ateriaan",
+    "backAction": "Takaisin ainesosiin",
+    "gramsValue": "{{value}} g",
+    "amountValue": "{{value}} {{unit}}",
+    "weightUnavailable": "Paino ei ole saatavilla"
+  },
+  "preparation": {
+    "label": "Valmistustapa",
+    "changeLabel": "Vaihda valmistustapaa",
+    "methods": {
+      "boiled": "Keitetty",
+      "grilled": "Grillattu",
+      "steamed": "Höyrytetty",
+      "raw": "Raaka",
+      "other": "Muu",
+      "fried": "Paistettu",
+      "baked": "Uunissa kypsennetty",
+      "unknown": "Ei määritetty"
+    },
+    "chooseFood": "Valitse syömääsi ruokaa vastaava vaihtoehto. Sen ravintoarvot korvaavat nykyisen ruoan arvot.",
+    "weightNotice": "Määrä tarkoittaa painoa valmistuksen jälkeen. Lisää ylimääräinen öljy ja muut ainesosat erikseen, elleivät ne sisälly valittuun ruokaan.",
+    "searchLabel": "Hae valmistettuja ruokia",
+    "empty": "Tälle valmistustavalle ei löytynyt vastaavia ruokia. Muuta hakua tai säilytä nykyinen ruoka.",
+    "selectLabel": "Käytä: {{name}}",
+    "weightRequired": "Anna kelvollinen paino ennen toisen valmistetun ruoan valintaa."
+  },
+  "photo": {
+    "header": "Ateriakuva",
+    "title": "Lisää kuva ateriasta",
+    "description": "Varmista, että koko lautanen näkyy kuvassa.",
+    "previewLabel": "Ateriasi kuva",
+    "simulationNotice": "Kameran ja gallerian käyttöä simuloidaan tässä käyttöliittymädemossa.",
+    "takeAction": "Ota kuva (demo)",
+    "galleryAction": "Valitse galleriasta (demo)",
+    "analyseAction": "Analysoi kuva",
+    "retakeAction": "Ota uusi kuva",
+    "retake": {
+      "choiceHint": "Haluatko analysoida aterian uudelleen uuden kuvan perusteella vai vaihtaa vain kuvan ja säilyttää nykyisen kuvauksen ja ainesosat?",
+      "reanalyseAction": "Uusi kuva ja uusi analyysi",
+      "replaceAction": "Ota vain uusi kuva",
+      "replaceHint": "Valitse korvaava kuva. Nykyinen kuvaus ja ainesosat säilytetään."
+    },
+    "chooseAnotherAction": "Valitse toinen kuva",
+    "nextHint": "Voit seuraavaksi tarkistaa ja korjata kuvauksen.",
+    "confirmation": {
+      "header": "Vahvista ateria",
+      "title": "Näyttääkö tämä oikealta?",
+      "aiLabel": "Tekoälyn kuvaus",
+      "descriptionLabel": "Aterian kuvaus",
+      "exampleDescription": "Kulhollinen täysjyväriisiä, grillattua broilerin rintafileetä ja viipaloitua avokadoa.",
+      "editHint": "Muokkaa ruokia, määriä tai valmistustapaa ennen jatkamista.",
+      "exampleHint": "Esimerkiksi: broileri on paistettu, eikä annoksessa ole avokadoa.",
+      "demoNotice": "Vain demo · Kuvaus säilyy vain tässä työnkulussa. Analyysi palauttaa kiinteät esimerkkiainekset, joita voit muokata seuraavassa näkymässä.",
+      "action": "Vahvista ja analysoi",
+      "required": "Anna aterian kuvaus."
+    },
+    "analysis": {
+      "loading": "Valmistellaan esimerkkianalyysia…",
+      "error": "Esimerkkianalyysi epäonnistui. Yritä uudelleen tai kirjaa ateria käsin.",
+      "header": "Tarkista kuvan tulokset",
+      "title": "Tarkista, mitä löysimme",
+      "notice": "Simuloitu tekoälyarvio · Tarkista ruoat ja määrät ennen tallennusta.",
+      "count_one": "{{count}} ehdotettu ainesosa",
+      "count_other": "{{count}} ehdotettua ainesosaa",
+      "empty": "Ehdotuksia ei ole jäljellä. Lisää ainesosia käsin.",
+      "addMissing": "Lisää puuttuva ainesosa"
+    }
+  },
+  "nutrition": {
+    "gi": {
+      "title": "Arvioitu GI-arvo",
+      "illustrativeNotice": "Esimerkki ravintoarviosta",
+      "infoLabel": "Tietoa arvioidusta GI-arvosta",
+      "demoCategory": "Keskitaso · Demo",
+      "unavailable": "Ei saatavilla",
+      "demoNotice": "Tämän esimerkkiaterian kiinteä arvo ei ole laskettu GI-arvo eikä ennuste glukoosivasteestasi.",
+      "unavailableNotice": "Tässä prototyypissä ei ole validoituja aterioiden GI-tietoja. Tälle aterialle ei lasketa GI-arviota.",
+      "explanation": "GI näytetään vain, jos aterian yhteenveto sisältää tuetun arvion. Muuten arvo ei ole saatavilla.",
+      "value": "{{value}} ({{category}})",
+      "sourceNotice": "GI-arvio tulee aterian yhteenvedosta."
+    },
+    "macros": {
+      "title": "Aterian koostumus",
+      "basis": "Osuus makroravinteiden kokonaispainosta",
+      "carbs": "Hiilihydraatit",
+      "protein": "Proteiini",
+      "fat": "Rasva",
+      "value": "{{value}} g · {{ratio}}",
+      "unit": "g"
+    },
+    "energy": {
+      "showCalories": "Näytä kalorit",
+      "showEnergy": "Näytä energia",
+      "calorieValue": "Arvioitu energia: {{value}} kcal",
+      "kcalUnit": "kcal",
+      "empty": "Lisää ainesosia nähdäksesi energia-arvion.",
+      "sourceNotice": "Energia perustuu valittujen ruokien ravintoarvoihin.",
+      "unavailable": "Energiaa ei voida näyttää, koska yhden tai useamman ainesosan ravintoarvot puuttuvat.",
+      "value": "Energia: {{value}} {{unit}}"
+    },
+    "preferences": {
+      "title": "Ravintotietojen näyttöasetukset",
+      "description": "Energian näyttäminen on valinnaista. Se ei muuta aterian tallennettuja ravintoarvoja.",
+      "error": "Näyttöasetusta ei voitu tallentaa. Yritä uudelleen."
+    },
+    "unavailable": "Kaikkia ravintoarvoja ei voida laskea, koska yhden tai useamman ainesosan ravintoarvot puuttuvat.",
+    "previewError": "Aterian ravintoarvoja ei voitu laskea. Tarkista ainesosat ja määrät ja yritä uudelleen.",
+    "demoNotice": "Esimerkkiravintoarvot paikallisista demotiedoista.",
+    "compositionNotice": "Esimerkkiravintoarvot",
+    "snapshotNotice": "Ravintoarvot perustuvat valittuihin ruokiin ja määriin. Puuttuvia arvoja ei korvata arvioilla."
+  },
+  "symptoms": {
+    "title": "Oireet / Vointi",
+    "none": "Ei oireita",
+    "hint": "Valinnainen · Valitse kaikki sopivat",
+    "unanswered": "Ei kirjattu",
+    "loadError": "Oirevaihtoehtoja ei voitu ladata.",
+    "labels": {
+      "bloating": "Turvotus",
+      "fatigue": "Väsymys",
+      "brain_fog": "Aivosumu",
+      "heartburn": "Närästys",
+      "nausea": "Pahoinvointi",
+      "headache": "Päänsärky",
+      "energy_boost": "Lisää energiaa",
+      "stomach_cramp": "Vatsakrampit",
+      "skin_flush": "Ihon punoitus",
+      "joint_pain": "Nivelkipu",
+      "good_mood": "Hyvä mieliala",
+      "sluggish": "Vetämätön olo"
+    }
+  },
+  "summary": {
+    "title": "Aterian yhteenveto"
+  },
+  "history": {
+    "title": "Tallennetut ateriat",
+    "viewLabel": "Näytä tallennettu ateria",
+    "editLabel": "Muokkaa ateriaa {{name}}",
+    "searchLabel": "Hae ladatuista aterioista",
+    "searchPlaceholder": "Aterian nimi tai ainesosa",
+    "emptySearch": "Ladatuista aterioista ei löytynyt osumia.",
+    "loadError": "Tallennettuja aterioita ei voitu ladata.",
+    "refreshError": "Tallennettuja aterioita ei voitu päivittää. Aiemmin ladatut ateriat näkyvät edelleen.",
+    "loadingMeal": "Ladataan ateriaa",
+    "mealError": "Ateriaa ei voitu ladata. Se on saatettu poistaa.",
+    "delete": {
+      "label": "Poista ateria {{name}}",
+      "title": "Poistetaanko ateria?",
+      "confirmation": "Haluatko varmasti poistaa aterian ”{{name}}” tallennetuista aterioistasi?",
+      "cancel": "Peruuta",
+      "confirm": "Poista ateria",
+      "error": "Ateriaa ei voitu poistaa. Yritä uudelleen."
+    }
+  },
+  "saved": {
+    "title": "Ateria tallennettu",
+    "demoNotice": "Ateriasi on tallennettu tähän istuntoon. Se poistuu, kun sovellus ladataan uudelleen.",
+    "notice": "Ateriasi on tallennettu tilillesi.",
+    "updatedTitle": "Ateria päivitetty",
+    "updatedDemoNotice": "Muutokset on tallennettu tähän istuntoon. Ne poistuvat, kun sovellus ladataan uudelleen."
+  },
+  "status": {
+    "connected": "Ateriat tallennetaan tilillesi.",
+    "demo": "Demotila · Ateriat säilyvät muistissa sovelluksen uudelleenlataukseen asti. Ei palvelinyhteyttä.",
+    "saving": "Tallennetaan…",
+    "signInRequired": "Kirjaudu sisään hakeaksesi ruokia ja tallentaaksesi aterioita."
+  },
+  "errors": {
+    "save": "Ateriaa ei voitu tallentaa. Tarkista tiedot ja verkkoyhteys ja yritä uudelleen.",
+    "ingredientUnavailable": "Tätä tallennettua ainesosaa ei voi enää muokata. Voit säilyttää sen tallennetut arvot tai korvata sen toisella ruoalla.",
+    "conflict": "Ateriaa on muutettu muualla. Lataa se uudelleen ennen muokkaamista. Uudelleenlataus korvaa tallentamattomat muutokset.",
+    "reloadAction": "Lataa ateria uudelleen"
+  }
+}

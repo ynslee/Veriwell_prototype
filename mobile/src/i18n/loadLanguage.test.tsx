@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Text } from "react-native";
 import { useTranslation } from "react-i18next";
-import i18n from "./index";
+import i18n, { resources as bundledResources } from "./index";
 import { loadLanguage, restoreLanguage, pruneTranslationCache } from "./loadLanguage";
 import { translationSchemaVersion, maxTranslationBytes } from "./translationBundle";
 
@@ -120,6 +120,16 @@ it("throttles startup/foreground revalidation but explicit selection bypasses it
   await restoreLanguage("fi"); expect(fetchMock).not.toHaveBeenCalled();
   await loadLanguage("fi"); await flush(); expect(fetchMock).toHaveBeenCalledTimes(1);
   await restoreLanguage("fi"); expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+it("refreshes a recent cache missing a newly added feature namespace once on startup", async () => {
+  const previous = Object.fromEntries(Object.keys(bundledResources).filter(namespace => namespace !== "meals").map(namespace => [namespace, {}]));
+  await AsyncStorage.setItem("app.i18n.bundle.sv", JSON.stringify(cache({ resources: previous, lastCheckedAt: Date.now() })));
+  fetchMock.mockResolvedValue(response(200, { lang: "sv", resources: { ...previous, meals: { form: { name: { label: "Måltidens namn" } } } } }, '"with-meals"'));
+  await restoreLanguage("sv"); await flush();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(i18n.getResource("sv", "meals", "form.name.label")).toBe("Måltidens namn");
+  await restoreLanguage("sv"); expect(fetchMock).toHaveBeenCalledTimes(1);
+  for (const namespace of Object.keys(bundledResources)) i18n.removeResourceBundle("sv", namespace);
 });
 it("prunes only translation entries outside active and explicit preference", async () => {
   for (const code of ["fi", "sv", "de"]) await AsyncStorage.setItem(`app.i18n.bundle.${code}`, "entry");

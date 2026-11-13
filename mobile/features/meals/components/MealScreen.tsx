@@ -30,18 +30,18 @@ function MealPreview({ accountId, onExit }: MealScreenProps) {
 
 export function MealFlowScreen({ accountId, backend, initialMeal, onExit }: { accountId: string; backend?: MealBackend; initialMeal?: Meal; onExit?: () => void }) {
   const m = useMealFlow(accountId, onExit, backend, initialMeal);
-  const titles = { editor: m.session.editor?.mode === "edit" ? m.t("today:meal.editSavedTitle") : m.t("today:meal.addMealTitle"), log: m.t("today:meal.logTitle"), search: m.t("today:meal.searchTitle"), portion: m.t("today:meal.portionTitle"), photo: m.t("today:meal.photoHeader"), "photo-confirm": m.t("today:meal.confirmPhotoHeader"), analysis: m.t("today:meal.reviewPhoto"), summary: m.t("today:meal.summaryTitle"), saved: m.savedWasEdit ? m.t("today:meal.updatedTitle") : m.t("today:meal.savedTitle"), history: m.t("today:meal.history") };
+  const titles = { editor: m.session.editor?.mode === "edit" ? m.t("meals:editor.editTitle") : m.t("meals:editor.addTitle"), log: m.t("meals:entry.title"), search: m.t("meals:search.title"), portion: m.t("meals:portion.title"), photo: m.t("meals:photo.header"), "photo-confirm": m.t("meals:photo.confirmation.header"), analysis: m.t("meals:photo.analysis.header"), summary: m.t("meals:summary.title"), saved: m.savedWasEdit ? m.t("meals:saved.updatedTitle") : m.t("meals:saved.title"), history: m.t("meals:history.title") };
   return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
     <ScreenContainer maxWidth="form" scrollViewRef={m.scrollViewRef}>
       <View pointerEvents={m.saving ? "none" : "auto"} className="gap-lg pb-lg">
         <View className="flex-row items-center gap-sm">
-          <Pressable accessibilityRole="button" accessibilityLabel={m.t("today:meal.back")} onPress={m.back} className="size-touch-compact items-center justify-center"><ArrowLeftIcon size={sizing["icon-md"]} color={colors.primary} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={m.t("meals:actions.back")} onPress={m.back} className="size-touch-compact items-center justify-center"><ArrowLeftIcon size={sizing["icon-md"]} color={colors.primary} /></Pressable>
           <Text accessibilityRole="header" variant="title" className="min-w-0 flex-1">{titles[m.step]}</Text>
         </View>
-        <Text variant="caption" tone="muted">{m.isMockMode ? m.t("today:meal.demoNotice") : m.t(m.connected ? "today:meal.realModeNotice" : "today:meal.connectionRequired")}</Text>
-        {m.error === "ingredient" || m.error === "custom" ? <Text variant="small" tone="danger" accessibilityRole="alert">{m.t(m.error === "ingredient" ? "today:meal.ingredientUnavailable" : "today:meal.customError")}</Text> : null}
-        {m.error === "conflict" ? <><Text variant="small" tone="danger" accessibilityRole="alert">{m.t("today:meal.conflictError")}</Text><MealAction secondary label={m.t("today:meal.reloadMeal")} onPress={() => { void m.reloadEditor(); }} /></> : null}
-        {m.saving ? <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{m.t("today:meal.savingMessage")}</Text> : null}
+        <Text variant="caption" tone="muted">{m.isMockMode ? m.t("meals:status.demo") : m.t(m.connected ? "meals:status.connected" : "meals:status.signInRequired")}</Text>
+        {m.error === "ingredient" || m.error === "custom" ? <Text variant="small" tone="danger" accessibilityRole="alert">{m.t(m.error === "ingredient" ? "meals:errors.ingredientUnavailable" : "meals:customFood.error")}</Text> : null}
+        {m.error === "conflict" ? <><Text variant="small" tone="danger" accessibilityRole="alert">{m.t("meals:errors.conflict")}</Text><MealAction secondary label={m.t("meals:errors.reloadAction")} onPress={() => { void m.reloadEditor(); }} /></> : null}
+        {m.saving ? <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{m.t("meals:status.saving")}</Text> : null}
         {m.step === "editor" ? <MealEditor model={m} /> : null}
         {m.step === "log" ? <LogMeal model={m} /> : null}
         {m.step === "search" ? <ManualMeal model={m} /> : null}
@@ -54,7 +54,7 @@ export function MealFlowScreen({ accountId, backend, initialMeal, onExit }: { ac
       </View>
     </ScreenContainer>
     {m.step === "editor" ? <View className="border-t border-border bg-background"><SafeAreaView edges={["left", "right", "bottom"]}><View className="px-screen-x py-md md:px-xxl lg:px-3xl">
-      <Container maxWidth="form"><MealAction label={m.session.editor?.mode === "edit" ? m.t("today:meal.saveChanges") : m.t("today:meal.reviewMeal")}
+      <Container maxWidth="form"><MealAction label={m.session.editor?.mode === "edit" ? m.t("meals:actions.saveChanges") : m.t("meals:actions.review")}
         onPress={m.session.editor?.mode === "edit" ? m.save : m.review} disabled={m.saving || !m.metadataValid || !m.session.draft.ingredients.length || (m.session.editor?.mode === "edit" && !m.canSave)} /></Container>
     </View></SafeAreaView></View> : null}
   </KeyboardAvoidingView>;

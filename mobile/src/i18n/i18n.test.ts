@@ -19,7 +19,10 @@ it("initializes synchronously with only bundled English namespaces", () => {
   expect(i18n.options.fallbackLng).toEqual(["en"]);
   expect(i18n.options.interpolation?.escapeValue).toBe(false);
   expect(Object.keys(i18n.store.data)).toEqual(["en"]);
-  expect(Object.keys(resources)).toHaveLength(10);
+  expect(Object.keys(resources)).toHaveLength(11);
+  expect(resources).toHaveProperty("meals.form.name.label", "Meal name");
+  expect(resources.today).not.toHaveProperty("meal");
+  expect(t("meals:form.name.label")).toBe("Meal name");
   expect(i18n.services.backendConnector.backend).toBeFalsy();
 });
 

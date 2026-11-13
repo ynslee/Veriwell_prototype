@@ -16,7 +16,7 @@ import type { CookingMethod, Food, Meal, PortionDefinition, PortionInput } from 
 import { localizeFood } from "../services/foodLanguage";
 
 export function useMealFlow(accountId: string, onExit?: () => void, suppliedBackend?: MealBackend, initialMeal?: Meal) {
-  const { t, i18n } = useTranslation(["today", "common"]);
+  const { t, i18n } = useTranslation(["meals", "common"]);
   const fallback = useMealBackend(suppliedBackend ? undefined : accountId, undefined);
   const backend = suppliedBackend ?? fallback;
   const client = useQueryClient();
@@ -183,7 +183,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   }
   function preparePhotoReview() {
     if (!appConfig.useMocks || !photo || analysing) return;
-    if (!photoDescription) setPhotoDescription(t("today:meal.demoPhotoDescription"));
+    if (!photoDescription) setPhotoDescription(t("meals:photo.confirmation.exampleDescription"));
     go("photo-confirm");
   }
   function requestRetakePhoto() {
@@ -307,7 +307,13 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     if (index < 0) symptomOptions.push({ code: row.symptomCode, localizedLabels: row.labelSnapshot, vocabularyVersion: row.vocabularyVersion, retiredAt: "historical" });
     else if (viewed) symptomOptions[index] = { ...symptomOptions[index], localizedLabels: row.labelSnapshot };
   }
-  const language = (i18n.resolvedLanguage ?? i18n.language).split("-")[0];
+  const language = i18n.language.toLowerCase().split(/[-_]/)[0];
+  const symptomLabels: Record<string, string> = {
+    bloating: t("meals:symptoms.labels.bloating"), fatigue: t("meals:symptoms.labels.fatigue"), brain_fog: t("meals:symptoms.labels.brain_fog"),
+    heartburn: t("meals:symptoms.labels.heartburn"), nausea: t("meals:symptoms.labels.nausea"), headache: t("meals:symptoms.labels.headache"),
+    energy_boost: t("meals:symptoms.labels.energy_boost"), stomach_cramp: t("meals:symptoms.labels.stomach_cramp"), skin_flush: t("meals:symptoms.labels.skin_flush"),
+    joint_pain: t("meals:symptoms.labels.joint_pain"), good_mood: t("meals:symptoms.labels.good_mood"), sluggish: t("meals:symptoms.labels.sluggish")
+  };
   return {
     t, step, go, back, showGi: preferences.data?.showGi ?? false, showMacroSplit: preferences.data?.showMacroSplit ?? true, scrollViewRef, mealNameRef, nameError: nameAttempted && !nameValid, beginLogging, session, metadata, metadataValid, nameValid, timestamp, changeMetadata,
     savedQuery, setSavedQuery, filteredSavedMeals: filterSavedMeals(session.saved, savedQuery), pendingDelete, requestDelete, cancelDelete, confirmDelete,
@@ -334,7 +340,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     },
     customName, setCustomName, customOpen, setCustomOpen, addCustom, customValid: !!backend && customFoodNameSchema.safeParse(customName).success,
     updateDraft, toggleSymptom, setNoSymptoms: () => updateDraft({ symptoms: [], symptomsAnswer: "none" }),
-    symptomOptions: symptomOptions.map(row => ({ id: row.code, label: row.localizedLabels[language] ?? row.localizedLabels.en ?? row.code, retired: row.retiredAt !== null })), vocabularyError: vocabulary.error,
+    symptomOptions: symptomOptions.map(row => ({ id: row.code, label: row.localizedLabels[language] ?? symptomLabels[row.code] ?? row.localizedLabels.en ?? row.code, retired: row.retiredAt !== null })), vocabularyError: vocabulary.error,
     save, savedWasEdit, isMockMode: appConfig.useMocks, connected: !!backend, canManageMeals: !!backend && !saving, canSave: !!backend && !saving && metadataValid && activeMeal.ingredients.length > 0, saving, startNew, reuse: (meal: Meal) => openEditor(meal, "reuse"), editSaved: (meal: Meal) => openEditor(meal, "edit"), viewed, activeMeal, finishIngredients,
     viewSaved: (meal: Meal) => { setViewed(meal); go("summary"); }, review: () => { setViewed(null); go("summary"); }, reloadEditor,
     totals: nutritionDisplay(frozenNutrition ?? (previewCurrent ? preview.data?.nutrition : undefined)), previewLoading: !!previewInput && (!previewCurrent || preview.isPending) && !!backend, previewError: previewCurrent ? preview.error : null, retryPreview: preview.refetch,

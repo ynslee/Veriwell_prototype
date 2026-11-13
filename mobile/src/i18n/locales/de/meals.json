@@ -1,0 +1,305 @@
+{
+  "actions": {
+    "add": "Hinzufügen",
+    "edit": "Bearbeiten",
+    "remove": "Entfernen",
+    "back": "Zurück",
+    "close": "Schließen",
+    "retry": "Erneut versuchen",
+    "change": "Ändern",
+    "loadMore": "Mehr laden",
+    "reuse": "Verwenden",
+    "reuseMealLabel": "{{name}} verwenden",
+    "review": "Mahlzeit prüfen",
+    "save": "Mahlzeit speichern",
+    "logAnother": "Weitere Mahlzeit erfassen",
+    "saveChanges": "Änderungen speichern",
+    "done": "Fertig"
+  },
+  "entry": {
+    "title": "Mahlzeit erfassen",
+    "heading": "Beginne mit dem, was du gegessen hast",
+    "description": "Stelle deine Mahlzeit Zutat für Zutat zusammen.",
+    "manual": {
+      "title": "Essen manuell erfassen",
+      "description": "Suche Lebensmittel und füge Zutaten und Portionsmengen hinzu.",
+      "action": "Manuell erfassen"
+    },
+    "photo": {
+      "title": "Mahlzeit mit KI analysieren",
+      "description": "Probiere eine simulierte Fotoanalyse aus und prüfe anschließend Lebensmittel und Mengen.",
+      "action": "Foto hinzufügen"
+    },
+    "recent": {
+      "title": "Deine letzten Mahlzeiten",
+      "description": "Verwende eine frühere Mahlzeit als Ausgangspunkt.",
+      "empty": "Noch keine gespeicherten Mahlzeiten.",
+      "viewAll": "Alle gespeicherten Mahlzeiten anzeigen"
+    }
+  },
+  "form": {
+    "name": {
+      "label": "Name der Mahlzeit",
+      "placeholder": "Z. B. Mittagessen",
+      "required": "Gib bitte einen Namen für die Mahlzeit ein."
+    },
+    "type": {
+      "label": "Art der Mahlzeit",
+      "options": {
+        "breakfast": "Frühstück",
+        "lunch": "Mittagessen",
+        "dinner": "Abendessen",
+        "snack": "Zwischenmahlzeit",
+        "other": "Sonstige"
+      }
+    },
+    "date": {
+      "label": "Datum",
+      "invalid": "Gib ein gültiges Datum (TT-MM-JJJJ) und eine Uhrzeit ein, die nicht in der Zukunft liegen."
+    },
+    "time": {
+      "label": "Uhrzeit"
+    },
+    "hints": {
+      "unsaved": "Die Änderungen bleiben in diesem Formular, bis du die Mahlzeit speicherst.",
+      "incomplete": "Fülle die Felder aus, um fortzufahren. Es wurde noch nichts gespeichert."
+    },
+    "notes": {
+      "label": "Notizen",
+      "placeholder": "Notiz zu dieser Mahlzeit hinzufügen",
+      "empty": "Keine Notizen"
+    },
+    "advanced": "Weitere Angaben"
+  },
+  "editor": {
+    "addTitle": "Mahlzeit hinzufügen",
+    "editTitle": "Gespeicherte Mahlzeit bearbeiten",
+    "editDescription": "Aktualisiere die Angaben und Portionsmengen dieser Mahlzeit.",
+    "reuseDescription": "Passe eine Kopie dieser Mahlzeit an, bevor du sie als neue Mahlzeit speicherst.",
+    "editHint": "Die Änderungen werden übernommen, wenn du auf Änderungen speichern tippst.",
+    "reuseHint": "Neuer Entwurf · Die ursprüngliche Mahlzeit bleibt unverändert."
+  },
+  "search": {
+    "title": "Zutaten suchen",
+    "label": "Lebensmittel oder Zutaten suchen",
+    "placeholder": "Z. B. Reis",
+    "results": "Gefundene Lebensmittel",
+    "loading": "Lebensmittel werden geladen",
+    "empty": "Keine passenden Lebensmittel gefunden. Ändere die Suche oder füge eine eigene Zutat hinzu.",
+    "choosePortion": "Portion wählen · Lebensmittel aus der Datenbank",
+    "missingIngredient": "Zutat nicht gefunden?",
+    "minimum": "Gib mindestens zwei Zeichen ein, um Lebensmittel zu suchen.",
+    "partial": "Einige Lebensmitteldatenquellen konnten nicht durchsucht werden. Versuche es erneut, um weitere Ergebnisse zu sehen."
+  },
+  "ingredients": {
+    "addLabel": "{{name}} hinzufügen",
+    "editLabel": "{{name}} bearbeiten",
+    "removeLabel": "{{name}} entfernen",
+    "count_one": "Deine Mahlzeit · {{count}} Zutat",
+    "count_other": "Deine Mahlzeit · {{count}} Zutaten",
+    "empty": "Füge mindestens eine Zutat hinzu, um die Mahlzeit zu prüfen.",
+    "editorCount_one": "Zutaten · {{count}}",
+    "editorCount_other": "Zutaten · {{count}}",
+    "addAction": "Zutat hinzufügen"
+  },
+  "customFood": {
+    "add": "Eigene Zutat hinzufügen",
+    "notice": "Du kannst ein eigenes Lebensmittel ohne Nährwerte speichern. Seine Nährwerte bleiben dann jedoch nicht verfügbar.",
+    "nameLabel": "Name der Zutat",
+    "choosePortion": "Portion wählen",
+    "label": "Eigenes Lebensmittel",
+    "demoLabel": "Beispiel für einen Lebensmitteleintrag",
+    "error": "Das eigene Lebensmittel konnte nicht erstellt werden. Versuche es erneut."
+  },
+  "portion": {
+    "title": "Portion der Zutat",
+    "question": "Wie viel hast du gegessen?",
+    "amountLabel": "Menge",
+    "unitLabel": "Einheit",
+    "units": {
+      "grams": "Gramm (g)",
+      "millilitres": "Milliliter",
+      "serving": "Portion"
+    },
+    "invalid": "Gib eine positive Menge von höchstens 10.000 in der gewählten Einheit ein.",
+    "totalWeight": "Gesamtmenge: {{value}} g",
+    "definitionWeight": "1 × {{label}} = {{value}} g",
+    "sizeLabel": "Portionsgröße",
+    "nutritionTitle": "Für diese Portion",
+    "editHint": "Du kannst diese Portion später in der Mahlzeit bearbeiten.",
+    "updateAction": "Zutat aktualisieren",
+    "addAction": "Zur Mahlzeit hinzufügen",
+    "backAction": "Zurück zu den Zutaten",
+    "gramsValue": "{{value}} g",
+    "amountValue": "{{value}} {{unit}}",
+    "weightUnavailable": "Gewicht nicht verfügbar"
+  },
+  "preparation": {
+    "label": "Zubereitungsart",
+    "changeLabel": "Zubereitungsart ändern",
+    "methods": {
+      "boiled": "Gekocht",
+      "grilled": "Gegrillt",
+      "steamed": "Gedämpft",
+      "raw": "Roh",
+      "other": "Sonstige",
+      "fried": "Gebraten",
+      "baked": "Im Ofen gegart",
+      "unknown": "Nicht angegeben"
+    },
+    "chooseFood": "Wähle das Lebensmittel, das deiner Mahlzeit entspricht. Seine Nährwerte ersetzen die bisherigen Werte.",
+    "weightNotice": "Die Menge bezeichnet das Gewicht nach der Zubereitung. Ergänze zusätzliches Öl und andere Zutaten separat, sofern sie nicht im gewählten Lebensmittel enthalten sind.",
+    "searchLabel": "Zubereitete Lebensmittel suchen",
+    "empty": "Keine passenden Lebensmittel für diese Zubereitung gefunden. Ändere die Suche oder behalte das aktuelle Lebensmittel.",
+    "selectLabel": "{{name}} verwenden",
+    "weightRequired": "Gib ein gültiges Gewicht ein, bevor du ein anderes zubereitetes Lebensmittel wählst."
+  },
+  "photo": {
+    "header": "Mahlzeitenfoto",
+    "title": "Foto der Mahlzeit hinzufügen",
+    "description": "Achte darauf, dass der ganze Teller zu sehen ist.",
+    "previewLabel": "Dein Mahlzeitenfoto",
+    "simulationNotice": "Kamera und Galerie werden in diesem Oberflächenprototyp simuliert.",
+    "takeAction": "Foto aufnehmen (Demo)",
+    "galleryAction": "Aus Galerie wählen (Demo)",
+    "analyseAction": "Foto analysieren",
+    "retakeAction": "Foto erneut aufnehmen",
+    "retake": {
+      "choiceHint": "Möchtest du die Mahlzeit mit einem neuen Foto erneut analysieren oder nur das Foto ersetzen und die aktuelle Beschreibung und die Zutaten beibehalten?",
+      "reanalyseAction": "Neues Foto und erneut analysieren",
+      "replaceAction": "Nur Foto neu aufnehmen",
+      "replaceHint": "Wähle ein Ersatzfoto aus. Deine aktuelle Beschreibung und die Zutaten bleiben erhalten."
+    },
+    "chooseAnotherAction": "Anderes Foto wählen",
+    "nextHint": "Im nächsten Schritt kannst du die Beschreibung prüfen und korrigieren.",
+    "confirmation": {
+      "header": "Mahlzeit bestätigen",
+      "title": "Sieht das richtig aus?",
+      "aiLabel": "KI-Beschreibung",
+      "descriptionLabel": "Beschreibung der Mahlzeit",
+      "exampleDescription": "Eine Schüssel Vollkornreis mit gegrillter Hähnchenbrust und Avocadoscheiben.",
+      "editHint": "Bearbeite Lebensmittel, Portionsmengen oder Zubereitungsart, bevor du fortfährst.",
+      "exampleHint": "Zum Beispiel: Das Hähnchen ist gebraten und es ist keine Avocado dabei.",
+      "demoNotice": "Nur Demo · Deine Beschreibung bleibt in diesem Ablauf. Die Analyse liefert feste Beispielzutaten, die du auf der nächsten Seite bearbeiten kannst.",
+      "action": "Bestätigen und analysieren",
+      "required": "Gib bitte eine Beschreibung der Mahlzeit ein."
+    },
+    "analysis": {
+      "loading": "Demoanalyse wird vorbereitet…",
+      "error": "Die Demoanalyse ist fehlgeschlagen. Versuche es erneut oder erfasse die Mahlzeit manuell.",
+      "header": "Fotoergebnisse prüfen",
+      "title": "Prüfe, was wir gefunden haben",
+      "notice": "Simulierte KI-Schätzung · Prüfe Lebensmittel und Mengen vor dem Speichern.",
+      "count_one": "{{count}} vorgeschlagene Zutat",
+      "count_other": "{{count}} vorgeschlagene Zutaten",
+      "empty": "Keine Vorschläge mehr vorhanden. Füge Zutaten manuell hinzu.",
+      "addMissing": "Fehlende Zutat hinzufügen"
+    }
+  },
+  "nutrition": {
+    "gi": {
+      "title": "Geschätzter GI-Wert",
+      "illustrativeNotice": "Beispielhafte Nährwertschätzung",
+      "infoLabel": "Über den geschätzten GI",
+      "demoCategory": "Mittel · Demo",
+      "unavailable": "Nicht verfügbar",
+      "demoNotice": "Fester Beispielwert für diese Demomahlzeit, kein berechneter GI und keine Vorhersage deiner Glukosereaktion.",
+      "unavailableNotice": "Dieser Prototyp enthält keine validierten GI-Daten für Mahlzeiten. Für diese Mahlzeit wird kein GI geschätzt.",
+      "explanation": "Der GI wird nur angezeigt, wenn die Mahlzeitenübersicht eine unterstützte Schätzung enthält. Andernfalls ist er nicht verfügbar.",
+      "value": "{{value}} ({{category}})",
+      "sourceNotice": "GI-Schätzung aus der Mahlzeitenübersicht."
+    },
+    "macros": {
+      "title": "Zusammensetzung der Mahlzeit",
+      "basis": "Anteil am Gesamtgewicht der Makronährstoffe",
+      "carbs": "Kohlenhydrate",
+      "protein": "Eiweiß",
+      "fat": "Fett",
+      "value": "{{value}} g · {{ratio}}",
+      "unit": "g"
+    },
+    "energy": {
+      "showCalories": "Kalorien anzeigen",
+      "showEnergy": "Energie anzeigen",
+      "calorieValue": "Geschätzte Energie: {{value}} kcal",
+      "kcalUnit": "kcal",
+      "empty": "Füge Zutaten hinzu, um eine Energieschätzung zu sehen.",
+      "sourceNotice": "Energie aus den Nährwertdaten der ausgewählten Lebensmittel.",
+      "unavailable": "Die Energie ist nicht verfügbar, da Nährwertangaben für eine oder mehrere Zutaten fehlen.",
+      "value": "Energie: {{value}} {{unit}}"
+    },
+    "preferences": {
+      "title": "Anzeigeeinstellungen für Nährwerte",
+      "description": "Die Energieanzeige ist optional. Sie verändert die gespeicherten Nährwerte der Mahlzeit nicht.",
+      "error": "Die Anzeigeeinstellung konnte nicht gespeichert werden. Versuche es erneut."
+    },
+    "unavailable": "Die vollständigen Nährwerte können nicht berechnet werden, da Angaben für eine oder mehrere Zutaten fehlen.",
+    "previewError": "Die Nährwerte der Mahlzeit konnten nicht berechnet werden. Prüfe Zutaten und Portionen und versuche es erneut.",
+    "demoNotice": "Beispielnährwerte aus lokalen Demodaten.",
+    "compositionNotice": "Beispielhafte Nährwerte",
+    "snapshotNotice": "Die Nährwerte beziehen sich auf die ausgewählten Lebensmittel und Portionen. Fehlende Werte bleiben nicht verfügbar."
+  },
+  "symptoms": {
+    "title": "Symptome / Befinden",
+    "none": "Keine Symptome",
+    "hint": "Optional · Wähle alle zutreffenden Angaben",
+    "unanswered": "Nicht erfasst",
+    "loadError": "Die Symptomoptionen konnten nicht geladen werden.",
+    "labels": {
+      "bloating": "Blähungen",
+      "fatigue": "Müdigkeit",
+      "brain_fog": "Konzentrationsprobleme",
+      "heartburn": "Sodbrennen",
+      "nausea": "Übelkeit",
+      "headache": "Kopfschmerzen",
+      "energy_boost": "Mehr Energie",
+      "stomach_cramp": "Bauchkrämpfe",
+      "skin_flush": "Hautrötung",
+      "joint_pain": "Gelenkschmerzen",
+      "good_mood": "Gute Stimmung",
+      "sluggish": "Antriebslosigkeit"
+    }
+  },
+  "summary": {
+    "title": "Mahlzeitenübersicht"
+  },
+  "history": {
+    "title": "Gespeicherte Mahlzeiten",
+    "viewLabel": "Gespeicherte Mahlzeit anzeigen",
+    "editLabel": "{{name}} bearbeiten",
+    "searchLabel": "Geladene Mahlzeiten durchsuchen",
+    "searchPlaceholder": "Name der Mahlzeit oder Zutat",
+    "emptySearch": "Keine passenden Mahlzeiten in den geladenen Ergebnissen.",
+    "loadError": "Gespeicherte Mahlzeiten konnten nicht geladen werden.",
+    "refreshError": "Gespeicherte Mahlzeiten konnten nicht aktualisiert werden. Zuvor geladene Mahlzeiten werden weiterhin angezeigt.",
+    "loadingMeal": "Mahlzeit wird geladen",
+    "mealError": "Die Mahlzeit konnte nicht geladen werden. Möglicherweise wurde sie entfernt.",
+    "delete": {
+      "label": "{{name}} löschen",
+      "title": "Mahlzeit löschen?",
+      "confirmation": "Möchtest du „{{name}}“ wirklich aus deinen gespeicherten Mahlzeiten löschen?",
+      "cancel": "Abbrechen",
+      "confirm": "Mahlzeit löschen",
+      "error": "Die Mahlzeit konnte nicht gelöscht werden. Versuche es erneut."
+    }
+  },
+  "saved": {
+    "title": "Mahlzeit gespeichert",
+    "demoNotice": "Deine Mahlzeit ist für diese App-Sitzung gespeichert. Sie wird beim Neuladen der App zurückgesetzt.",
+    "notice": "Deine Mahlzeit wurde in deinem Konto gespeichert.",
+    "updatedTitle": "Mahlzeit aktualisiert",
+    "updatedDemoNotice": "Deine Änderungen sind für diese App-Sitzung gespeichert. Sie werden beim Neuladen der App zurückgesetzt."
+  },
+  "status": {
+    "connected": "Mahlzeiten werden in deinem Konto gespeichert.",
+    "demo": "Demomodus · Mahlzeiten bleiben bis zum Neuladen der App im Speicher. Keine Serververbindung.",
+    "saving": "Wird gespeichert…",
+    "signInRequired": "Melde dich an, um Lebensmittel zu suchen und Mahlzeiten zu speichern."
+  },
+  "errors": {
+    "save": "Die Mahlzeit konnte nicht gespeichert werden. Prüfe die Angaben und die Verbindung und versuche es erneut.",
+    "ingredientUnavailable": "Diese gespeicherte Zutat kann nicht mehr bearbeitet werden. Du kannst ihre gespeicherten Werte behalten oder sie durch ein anderes Lebensmittel ersetzen.",
+    "conflict": "Diese Mahlzeit wurde an anderer Stelle geändert. Lade sie vor dem Bearbeiten neu. Dabei werden ungespeicherte Änderungen ersetzt.",
+    "reloadAction": "Mahlzeit neu laden"
+  }
+}

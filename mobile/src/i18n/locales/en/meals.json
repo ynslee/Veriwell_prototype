@@ -1,0 +1,305 @@
+{
+  "actions": {
+    "add": "Add",
+    "edit": "Edit",
+    "remove": "Remove",
+    "back": "Back",
+    "close": "Close",
+    "retry": "Try again",
+    "change": "Change",
+    "loadMore": "Load more",
+    "reuse": "Use",
+    "reuseMealLabel": "Use {{name}}",
+    "review": "Review meal",
+    "save": "Save meal",
+    "logAnother": "Log another meal",
+    "saveChanges": "Save changes",
+    "done": "Done"
+  },
+  "entry": {
+    "title": "Log meal",
+    "heading": "Start with what you ate",
+    "description": "Build a meal ingredient by ingredient.",
+    "manual": {
+      "title": "Log food manually",
+      "description": "Search foods and add ingredients and portions.",
+      "action": "Log manually"
+    },
+    "photo": {
+      "title": "Analyze meal with AI",
+      "description": "Try a simulated photo analysis, then review the foods and amounts.",
+      "action": "Add a photo"
+    },
+    "recent": {
+      "title": "Your recent meals",
+      "description": "Use a previous meal as a new starting point.",
+      "empty": "No saved meals yet.",
+      "viewAll": "See all saved meals"
+    }
+  },
+  "form": {
+    "name": {
+      "label": "Meal name",
+      "placeholder": "e.g. Lunch",
+      "required": "Please fill in the meal name."
+    },
+    "type": {
+      "label": "Meal type",
+      "options": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "snack": "Snack",
+        "other": "Other"
+      }
+    },
+    "date": {
+      "label": "Date",
+      "invalid": "Enter a valid date (DD-MM-YYYY) and time, no later than now."
+    },
+    "time": {
+      "label": "Time"
+    },
+    "hints": {
+      "unsaved": "Changes stay in this form until you save the meal.",
+      "incomplete": "Complete the fields to continue. Nothing has been saved yet."
+    },
+    "notes": {
+      "label": "Notes",
+      "placeholder": "Add a note about this meal",
+      "empty": "No notes"
+    },
+    "advanced": "Advanced"
+  },
+  "editor": {
+    "addTitle": "Add meal",
+    "editTitle": "Edit saved meal",
+    "editDescription": "Update this meal’s details and portions.",
+    "reuseDescription": "Adjust a copy of this meal before saving it as a new meal.",
+    "editHint": "Changes are applied when you tap Save changes.",
+    "reuseHint": "New draft · The original meal stays unchanged."
+  },
+  "search": {
+    "title": "Search ingredients",
+    "label": "Search foods or ingredients",
+    "placeholder": "e.g. rice",
+    "results": "Food results",
+    "loading": "Loading foods",
+    "empty": "No foods match. Try another search or add a custom ingredient.",
+    "choosePortion": "Choose a portion · Database food",
+    "missingIngredient": "Can’t find an ingredient?",
+    "minimum": "Enter at least two characters to search foods.",
+    "partial": "Some food sources could not be searched. Try again to see more results."
+  },
+  "ingredients": {
+    "addLabel": "Add {{name}}",
+    "editLabel": "Edit {{name}}",
+    "removeLabel": "Remove {{name}}",
+    "count_one": "Your meal · {{count}} ingredient",
+    "count_other": "Your meal · {{count}} ingredients",
+    "empty": "Add at least one ingredient to review your meal.",
+    "editorCount_one": "Ingredients · {{count}}",
+    "editorCount_other": "Ingredients · {{count}}",
+    "addAction": "Add ingredient"
+  },
+  "customFood": {
+    "add": "Add a custom ingredient",
+    "notice": "A custom food without nutrient values can be saved, but its nutrition remains unavailable.",
+    "nameLabel": "Ingredient name",
+    "choosePortion": "Choose a portion",
+    "label": "Custom food",
+    "demoLabel": "Illustrative food entry",
+    "error": "Could not create the custom food. Try again."
+  },
+  "portion": {
+    "title": "Ingredient portion",
+    "question": "How much did you eat?",
+    "amountLabel": "Amount",
+    "unitLabel": "Unit",
+    "units": {
+      "grams": "Grams (g)",
+      "millilitres": "Millilitres",
+      "serving": "Serving"
+    },
+    "invalid": "Enter a positive amount of up to 10,000 in the selected unit.",
+    "totalWeight": "Total amount: {{value}} g",
+    "definitionWeight": "1 × {{label}} = {{value}} g",
+    "sizeLabel": "Portion size",
+    "nutritionTitle": "For this portion",
+    "editHint": "You can edit this portion later from your meal.",
+    "updateAction": "Update ingredient",
+    "addAction": "Add to meal",
+    "backAction": "Back to ingredients",
+    "gramsValue": "{{value}} g",
+    "amountValue": "{{value}} {{unit}}",
+    "weightUnavailable": "Weight unavailable"
+  },
+  "preparation": {
+    "label": "Cooking method",
+    "changeLabel": "Change cooking method",
+    "methods": {
+      "boiled": "Boiled",
+      "grilled": "Grilled",
+      "steamed": "Steamed",
+      "raw": "Raw",
+      "other": "Other",
+      "fried": "Fried",
+      "baked": "Baked",
+      "unknown": "Not specified"
+    },
+    "chooseFood": "Choose the food that matches what you ate. Its nutrient values will replace the current food’s values.",
+    "weightNotice": "The amount is the weight after preparation. Add any extra oil or other ingredients separately unless they are included in the selected food.",
+    "searchLabel": "Search prepared foods",
+    "empty": "No matching foods for this preparation. Try a different search or keep your current food.",
+    "selectLabel": "Use {{name}}",
+    "weightRequired": "Enter a valid weight before choosing another prepared food."
+  },
+  "photo": {
+    "header": "Meal photo",
+    "title": "Add a meal photo",
+    "description": "Keep the whole plate in view.",
+    "previewLabel": "Your meal photo",
+    "simulationNotice": "Camera and gallery selection are simulated in this frontend MVP.",
+    "takeAction": "Take a photo (demo)",
+    "galleryAction": "Choose from gallery (demo)",
+    "analyseAction": "Analyze photo",
+    "retakeAction": "Retake photo",
+    "retake": {
+      "choiceHint": "Would you like to re-analyse the meal with a new photo, or only replace the photo and keep your current description and ingredients?",
+      "reanalyseAction": "New photo & re-analyse",
+      "replaceAction": "Retake photo only",
+      "replaceHint": "Choose a replacement photo. Your current description and ingredients will be kept."
+    },
+    "chooseAnotherAction": "Choose another photo",
+    "nextHint": "You can check and correct the description next.",
+    "confirmation": {
+      "header": "Confirm meal",
+      "title": "Does this look right?",
+      "aiLabel": "AI description",
+      "descriptionLabel": "Meal description",
+      "exampleDescription": "A bowl of brown rice with grilled chicken breast and sliced avocado.",
+      "editHint": "Edit the foods, portions or cooking method before continuing.",
+      "exampleHint": "For example: chicken is fried, and there is no avocado.",
+      "demoNotice": "Demo only · Your description stays in this flow. Analysis returns fixed sample ingredients; edit them on the next screen.",
+      "action": "Confirm & analyze",
+      "required": "Please fill in the meal description."
+    },
+    "analysis": {
+      "loading": "Preparing demo analysis…",
+      "error": "The demo analysis failed. Try again or log your meal manually.",
+      "header": "Review photo results",
+      "title": "Check what we found",
+      "notice": "Simulated AI estimate · Review foods and portions before saving.",
+      "count_one": "{{count}} suggested ingredient",
+      "count_other": "{{count}} suggested ingredients",
+      "empty": "No suggestions remain. Add ingredients manually.",
+      "addMissing": "Add a missing ingredient"
+    }
+  },
+  "nutrition": {
+    "gi": {
+      "title": "Estimated GI score",
+      "illustrativeNotice": "Illustrative nutrition estimate",
+      "infoLabel": "About estimated GI",
+      "demoCategory": "Moderate · Demo",
+      "unavailable": "Not available",
+      "demoNotice": "Fixed example for this demo meal, not a calculated GI or a prediction of your glucose response.",
+      "unavailableNotice": "This MVP has no validated meal GI data. No GI estimate is calculated for this meal.",
+      "explanation": "GI is shown only when the meal summary includes a supported estimate. Otherwise it remains unavailable.",
+      "value": "{{value}} ({{category}})",
+      "sourceNotice": "GI estimate supplied by the meal summary."
+    },
+    "macros": {
+      "title": "Meal composition",
+      "basis": "Share of total macro grams",
+      "carbs": "Carbs",
+      "protein": "Protein",
+      "fat": "Fat",
+      "value": "{{value}} g · {{ratio}}",
+      "unit": "g"
+    },
+    "energy": {
+      "showCalories": "Show calories",
+      "showEnergy": "Show energy",
+      "calorieValue": "Estimated energy: {{value}} kcal",
+      "kcalUnit": "kcal",
+      "empty": "Add ingredients to see an energy estimate.",
+      "sourceNotice": "Energy from the selected food nutrient data.",
+      "unavailable": "Energy is unavailable because one or more ingredients have unknown nutrients.",
+      "value": "Energy: {{value}} {{unit}}"
+    },
+    "preferences": {
+      "title": "Nutrition display preferences",
+      "description": "Energy display is optional. It does not change the meal’s saved nutrient values.",
+      "error": "Could not save your display preference. Try again."
+    },
+    "unavailable": "Complete nutrition totals are unavailable because one or more ingredients have unknown nutrients.",
+    "previewError": "Could not calculate this meal. Check its ingredients and portions, then try again.",
+    "demoNotice": "Illustrative nutrients from local demo data.",
+    "compositionNotice": "Illustrative nutrient values",
+    "snapshotNotice": "Nutrition reflects the selected foods and portions. Missing values remain unavailable."
+  },
+  "symptoms": {
+    "title": "Symptoms / How you feel",
+    "none": "No symptoms",
+    "hint": "Optional · Select any that apply",
+    "unanswered": "Not recorded",
+    "loadError": "Could not load symptom choices.",
+    "labels": {
+      "bloating": "Bloating",
+      "fatigue": "Fatigue",
+      "brain_fog": "Brain fog",
+      "heartburn": "Heartburn",
+      "nausea": "Nausea",
+      "headache": "Headache",
+      "energy_boost": "Energy boost",
+      "stomach_cramp": "Stomach cramp",
+      "skin_flush": "Skin flush",
+      "joint_pain": "Joint pain",
+      "good_mood": "Good mood",
+      "sluggish": "Sluggish"
+    }
+  },
+  "summary": {
+    "title": "Meal summary"
+  },
+  "history": {
+    "title": "Saved meals",
+    "viewLabel": "View saved meal",
+    "editLabel": "Edit {{name}}",
+    "searchLabel": "Search loaded meals",
+    "searchPlaceholder": "Meal name or ingredient",
+    "emptySearch": "No matching meals in the loaded results.",
+    "loadError": "Could not load saved meals.",
+    "refreshError": "Could not refresh saved meals. Previously loaded meals are still shown.",
+    "loadingMeal": "Loading meal",
+    "mealError": "Could not load this meal. It may have been removed.",
+    "delete": {
+      "label": "Delete {{name}}",
+      "title": "Delete meal?",
+      "confirmation": "Are you sure you want to delete “{{name}}” from your saved meals?",
+      "cancel": "Cancel",
+      "confirm": "Delete meal",
+      "error": "Could not delete the meal. Please try again."
+    }
+  },
+  "saved": {
+    "title": "Meal saved",
+    "demoNotice": "Your meal is saved for this app session. It will reset when the app reloads.",
+    "notice": "Your meal has been saved to your account.",
+    "updatedTitle": "Meal updated",
+    "updatedDemoNotice": "Your changes are saved for this app session. They will reset when the app reloads."
+  },
+  "status": {
+    "connected": "Meals are saved to your account.",
+    "demo": "Mock mode · Meals are saved in memory until the app reloads. No backend connection.",
+    "saving": "Saving…",
+    "signInRequired": "Sign in to search foods and save meals."
+  },
+  "errors": {
+    "save": "Could not save the meal. Check its details and connection, then try again.",
+    "ingredientUnavailable": "This saved ingredient is no longer available to edit. You can keep its saved values or replace it with another food.",
+    "conflict": "This meal changed elsewhere. Reload it before editing further. Reloading replaces your unsaved edits.",
+    "reloadAction": "Reload meal"
+  }
+}

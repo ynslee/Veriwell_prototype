@@ -15,15 +15,15 @@ export function SavedMealScreen(props: Props) {
 }
 
 function SavedMealEntry({ accountId, mealId, onExit }: Props) {
-  const { t } = useTranslation(["today"]);
+  const { t } = useTranslation(["meals"]);
   const backend = useAppMealBackend(accountId);
   const query = useSavedMeal(backend, mealId);
   if (query.data) return <MealFlowScreen accountId={accountId} backend={backend} initialMeal={query.data} onExit={onExit} />;
   const loading = !!backend && !!mealId && query.isPending;
   return <ScreenContainer maxWidth="form">
-    {loading ? <ActivityIndicator accessibilityLabel={t("today:meal.loadingSavedMeal")} />
-      : <Text variant="body" tone="danger" accessibilityRole="alert">{t("today:meal.savedMealError")}</Text>}
-    {!loading && backend && mealId ? <MealAction secondary label={t("today:meal.retry")} onPress={() => { void query.refetch(); }} /> : null}
-    <MealAction secondary label={t("today:meal.back")} onPress={onExit} />
+    {loading ? <ActivityIndicator accessibilityLabel={t("meals:history.loadingMeal")} />
+      : <Text variant="body" tone="danger" accessibilityRole="alert">{t("meals:history.mealError")}</Text>}
+    {!loading && backend && mealId ? <MealAction secondary label={t("meals:actions.retry")} onPress={() => { void query.refetch(); }} /> : null}
+    <MealAction secondary label={t("meals:actions.back")} onPress={onExit} />
   </ScreenContainer>;
 }
