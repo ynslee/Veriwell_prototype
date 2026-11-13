@@ -3,6 +3,7 @@ import { buildMeasuredAt } from "../../../utils/date";
 
 export const portionSchema = z.number().finite().positive().max(10000);
 export const mealNameSchema = z.string().trim().min(1).max(100);
+export const photoDescriptionSchema = z.string().trim().min(1).max(1000);
 export const customFoodNameSchema = z.string().trim().min(1).max(100);
 const nutrientSchema = z.number().finite().nonnegative().nullable();
 export const mealDraftSchema = z.object({

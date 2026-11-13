@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
-import { customFoodNameSchema, mealNameSchema, validMealTimestamp } from "../schema/meal";
+import { customFoodNameSchema, mealNameSchema, photoDescriptionSchema, validMealTimestamp } from "../schema/meal";
 import { amountInGrams, analysePhoto, convertPortion, beginMealEditor, cancelMealEditor, hasDemoGi, loadMealSession, newMeal, nutrients, searchFoods, saveMeal, canSaveMeals, setMealCaloriePreference, mealMetadataPatch, upsertMealIngredient, removeMealIngredient, photoMealIngredients, mergeReviewedPhotoIngredients, createCustomMealFood, toggleMealSymptom, filterSavedMeals, deleteSavedMeal } from "../services/meals";
 import type { Food, Ingredient, MealSession, MealStep, PortionUnit, SavedMeal } from "../types";
 
@@ -32,7 +32,9 @@ export function useMealFlow(accountId: string, onExit?: () => void) {
   const [amount, setAmount] = useState("100");
   const [unit, setUnit] = useState<PortionUnit>("g");
   const [method, setMethod] = useState("raw");
-  const [photo, setPhoto] = useState<"camera" | "gallery" | null>(null);
+  const [photo, updatePhoto] = useState<"camera" | "gallery" | null>(null);
+  const [photoDescription, setPhotoDescription] = useState("");
+  const [confirmedPhotoDescription, setConfirmedPhotoDescription] = useState("");
   const [analysing, setAnalysing] = useState(false);
   const [suggestions, setSuggestions] = useState<Ingredient[]>([]);
   const [advanced, setAdvanced] = useState(false);
@@ -129,12 +131,34 @@ export function useMealFlow(accountId: string, onExit?: () => void) {
     back();
   }
   function removeIngredient(id: string) { updateDraft({ ingredients: removeMealIngredient(sessionRef.current.draft.ingredients, id) }); }
-  async function analyse(fail = false) {
+  function setPhoto(next: "camera" | "gallery" | null) {
+    operation.current++;
+    setAnalysing(false); updatePhoto(next); setError(null);
+    setPhotoDescription(""); setConfirmedPhotoDescription(""); setSuggestions([]);
+  }
+  function preparePhotoReview() {
     if (!photo || analysing) return;
+    if (!photoDescription) setPhotoDescription(t("today:meal.demoPhotoDescription"));
+    go("photo-confirm");
+  }
+  function retakePhoto() {
+    operation.current++;
+    setAnalysing(false); setError(null);
+    // Return to the existing photo step instead of stacking a second photo flow.
+    setTrail(history => {
+      const photoIndex = history.lastIndexOf("photo");
+      return photoIndex >= 0 ? history.slice(0, photoIndex) : history;
+    });
+    setStep("photo");
+  }
+  async function analyse(fail = false) {
+    const description = photoDescriptionSchema.safeParse(photoDescription);
+    if (!photo || analysing || step !== "photo-confirm" || !description.success) return;
     const revision = ++operation.current; setAnalysing(true); setError(null);
     try {
       const foods = await analysePhoto(fail);
       if (!mounted.current || operation.current !== revision) return;
+      setConfirmedPhotoDescription(description.data);
       setSuggestions(photoMealIngredients(foods));
       go("analysis");
     } catch { if (mounted.current && operation.current === revision) setError("analysis"); }
@@ -211,7 +235,7 @@ export function useMealFlow(accountId: string, onExit?: () => void) {
     savedQuery, setSavedQuery, filteredSavedMeals: filterSavedMeals(session.saved, savedQuery), pendingDelete, requestDelete, cancelDelete, confirmDelete,
     query, setQuery: (value: string) => { setSearchLoading(true); updateQuery(value); }, results, searchLoading, retrySearch: () => { setSearchLoading(true); setSearchAttempt(x => x + 1); }, error,
     food, amount, setAmount, unit, changeUnit, method, setMethod, grams, openFood, addPortion, ingredientId, removeIngredient,
-    photo, setPhoto, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
+    photo, setPhoto, photoDescription, setPhotoDescription, confirmedPhotoDescription, photoDescriptionValid: photoDescriptionSchema.safeParse(photoDescription).success, preparePhotoReview, retakePhoto, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
     advanced, setAdvanced, giOpen, setGiOpen, caloriesOpen, setCaloriesOpen,
     toggleCalories: async () => {
       if (savingRef.current) return;

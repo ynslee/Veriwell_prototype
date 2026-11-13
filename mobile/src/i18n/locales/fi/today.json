@@ -50,12 +50,12 @@
     "activityMenuLabel": "Terveyden osa-alue: liikunta"
   },
   "greeting": {
-    "morning": "Good morning",
-    "afternoon": "Good afternoon",
-    "evening": "Good evening",
-    "morningNamed": "Good morning, {{name}}",
-    "afternoonNamed": "Good afternoon, {{name}}",
-    "eveningNamed": "Good evening, {{name}}"
+    "morning": "Hyvää huomenta",
+    "afternoon": "Hyvää iltapäivää",
+    "evening": "Hyvää iltaa",
+    "morningNamed": "Hyvää huomenta, {{name}}",
+    "afternoonNamed": "Hyvää iltapäivää, {{name}}",
+    "eveningNamed": "Hyvää iltaa, {{name}}"
   },
   "meal": {
     "logTitle": "Log meal",
@@ -137,19 +137,15 @@
     "removeIngredient": "Remove {{name}}",
     "gramsValue": "{{value}} g",
     "photoHeader": "Meal photo",
-    "photoTitle": "Let’s start with a photo",
-    "photoDescription": "Include the whole plate and keep the food clearly visible.",
-    "sampleSelected": "Demo photo selected",
+    "photoTitle": "Add a meal photo",
+    "photoDescription": "Keep the whole plate in view.",
     "yourPhoto": "Your meal photo",
     "photoSimulation": "Camera and gallery selection are simulated in this frontend MVP.",
     "takePhoto": "Take a photo (demo)",
     "chooseGallery": "Choose from gallery (demo)",
-    "inControl": "You stay in control",
-    "noUpload": "No photo is captured or uploaded. Analysis returns a fixed local example; review and correct every ingredient.",
     "analysing": "Preparing demo analysis…",
     "analysisError": "The demo analysis failed. Try again or log your meal manually.",
-    "analyse": "Analyze selected photo (demo)",
-    "tryFailure": "Try demo error state",
+    "analyse": "Analyze photo",
     "reviewPhoto": "Review photo results",
     "checkFound": "Check what we found",
     "analysisNotice": "Simulated AI estimate · Review foods and portions before saving.",
@@ -239,12 +235,18 @@
     "deleteMealConfirmation": "Are you sure you want to delete “{{name}}” from your saved meals?",
     "cancelDelete": "Cancel",
     "confirmDelete": "Delete meal",
-    "deleteMealError": "Could not delete the meal. Please try again."
-    "morning": "Hyvää huomenta",
-    "afternoon": "Hyvää iltapäivää",
-    "evening": "Hyvää iltaa",
-    "morningNamed": "Hyvää huomenta, {{name}}",
-    "afternoonNamed": "Hyvää iltapäivää, {{name}}",
-    "eveningNamed": "Hyvää iltaa, {{name}}"
+    "deleteMealError": "Could not delete the meal. Please try again.",
+    "confirmPhotoHeader": "Confirm meal",
+    "confirmPhotoTitle": "Does this look right?",
+    "aiDescriptionLabel": "AI description",
+    "mealDescription": "Meal description",
+    "demoPhotoDescription": "A bowl of brown rice with grilled chicken breast and sliced avocado.",
+    "chooseAnotherPhoto": "Choose another photo",
+    "photoNextHint": "You can check and correct the description next.",
+    "descriptionEditHint": "Edit the foods, portions or cooking method before continuing.",
+    "descriptionExample": "For example: chicken is fried, and there is no avocado.",
+    "descriptionDemoNotice": "Demo only · Your description stays in this flow. Analysis returns fixed sample ingredients; edit them on the next screen.",
+    "confirmAndAnalyse": "Confirm & analyze",
+    "photoDescriptionRequired": "Please fill in the meal description."
   }
 }

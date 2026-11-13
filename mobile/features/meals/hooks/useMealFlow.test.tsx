@@ -74,6 +74,7 @@ describe("fixture-backed meal flow", () => {
     act(() => model.changeMetadata("name", "Photo preview"));
     act(() => model.go("photo"));
     act(() => model.setPhoto("gallery"));
+    act(() => model.preparePhotoReview());
     await act(async () => { await model.analyse(true); });
     expect(model.error).toBe("analysis");
     await act(async () => { await model.analyse(); });

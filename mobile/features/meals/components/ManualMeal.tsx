@@ -5,6 +5,7 @@ import { colors } from "../../../constants/tokens";
 import { formatNumber } from "../../../src/i18n/format";
 import { IngredientRows, MealAction, MealCard, MealDialog, MealField } from "./MealUI";
 import type { MealFlow } from "../hooks/useMealFlow";
+import { MealAdvanced } from "./MealSummary";
 
 export function ManualMeal({ model: m }: { model: MealFlow }) {
   const { t } = m;
@@ -27,6 +28,7 @@ export function ManualMeal({ model: m }: { model: MealFlow }) {
       {!m.session.draft.ingredients.length ? <Text variant="body" tone="muted">{t("today:meal.noIngredients")}</Text> : null}
       <IngredientRows ingredients={m.session.draft.ingredients} onEdit={item => m.openFood(item.food, item)} onRemove={m.removeIngredient} />
     </MealCard>
+    <MealAdvanced model={m} />
     <MealAction label={m.session.editor ? t("today:meal.doneIngredients") : t("today:meal.reviewMeal")} onPress={m.finishIngredients} disabled={!m.session.draft.ingredients.length} />
     <MealDialog title={t("today:meal.addCustom")} open={m.customOpen} close={() => m.setCustomOpen(false)}>
       <MealField label={t("today:meal.ingredientName")} value={m.customName} onChangeText={m.setCustomName} maxLength={100} />

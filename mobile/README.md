@@ -373,8 +373,14 @@ implementation lives in `features/meals/`.
   meal names, positive portions (up to 10,000 g), and local date/time inputs.
 - `api/mockMeals.ts` is the only data source. There are no food-database, AI,
   camera, gallery, or backend integrations. Camera/gallery controls select a
-  simulated example; analysis stages three fixed foods until the user reviews
-  them. The demo error control exercises analysis failure and retry.
+  simulated example. Analyze photo opens Confirm meal with an editable demo
+  description. Photo screens use an icon placeholder without a bundled mock
+  photo. Confirm & analyze stages three
+  fixed foods for ingredient review; description edits stay in the flow but do
+  not change the fixed demo results. Users can correct the ingredients and
+  portions before saving. Retake returns to photo selection; choosing another
+  sample resets the description and suggestions. No photo is captured/uploaded
+  and no image recognition runs. Analysis errors support retry.
 - Editable meal dialogs use keyboard avoidance inside the modal, bounded scrolling,
   and the shared dialog radius so their fields and actions can remain reachable.
 
@@ -432,8 +438,11 @@ example; other meals show GI unavailable. The information icon opens a short
 explanation, with backdrop, Close, and native-back dismissal. The separate
 Advanced section starts expanded in Meal summary and shows only selected
 symptoms, or No symptoms when none are selected, without the optional-selection
-hint. The ingredient editor starts collapsed and keeps all 12 selectable symptom
-buttons and the selection hint. Folding it preserves selections.
+hint. The saved-meal editor, manual ingredient screen, and AI results screen
+share the same Advanced symptom picker before review. The picker starts
+collapsed for a new draft and keeps all 12 selectable symptom buttons and the
+selection hint. Folding it and navigating between ingredients and review
+preserve selections; symptoms are included when the mock meal is saved.
 
 New UI strings use `today:meal.*`. Finnish, Swedish, and German additions are
 English placeholders pending translation, consistent with English fallback;

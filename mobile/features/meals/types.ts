@@ -1,5 +1,5 @@
 export type PortionUnit = "g" | "serving";
-export type MealStep = "log" | "editor" | "search" | "portion" | "photo" | "analysis" | "summary" | "history" | "saved";
+export type MealStep = "log" | "editor" | "search" | "portion" | "photo" | "photo-confirm" | "analysis" | "summary" | "history" | "saved";
 export type MealId = string;
 export type Decimal = string;
 export type Instant = string;

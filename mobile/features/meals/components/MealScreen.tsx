@@ -11,7 +11,7 @@ import { useMealScreenActive } from "../hooks/useMealScreenActive";
 import { useMealFlow } from "../hooks/useMealFlow";
 import { LogMeal } from "./LogMeal";
 import { IngredientPortion, ManualMeal } from "./ManualMeal";
-import { PhotoMeal, PhotoReview } from "./PhotoMeal";
+import { PhotoMeal, ConfirmPhotoMeal, PhotoReview } from "./PhotoMeal";
 import { MealSummary, SavedMeals } from "./MealSummary";
 
 export function MealScreen({ accountId }: { accountId: string }) {
@@ -21,7 +21,7 @@ export function MealScreen({ accountId }: { accountId: string }) {
 
 function MealPreview({ accountId }: { accountId: string }) {
   const m = useMealFlow(accountId);
-  const titles = { editor: m.session.editor?.mode === "edit" ? m.t("today:meal.editSavedTitle") : m.t("today:meal.addMealTitle"), log: m.t("today:meal.logTitle"), search: m.t("today:meal.searchTitle"), portion: m.t("today:meal.portionTitle"), photo: m.t("today:meal.photoHeader"), analysis: m.t("today:meal.reviewPhoto"), summary: m.t("today:meal.summaryTitle"), saved: m.savedWasEdit ? m.t("today:meal.updatedTitle") : m.t("today:meal.savedTitle"), history: m.t("today:meal.history") };
+  const titles = { editor: m.session.editor?.mode === "edit" ? m.t("today:meal.editSavedTitle") : m.t("today:meal.addMealTitle"), log: m.t("today:meal.logTitle"), search: m.t("today:meal.searchTitle"), portion: m.t("today:meal.portionTitle"), photo: m.t("today:meal.photoHeader"), "photo-confirm": m.t("today:meal.confirmPhotoHeader"), analysis: m.t("today:meal.reviewPhoto"), summary: m.t("today:meal.summaryTitle"), saved: m.savedWasEdit ? m.t("today:meal.updatedTitle") : m.t("today:meal.savedTitle"), history: m.t("today:meal.history") };
   return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
     <ScreenContainer maxWidth="form" scrollViewRef={m.scrollViewRef}>
       <View pointerEvents={m.saving ? "none" : "auto"} className="gap-lg pb-lg">
@@ -36,6 +36,7 @@ function MealPreview({ accountId }: { accountId: string }) {
         {m.step === "search" ? <ManualMeal model={m} /> : null}
         {m.step === "portion" ? <IngredientPortion model={m} /> : null}
         {m.step === "photo" ? <PhotoMeal model={m} /> : null}
+        {m.step === "photo-confirm" ? <ConfirmPhotoMeal model={m} /> : null}
         {m.step === "analysis" ? <PhotoReview model={m} /> : null}
         {m.step === "summary" ? <MealSummary model={m} /> : null}
         {m.step === "history" || m.step === "saved" ? <SavedMeals model={m} /> : null}
