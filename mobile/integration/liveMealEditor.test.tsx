@@ -6,11 +6,12 @@ import { createMealService } from "../features/meals/services/mealService";
 import { wireFood, wireMeal } from "../features/meals/__fixtures__/wire";
 import type { MealBackend } from "../features/meals/hooks/useMeals";
 import type { MealDto } from "../features/meals/api/mealDtos";
+import i18n from "../src/i18n";
 
 jest.mock("../constants/appConfig", () => ({ appConfig: { useMocks: false } }));
 let renderer: ReactTestRenderer, model: MealFlow, backend: MealBackend;
 function Form() { model = useMealFlow("live-account", jest.fn(), backend); return null; }
-afterEach(() => act(() => renderer?.unmount()));
+afterEach(async () => { act(() => renderer?.unmount()); await i18n.changeLanguage("en"); });
 it("uses authenticated transport for catalogue, preview, save and revision-aware edits", async () => {
   let saved: MealDto | null = null;
   const requests: { path: string; init: RequestInit; body: Record<string, unknown> }[] = [];
@@ -48,4 +49,40 @@ it("uses authenticated transport for catalogue, preview, save and revision-aware
   expect(patch.body.ingredients).toEqual([{ entry_id: wireMeal.ingredients[0].entry_id, reuse_snapshot: true }]);
   expect(requests.every(row => (row.init.headers as Record<string, string>).Authorization === "Bearer live-token")).toBe(true);
   expect(model.viewed).toMatchObject({ id: wireMeal.id, revision: 2, name: "Updated lunch" });
+});
+
+it("uses the user's food language across pages and portion details, with English fallback", async () => {
+  const food = { ...wireFood, name: "Riisi", localized_names: { fi: "Riisi", sv: "Ris", en: "Rice" } };
+  const requests: URL[] = [];
+  const fetchImpl = jest.fn(async (url: RequestInfo | URL) => {
+    const parsed = new URL(String(url));
+    let data: unknown;
+    if (parsed.pathname.endsWith("/foods")) {
+      requests.push(parsed);
+      const older = parsed.searchParams.has("cursor");
+      data = { items: [older ? { ...food, localized_names: { en: "English fallback" } } : food], next_cursor: older ? null : "older", partial: false, provider_failures: [] };
+    } else if (parsed.pathname.endsWith("/nutrition-display-preferences")) data = { component_codes: ["CHOAVL"], show_macro_split: true, show_gi: false, show_ingredient_breakdown: false, energy_unit: "kcal", revision: 1, updated_at: null };
+    else if (parsed.pathname.endsWith("/meal-previews")) data = { input_hash: "0".repeat(64), calculated_at: new Date().toISOString(), ingredients: wireMeal.ingredients, nutrition: wireMeal.nutrition };
+    else data = { items: [], next_cursor: null };
+    return { ok: true, status: 200, json: async () => data } as Response;
+  });
+  backend = { accountId: "live-account", service: createMealService(createMealApi({ baseUrl: "https://api.veriwell.test", getAccessToken: async () => "live-token", fetchImpl })) };
+  await i18n.changeLanguage("fi-FI");
+  await act(async () => { renderer = create(<MealTestProvider><Form /></MealTestProvider>); });
+  act(() => model.setQuery("Riisi")); await settleMeals();
+  expect(model.results.map(row => row.name)).toEqual(["Riisi"]);
+  await act(async () => { await model.loadMoreFoods(); }); await settleMeals();
+  expect(model.results.map(row => row.name)).toEqual(["Riisi", "English fallback"]);
+  expect(requests.every(url => url.searchParams.get("locale") === "fi")).toBe(true);
+  act(() => model.openFood(model.results[0]));
+  expect(model.food?.name).toBe("Riisi");
+  await act(async () => { await i18n.changeLanguage("sv-SE"); }); await settleMeals();
+  expect(model.food?.name).toBe("Ris"); expect(model.results[0].name).toBe("Ris");
+  expect(requests.at(-1)?.searchParams.get("locale")).toBe("sv");
+  expect(requests.at(-1)?.searchParams.has("cursor")).toBe(false);
+  await act(async () => { await i18n.changeLanguage("de-DE"); }); await settleMeals();
+  expect(model.food?.name).toBe("Rice"); expect(model.results[0].name).toBe("Rice");
+  expect(requests.at(-1)?.searchParams.get("locale")).toBe("en");
+  expect(model.food?.sourceRecordId).toBe(wireFood.source_record_id);
+  expect(food.name).toBe("Riisi");
 });

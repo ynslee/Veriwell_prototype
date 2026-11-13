@@ -20,7 +20,12 @@ export const demoFoods: Food[] = [
   mockFood(4, "Chicken breast", 100, [0, 31, 3.6, 654], "grilled"),
   mockFood(5, "Avocado", 50, [8.5, 2, 14.7, 730], "raw"),
   mockFood(6, "Broccoli", 80, [7, 2.4, 0.4, 172], "steamed")
-];
+].map((food, index) => ({ ...food,
+  localizedNames: {
+  en: food.name,
+  fi: ["Täysjyväriisi, keitetty", "Valkoinen riisi, keitetty", "Basmatiriisi, keitetty", "Broilerin rintafilee", "Avokado", "Parsakaali"][index],
+  sv: ["Fullkornsris, kokt", "Vitt ris, kokt", "Basmatiris, kokt", "Kycklingbröst", "Avokado", "Broccoli"][index]
+} }));
 export const manualFoodExamples = demoFoods.slice(0, 3);
 export const mockMealSymptoms: Symptom[] = ["bloating", "fatigue", "brain_fog", "heartburn", "nausea", "headache", "energy_boost", "stomach_cramp", "skin_flush", "joint_pain", "good_mood", "sluggish"].map(code => ({ code, localizedLabels: { en: code.split("_").map(word => word[0].toUpperCase() + word.slice(1)).join(" ") }, vocabularyVersion: "mock-1", retiredAt: null }));
 export function createDemoMeals(now = new Date()): Meal[] {

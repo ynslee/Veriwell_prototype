@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { createAppMealBackendLease, type MealBackendOptions } from "../services/mealService";
 import type { FoodSearch, MealDataService, MealRange } from "../services/mealService.types";
 import type { MealChanges, MealDraft, NutritionDisplayChoices } from "../types";
+import { foodLocale, localizeFood } from "../services/foodLanguage";
 
 export interface MealBackend { accountId: string; service: MealDataService }
 export function useMealBackend(accountId: string | undefined, options: MealBackendOptions | undefined): MealBackend | undefined {
@@ -33,9 +34,11 @@ async function invalidateMeals(client: ReturnType<typeof useQueryClient>, backen
   ]);
 }
 export function useFoodSearch(backend: MealBackend | undefined, filters: Omit<FoodSearch, "cursor">) {
-  return useInfiniteQuery({ queryKey: [...root(backend), "foods", filters], enabled: !!backend && filters.q.trim().length >= 2,
+  const query = { ...filters, locale: foodLocale(filters.locale) };
+  return useInfiniteQuery({ queryKey: [...root(backend), "foods", query], enabled: !!backend && query.q.trim().length >= 2,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) => required(backend).service.searchFoods({ ...filters, cursor: pageParam }, { signal }),
+    queryFn: ({ pageParam, signal }) => required(backend).service.searchFoods({ ...query, cursor: pageParam }, { signal }),
+    select: data => ({ ...data, pages: data.pages.map(page => ({ ...page, items: page.items.map(food => localizeFood(food, query.locale)) })) }),
     getNextPageParam: page => page.nextCursor ?? undefined, retry: false });
 }
 export function useMealHistory(backend: MealBackend | undefined, range: Omit<MealRange, "cursor"> = {}, enabled = true) {

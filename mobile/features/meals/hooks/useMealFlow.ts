@@ -13,6 +13,7 @@ import { useMealDebounce } from "./useMealDebounce";
 import { mealKeys, useFoodSearch, useMealBackend, useMealHistory, useMealPreview, useMealSymptoms, useNutritionDisplayPreferences, useSaveMeal, useUpdateMeal, useDeleteMeal, useUpdateNutritionPreferences, type MealBackend } from "./useMeals";
 import type { Ingredient, MealSession, MealStep, PortionUnit } from "../editorTypes";
 import type { CookingMethod, Food, Meal, PortionDefinition, PortionInput } from "../types";
+import { localizeFood } from "../services/foodLanguage";
 
 export function useMealFlow(accountId: string, onExit?: () => void, suppliedBackend?: MealBackend, initialMeal?: Meal) {
   const { t, i18n } = useTranslation(["today", "common"]);
@@ -38,8 +39,9 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const [error, setError] = useState<"search" | "analysis" | "save" | "delete" | "custom" | "ingredient" | "conflict" | null>(null);
   const searchQuery = useMealDebounce(query);
   const searchCurrent = query === searchQuery;
-  const search = useFoodSearch(backend, { q: searchQuery, locale: i18n.resolvedLanguage ?? i18n.language });
-  const [food, setFood] = useState<Food | null>(null), [ingredientId, setIngredientId] = useState<string | null>(null);
+  const search = useFoodSearch(backend, { q: searchQuery, locale: i18n.language });
+  const [selectedFood, setFood] = useState<Food | null>(null), [ingredientId, setIngredientId] = useState<string | null>(null);
+  const food = useMemo(() => selectedFood ? localizeFood(selectedFood, i18n.language) : null, [selectedFood, i18n.language]);
   const [editingSuggestion, setEditingSuggestion] = useState(false), [amount, setAmountText] = useState("100");
   const [unit, setUnit] = useState<PortionUnit>("g"), [method, setMethod] = useState<CookingMethod>("unknown");
   const [definition, setDefinition] = useState<PortionDefinition | undefined>(), [definitionQuantity, setDefinitionQuantity] = useState("1");

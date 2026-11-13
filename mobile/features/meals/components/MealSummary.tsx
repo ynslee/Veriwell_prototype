@@ -5,9 +5,11 @@ import { colors, sizing } from "../../../constants/tokens";
 import { formatNumber } from "../../../src/i18n/format";
 import { IngredientRows, MealAction, MealCard, MealChip, MealDialog, MealField, MealUseButton } from "./MealUI";
 import type { MealFlow } from "../hooks/useMealFlow";
+import { useFoodName } from "../hooks/useFoodName";
 
 export function MealSummary({ model: m }: { model: MealFlow }) {
   const { t } = m;
+  const foodName = useFoodName();
   const readOnly = !!m.viewed;
   const labels = [t("today:meal.carbs"), t("today:meal.protein"), t("today:meal.fat")];
   const values = [m.totals.carbs, m.totals.protein, m.totals.fat];
@@ -69,7 +71,7 @@ export function MealSummary({ model: m }: { model: MealFlow }) {
         <Text variant="label">{t("today:meal.ingredientCount", { count: m.activeMeal.ingredients.length })}</Text>
         {!readOnly ? <Pressable accessibilityRole="button" onPress={() => m.go("search")} className="min-h-touch-compact justify-center px-sm"><Text variant="small" tone="primary">{t("today:meal.edit")}</Text></Pressable> : null}
       </View>
-      <Text variant="small" tone="muted">{m.activeMeal.ingredients.map(item => item.name).join(", ")}</Text>
+      <Text variant="small" tone="muted">{m.activeMeal.ingredients.map(item => item.food ? foodName(item.food) : item.name).join(", ")}</Text>
       {readOnly ? <><Text variant="label">{t("today:meal.notes")}</Text><Text variant="body">{m.activeMeal.notes || t("today:meal.noNotes")}</Text></> : <MealField label={t("today:meal.notes")} value={m.activeMeal.notes} multiline maxLength={1000} placeholder={t("today:meal.notesPlaceholder")} onChangeText={notes => m.updateDraft({ notes })} />}
     </MealCard>
     <MealAdvanced model={m} summary />

@@ -22,6 +22,15 @@ The meal feature lives under `mobile/features/meals/`. The manual editor uses th
 
 There is one food model. Catalogue results and custom-food responses retain the API's immutable `sourceRecordId`, nutrient metadata and provider portion definitions. There is also one saved-meal model: history, view, edit and reuse read canonical `Meal` snapshots, including their nutrition and historical symptom labels. The editor does not flatten foods into separate macro fields or recreate saved meals in a separate UI schema.
 
+Food catalogue labels use the app's selected language from `localizedNames`.
+Finnish and Swedish use `fi` and `sv`; English, German and other languages use
+`en`. Regional language codes resolve to their base language. Missing or blank
+translations fall back to English, then the original name for records without
+translations, including user-entered foods. Searches send only supported food
+locales and keep each locale's cursor pages separate. Changing language also
+updates an open portion editor and unsaved ingredient labels. Display naming
+does not change source identities, nutrient values or historical saved snapshots.
+
 The remaining editor draft represents unconfirmed fields, a local identity, a date/time being edited, optional selections and empty notes. `confirmedDraft` normalizes notes to null, maps symptom choices to codes, supplies the `other` meal type if needed, and validates the confirmed input through the generated contract. Symptom answers distinguish unanswered, explicitly none and reported. Choices come from the service vocabulary rather than hardcoded screen codes.
 
 Provider portions prefill their original definition and multiplier. Selecting grams or millilitres can override the final total through `measuredOverride`; the selected provider default stays attached. The UI supports volume-based foods without inventing a density. Unit conversion in the editor is for amount display; canonical resolution and nutrient calculations come from preview/save.
@@ -56,6 +65,9 @@ are distinguished from a genuinely empty filtered result.
 Run `npm run start:mock` from `mobile/`. The normal mock identity opens the same screens without login, an API URL or backend. Even if an API URL is configured, the meal factory selects `createMockMealService` before creating authenticated transport.
 
 `mobile/fixtures/meals.ts` supplies canonical sample foods and saved meals. `mobile/fixtures/mockMealStore.ts` owns the per-account in-memory stores shared with the Today summary; records and preferences survive screen remounts until a JavaScript reload. The mock service supports search/paging, previews, custom foods, saves with idempotency, revision checks, immutable saved snapshots, history, deletes, vocabulary and display preferences. Returned data is detached from the store.
+
+Sample foods include Finnish, Swedish and English names and use the same display
+fallback as the live catalogue. Mock search matches all supplied translations.
 
 `api/mockMealCalculations.ts` supplies illustrative mock preview/snapshot values only, with explicit mock provenance and estimated values. It never supplies a GI estimate. It is not a production nutrition implementation. Live mode gets its authoritative calculations from the server.
 

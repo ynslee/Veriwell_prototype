@@ -8,6 +8,7 @@ import { MealSummary } from "./MealSummary";
 import { LogMeal } from "./LogMeal";
 import { MealTestProvider, settleMeals, resetMockMeals } from "../__fixtures__/render";
 import { PrimaryButton } from "../../../components/PrimaryButton";
+import i18n from "../../../src/i18n";
 
 jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: true } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -30,7 +31,7 @@ function press(label: string) {
 }
 const texts = () => renderer.root.findAllByType(NativeText).map(node => node.props.children);
 beforeEach(() => resetMockMeals());
-afterEach(() => act(() => renderer?.unmount()));
+afterEach(async () => { act(() => renderer?.unmount()); await i18n.changeLanguage("en"); });
 
 it.each([
   ["Log manually", "search"],
@@ -109,4 +110,22 @@ it("blocks invalid portions and cancels without adding an ingredient", async () 
   press("Back to ingredients");
   expect(model.step).toBe("search");
   expect(model.session.draft.ingredients).toEqual([]);
+});
+
+it("searches and displays translated mock foods and switches an open food to English for German", async () => {
+  await i18n.changeLanguage("fi-FI");
+  await act(async () => { renderer = create(<Harness />); });
+  act(() => model.setQuery("riisi")); await settleMeals();
+  expect(model.results).toHaveLength(3);
+  expect(texts()).toContain("Täysjyväriisi, keitetty");
+  act(() => { model.changeMetadata("name", "Lunch"); model.openFood(model.results[0]); });
+  expect(texts()).toContain("Täysjyväriisi, keitetty");
+  await act(async () => { await i18n.changeLanguage("sv-SE"); }); await settleMeals();
+  expect(texts()).toContain("Fullkornsris, kokt");
+  act(() => model.addPortion());
+  expect(texts()).toContain("Fullkornsris, kokt");
+  await act(async () => { await i18n.changeLanguage("de-DE"); }); await settleMeals();
+  expect(texts()).toContain("Brown rice, cooked");
+  act(() => model.review());
+  expect(texts()).toContain("Brown rice, cooked");
 });
