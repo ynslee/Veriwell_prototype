@@ -68,5 +68,12 @@
     "loadError": "Verensokeriasetuksia ei voitu ladata. Tarkista tavoitteesi ja tallenna uudelleen.",
     "saveError": "Verensokeriasetuksia ei voitu tallentaa tälle laitteelle. Yritä uudelleen.",
     "loadingLabel": "Ladataan verensokeriasetuksia"
+  },
+  "telemetry": {
+    "title": "Jaa diagnostiikkatietoja",
+    "description": "Lähetä nimettömiä suorituskyky- ja virhetietoja. Tili- tai terveystietoja ei lähetetä. Voit poistaa tämän käytöstä milloin tahansa.",
+    "errorTitle": "Jokin meni pieleen",
+    "retry": "Yritä uudelleen",
+    "preferenceError": "Asetusta ei voitu tallentaa. Diagnostiikka on pois käytöstä tämän istunnon ajan. Yritä uudelleen."
   }
 }

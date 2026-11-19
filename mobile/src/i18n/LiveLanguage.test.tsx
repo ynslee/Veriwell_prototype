@@ -30,7 +30,7 @@ jest.mock("expo-router", () => {
       Protected: ({ guard, children }: { guard: boolean; children: React.ReactNode }) => guard ? children : null
     }
   );
-  return { Stack: navigator("stack"), Tabs: navigator("tab"), router: { back: jest.fn(), push: jest.fn() } };
+  return { Stack: navigator("stack"), Tabs: navigator("tab"), useSegments: () => ["(tabs)", "settings"], router: { back: jest.fn(), push: jest.fn() } };
 });
 jest.mock("../../features/auth", () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,

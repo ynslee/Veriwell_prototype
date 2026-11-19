@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "expo-router/entry",
+  "main": "entry.ts",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -11,6 +11,7 @@
     "web": "expo start --web",
     "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src,scripts}/**/*.{js,jsx,ts,tsx}\" app.config.ts eslint/*.cjs eslint.config.cjs",
     "typecheck": "tsc --noEmit",
+    "check:telemetry:metro": "node scripts/check-otel-metro.cjs",
     "build:android:release": "node scripts/sentry-build.cjs expo run:android --variant release",
     "build:ios:release": "node scripts/sentry-build.cjs expo run:ios --configuration Release",
     "test": "npm run check:i18n && npm run test:scripts && npm run test:design-system && npm run test:jest",
