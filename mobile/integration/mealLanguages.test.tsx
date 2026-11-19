@@ -10,6 +10,8 @@ import { ConfirmPhotoMeal, PhotoMeal } from "../features/meals/components/PhotoM
 import { IngredientPortion } from "../features/meals/components/ManualMeal";
 import { MealEditor } from "../features/meals/components/MealEditor";
 
+jest.mock("../features/meals/services/mealPhotos", () => jest.requireActual("../features/meals/__fixtures__/mealPhotos"));
+
 jest.mock("../constants/appConfig", () => ({ appConfig: { useMocks: true } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
@@ -45,7 +47,8 @@ it.each(["fi", "sv", "de"])("renders %s meal fields, errors, portions and photo 
   act(() => { model.changeMetadata("name", "Lunch"); model.go("editor"); model.setAdvanced(true); });
   expect(texts()).toContain(meals.symptoms.labels.bloating);
   expect(texts()).not.toContain("Bloating");
-  act(() => { model.go("photo"); model.setPhoto("gallery"); });
+  act(() => model.go("photo"));
+  await act(async () => { await model.choosePhoto(); });
   act(() => model.preparePhotoReview());
   expect(texts()).toContain(meals.photo.confirmation.title);
   expect(texts()).toContain(meals.photo.confirmation.descriptionLabel);
@@ -57,7 +60,7 @@ it.each(["fi", "sv", "de"])("renders %s meal fields, errors, portions and photo 
   expect(texts()).toContain(meals.photo.retake.replaceAction);
   act(() => model.retakePhoto(false));
   expect(texts()).toContain(meals.photo.retake.replaceHint);
-  act(() => model.setPhoto("camera"));
+  await act(async () => { await model.takePhoto(); });
   act(() => model.openFood(model.results[0]));
   expect(texts()).toContain(meals.portion.question);
   act(() => model.setAmount("0"));

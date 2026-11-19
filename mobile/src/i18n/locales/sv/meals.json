@@ -26,8 +26,8 @@
       "action": "Logga manuellt"
     },
     "photo": {
-      "title": "Analysera måltiden med AI",
-      "description": "Prova en simulerad bildanalys och granska sedan maten och mängderna.",
+      "title": "Registrera med ett foto",
+      "description": "Ta eller välj ett måltidsfoto och lägg sedan till ingredienser manuellt.",
       "action": "Lägg till foto"
     },
     "recent": {
@@ -160,9 +160,9 @@
     "description": "Se till att hela tallriken syns.",
     "previewLabel": "Ditt måltidsfoto",
     "simulationNotice": "Kamera och galleri simuleras i denna gränssnittsprototyp.",
-    "takeAction": "Ta foto (demo)",
-    "galleryAction": "Välj från galleri (demo)",
-    "analyseAction": "Analysera foto",
+    "takeAction": "Ta foto",
+    "galleryAction": "Välj från galleriet",
+    "analyseAction": "Prova demoanalys",
     "retakeAction": "Ta om fotot",
     "retake": {
       "choiceHint": "Vill du analysera måltiden igen med ett nytt foto, eller bara byta foto och behålla din nuvarande beskrivning och dina ingredienser?",
@@ -194,6 +194,19 @@
       "count_other": "{{count}} föreslagna ingredienser",
       "empty": "Inga förslag återstår. Lägg till ingredienser manuellt.",
       "addMissing": "Lägg till saknad ingrediens"
+    },
+    "removeAction": "Ta bort foto",
+    "opening": "Öppnar bildväljaren…",
+    "continueAction": "Fortsätt till ingredienser",
+    "localNotice": "Fotot finns tillfälligt på din enhet. Det laddas inte upp eller sparas med måltiden.",
+    "manualHint": "Lägg till ingredienser och portionsstorlekar manuellt på nästa skärm.",
+    "demoAnalysisNotice": "Endast demo: analysen ger fasta exempelingredienser och granskar inte ditt foto.",
+    "permissions": {
+      "denied": "Kameraåtkomst nekades. Tryck på Ta foto för att försöka igen, välj ett foto eller registrera manuellt.",
+      "blocked": "Kameraåtkomst är avstängd. Aktivera den i inställningarna, välj ett foto eller registrera manuellt.",
+      "interrupted": "Bildvalet avbröts. Ta eller välj ett foto igen.",
+      "error": "Fotot kunde inte öppnas. Försök igen eller välj ett annat foto.",
+      "settingsAction": "Öppna inställningar"
     }
   },
   "nutrition": {

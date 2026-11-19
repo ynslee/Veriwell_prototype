@@ -1,4 +1,4 @@
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Image, View } from "react-native";
 import { CameraIcon } from "phosphor-react-native";
 import { Text } from "../../../components/ui/Text";
 import { colors, sizing } from "../../../constants/tokens";
@@ -8,10 +8,11 @@ import { MealAdvanced } from "./MealSummary";
 
 function PhotoPlaceholder({ model: m }: { model: MealFlow }) {
   return <MealCard>
-      <View className="min-h-context-tile items-center justify-center gap-sm py-xl">
+      {m.photo ? <Image source={{ uri: m.photo.uri }} accessibilityLabel={m.t("meals:photo.previewLabel")} resizeMode="contain" onError={() => { if (m.photo) m.reportPhotoError(m.photo.uri); }}
+        className="aspect-square w-full self-center rounded-md bg-surface-muted" /> : <View className="min-h-context-tile items-center justify-center gap-sm py-xl">
         <CameraIcon size={sizing["icon-hero"]} color={colors.muted} />
         <Text variant="section-title">{m.t("meals:photo.previewLabel")}</Text>
-      </View>
+      </View>}
     </MealCard>;
 }
 export function PhotoMeal({ model: m }: { model: MealFlow }) {
@@ -20,13 +21,19 @@ export function PhotoMeal({ model: m }: { model: MealFlow }) {
     <Text variant="page-title">{t("meals:photo.title")}</Text>
     <Text variant="body" tone="muted">{t("meals:photo.description")}</Text>
     <PhotoPlaceholder model={m} />
-    {m.photo ? <MealAction secondary label={t("meals:photo.chooseAnotherAction")} onPress={() => m.setPhoto(null)} /> : <>
-      <MealAction label={t("meals:photo.takeAction")} onPress={() => m.setPhoto("camera")} />
-      <MealAction secondary label={t("meals:photo.galleryAction")} onPress={() => m.setPhoto("gallery")} />
-    </>}
-    <Text variant="small" tone="muted">{t("meals:photo.simulationNotice")}</Text>
-    <Text variant="body" tone="muted">{t(m.replacingPhotoOnly ? "meals:photo.retake.replaceHint" : "meals:photo.nextHint")}</Text>
-    {!m.replacingPhotoOnly ? <MealAction label={t("meals:photo.analyseAction")} onPress={m.preparePhotoReview} disabled={!m.photo} /> : null}
+    <MealAction label={m.photo ? t("meals:photo.retakeAction") : t("meals:photo.takeAction")} onPress={() => { void m.takePhoto(); }} disabled={m.photoPending} />
+    <MealAction secondary label={t("meals:photo.galleryAction")} onPress={() => { void m.choosePhoto(); }} disabled={m.photoPending} />
+    {m.photo && !m.replacingPhoto ? <MealAction secondary label={t("meals:photo.removeAction")} onPress={m.removePhoto} disabled={m.photoPending} /> : null}
+    {m.photoPending ? <View accessibilityLiveRegion="polite" className="gap-sm"><ActivityIndicator color={colors.primary} /><Text variant="small">{t("meals:photo.opening")}</Text></View> : null}
+    {m.photoIssue ? <Text accessibilityRole="alert" variant="small" tone="danger">{t(m.photoIssue === "blocked" ? "meals:photo.permissions.blocked" : m.photoIssue === "denied" ? "meals:photo.permissions.denied" : m.photoIssue === "interrupted" ? "meals:photo.permissions.interrupted" : "meals:photo.permissions.error")}</Text> : null}
+    {m.photoIssue === "blocked" ? <MealAction secondary label={t("meals:photo.permissions.settingsAction")} onPress={() => { void m.openCameraSettings(); }} /> : null}
+    <Text variant="small" tone="muted">{t("meals:photo.localNotice")}</Text>
+    <Text variant="body" tone="muted">{t(m.replacingPhoto ? "meals:photo.retake.replaceHint" : "meals:photo.manualHint")}</Text>
+    {!m.replacingPhoto ? <MealAction label={t("meals:photo.continueAction")} onPress={m.continuePhoto} disabled={!m.photo || m.photoPending} /> : null}
+    {m.isMockMode && !m.replacingPhoto ? <>
+      <Text variant="caption" tone="muted">{t("meals:photo.demoAnalysisNotice")}</Text>
+      <MealAction secondary label={t("meals:photo.analyseAction")} onPress={m.preparePhotoReview} disabled={!m.photo || m.photoPending} />
+    </> : null}
   </>;
 }
 export function ConfirmPhotoMeal({ model: m }: { model: MealFlow }) {

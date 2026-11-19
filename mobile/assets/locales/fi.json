@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Salli Veriwellin käyttää kameraa aterioiden kuvaamiseen.",
+    "NSPhotoLibraryUsageDescription": "Salli Veriwellin käyttää aterioiden kirjaamiseen valitsemiasi kuvia."
+  }
+}

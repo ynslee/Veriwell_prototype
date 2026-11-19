@@ -369,10 +369,11 @@ and returns to its originating screen on exit; direct entry falls back to Today.
   metadata normalization, ingredient updates, reviewed photo merging, custom
   foods, symptom changes, draft/saved-meal operations, and data-layer orchestration. `schema/` validates
   meal names, positive portions (up to 10,000 g), and local date/time inputs.
-- `api/mockMeals.ts` is the only data source. There are no food-database, AI,
-  camera, gallery, or backend integrations. Camera/gallery controls select a
-  simulated example; analysis stages three fixed foods until the user reviews
-  them. The demo error control exercises analysis failure and retry.
+- The live meal data layer is documented in [Mobile meal flow](../docs/meal-logging/client.md).
+  Camera/gallery capture uses ImagePicker through `api/mealPhotos.ts`, the photo
+  service and `useMealPhoto`. It returns a temporary local preview in both modes.
+  Photos are not uploaded or attached to saved meals; live ingredient entry is
+  manual. Mock mode separately offers fixed, explicitly labelled demo analysis.
 - Editable meal dialogs use keyboard avoidance inside the modal, bounded scrolling,
   and the shared dialog radius so their fields and actions can remain reachable.
 
@@ -447,10 +448,32 @@ The Figma reference is [the meal logging flow](https://www.figma.com/design/n5ly
 The existing app navigation and documented shared primitives take precedence
 over simplified navigation and fixed geometry shown in the design.
 
-Retake photo on Confirm meal and Review photo results opens a choice dialog.
-New photo & re-analyse starts a fresh photo review. Retake photo only keeps the
-current description and ingredient edits; selecting a replacement returns to
-the screen that opened the dialog. Cancel leaves the meal unchanged.
+Camera capture requires `expo-image-picker` and `expo-file-system`. The existing
+Android manifest declares CAMERA and excludes RECORD_AUDIO; the ImagePicker plugin
+and `assets/locales/{en,fi,sv,de}.json` configure native iOS permission copy. Rebuild
+custom native apps after permission/plugin changes (`npm run android`, or
+`npm run ios -- --device` on a Mac with Xcode and an iPhone). Do not regenerate
+committed native projects with `prebuild --clean` to apply this change. Expo Go can
+exercise capture, but verify Veriwell's own permission copy in a native build.
+
+Retake photo on mock Confirm meal and Review photo results opens a choice dialog.
+New photo & re-analyse starts fresh demo review only after successful replacement.
+Retake photo only keeps the current description and ingredient edits. Cancellation
+preserves the prior image and edits. The actual photo stays local and temporary;
+Continue to ingredients uses manual catalogue search. Leaving the meal flow or
+saving releases app-owned photo copies. See the focused client document for
+cleanup and Android process-restart limits.
+
+Camera checks should cover allow/deny/blocked permission, Settings return, capture
+cancellation, gallery selection, replacement/removal, leaving during capture,
+Android activity recreation, and image layout at small widths/enlarged text.
+The iOS simulator cannot verify physical camera capture; use an iPhone for that.
+Camera preview itself needs no backend; live ingredient search and saving still
+use the existing authenticated meal API. Camera tests mock device access:
+
+```bash
+npm run test:jest -- --runTestsByPath features/meals/api/mealPhotos.test.ts features/meals/api/mealPhotoFiles.test.ts features/meals/hooks/useMealPhoto.test.tsx features/meals/components/PhotoMeal.test.tsx
+```
 
 Saved-meal details opened from Review → History provide Edit and Delete meal.
 Edits use the existing revision-aware editor and return to the updated summary.

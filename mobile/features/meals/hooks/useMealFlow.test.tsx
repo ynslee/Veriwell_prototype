@@ -7,6 +7,8 @@ import { MealTestProvider, settleMeals, resetMockMeals } from "../__fixtures__/r
 import { useMealFlow, type MealFlow } from "./useMealFlow";
 import type { MealBackend } from "./useMeals";
 
+jest.mock("../services/mealPhotos", () => jest.requireActual("../__fixtures__/mealPhotos"));
+
 jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: true } }));
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 let model: MealFlow, renderer: ReactTestRenderer;
@@ -96,7 +98,11 @@ it("creates private custom foods with explicit missing nutrients", async () => {
 it("does not use demo foods or enable writes when live mode has no authenticated backend", async () => {
   jest.replaceProperty(appConfig, "useMocks", false); await mount();
   expect(model.results).toEqual([]); expect(model.session.saved).toEqual([]); expect(model.canSave).toBe(false);
-  act(() => model.changeMetadata("name", "Meal")); act(() => model.beginLogging("photo")); expect(model.step).toBe("log");
+  act(() => model.changeMetadata("name", "Meal")); act(() => model.beginLogging("photo")); expect(model.step).toBe("photo");
+  await act(async () => { await model.takePhoto(); });
+  act(() => model.preparePhotoReview()); expect(model.step).toBe("photo");
+  act(() => model.continuePhoto()); expect(model.step).toBe("search");
+  expect(model.session.draft.ingredients).toHaveLength(0);
   await act(async () => { await model.save(); }); expect(model.viewed).toBeNull();
 });
 it("clears mock records to fixture copies on a new JavaScript session", async () => {
@@ -106,7 +112,7 @@ it("clears mock records to fixture copies on a new JavaScript session", async ()
 
 it("keeps photo simulation in mock mode and requires review before adding its foods", async () => {
   const network = jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Offline demo"));
-  await mount(); act(() => model.changeMetadata("name", "Photo demo")); act(() => model.beginLogging("photo")); act(() => model.setPhoto("gallery")); act(() => model.preparePhotoReview());
+  await mount(); act(() => model.changeMetadata("name", "Photo demo")); act(() => model.beginLogging("photo")); await act(async () => { await model.choosePhoto(); }); act(() => model.preparePhotoReview());
   await act(async () => { await model.analyse(true); }); expect(model.error).toBe("analysis");
   await act(async () => { await model.analyse(); }); expect(model.step).toBe("analysis"); expect(model.analysing).toBe(false);
   expect(model.session.draft.ingredients).toHaveLength(0); expect(model.suggestions).toHaveLength(3);
