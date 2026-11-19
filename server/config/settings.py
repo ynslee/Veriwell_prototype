@@ -49,6 +49,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "telemetry.middleware.PrivacyMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -63,8 +64,16 @@ MIDDLEWARE = [
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = False
 
-CORS_ALLOW_HEADERS = [*default_headers, "if-none-match", "if-match", "idempotency-key"]
-CORS_EXPOSE_HEADERS = ["ETag"]
+CORS_ALLOW_HEADERS = [
+    *default_headers,
+    "if-none-match",
+    "if-match",
+    "idempotency-key",
+    "traceparent",
+    "tracestate",
+    "x-telemetry-opt-out",
+]
+CORS_EXPOSE_HEADERS = ["ETag", "X-Trace-Id"]
 I18N_TRANSLATIONS_ROOT = Path(
     os.environ.get("I18N_TRANSLATIONS_ROOT", BASE_DIR / "translation-assets")
 )
@@ -177,7 +186,7 @@ LOGGING = {
     "disable_existing_loggers": False,
     "formatters": {
         "structured": {
-            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+            "()": "telemetry.logging.JsonFormatter",
         },
     },
     "handlers": {
@@ -185,8 +194,21 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "formatter": "structured",
         },
+        "otlp": {"class": "telemetry.logging.OtlpHandler"},
     },
-    "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    "root": {"handlers": ["console", "otlp"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    "loggers": {
+        name: {"handlers": [], "propagate": True}
+        for name in (
+            "django",
+            "django.server",
+            "django.request",
+            "django.security",
+            "uvicorn",
+            "uvicorn.access",
+            "uvicorn.error",
+        )
+    },
 }
 
 # Nutrition API credentials stay on the server. FDC is opt-in in provider metadata.

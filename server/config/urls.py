@@ -6,6 +6,8 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 
+from common.views import live, ready
+
 schema_view = transaction.non_atomic_requests(
     SpectacularAPIView.as_view(permission_classes=[AllowAny])
 )
@@ -14,6 +16,8 @@ docs_view = transaction.non_atomic_requests(
 )
 
 urlpatterns = [
+    path("healthz", live, name="healthz"),
+    path("readyz", ready, name="readyz"),
     path("", include("translations.urls")),
     path("admin/", admin.site.urls),
     path("health/", include("common.urls")),
