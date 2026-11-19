@@ -11,6 +11,8 @@
     "web": "expo start --web",
     "lint": "eslint \"{app,components,features,hooks,constants,fixtures,utils,providers,types,type-tests,src,scripts}/**/*.{js,jsx,ts,tsx}\" app.config.ts eslint/*.cjs eslint.config.cjs",
     "typecheck": "tsc --noEmit",
+    "build:android:release": "node scripts/sentry-build.cjs expo run:android --variant release",
+    "build:ios:release": "node scripts/sentry-build.cjs expo run:ios --configuration Release",
     "test": "npm run check:i18n && npm run test:scripts && npm run test:design-system && npm run test:jest",
     "test:scripts": "tsx --test scripts/*.test.ts",
     "test:jest": "jest --runInBand",
