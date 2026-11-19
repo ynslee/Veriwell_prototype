@@ -68,5 +68,12 @@
     "loadError": "Could not load glucose settings. Review your target and save again.",
     "saveError": "Could not save glucose settings on this device. Please try again.",
     "loadingLabel": "Loading glucose preferences"
+  },
+  "telemetry": {
+    "title": "Share diagnostics",
+    "description": "Send anonymous performance and error diagnostics. No account details or health data are included. You can turn this off at any time.",
+    "errorTitle": "Something went wrong",
+    "retry": "Try again",
+    "preferenceError": "Could not save this preference. Diagnostics are off for this session. Please try again."
   }
 }

@@ -34,7 +34,7 @@ it("serves cache immediately and 304 changes only lastCheckedAt", async () => {
   const saved = JSON.parse((await AsyncStorage.getItem(key))!);
   expect(saved).toEqual({ ...previous, lastCheckedAt: expect.any(Number) });
   expect(saved.lastCheckedAt).toBeGreaterThan(1);
-  expect(fetchMock).toHaveBeenCalledWith("https://translations.example/v1/translations/fi", expect.objectContaining({ headers: { Accept: "application/json", "If-None-Match": '"v1"' } }));
+  expect(fetchMock).toHaveBeenCalledWith("https://translations.example/v1/translations/fi", expect.objectContaining({ headers: expect.objectContaining({ Accept: "application/json", "If-None-Match": '"v1"' }) }));
 });
 it("200 background refresh updates cache and a mounted component without changing language", async () => {
   await AsyncStorage.setItem(key, JSON.stringify(cache()));

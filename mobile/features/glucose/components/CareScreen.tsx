@@ -15,6 +15,7 @@ import { ScreenContainer } from "../../../components/ScreenContainer";
 import { Text } from "../../../components/ui/Text";
 import { colors, shadows, sizing } from "../../../constants/tokens";
 import AppIcon from "../../../components/icons/AppIcon";
+import { TelemetrySetting } from "../../../src/telemetry/TelemetrySetting";
 
 export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
   const { t } = useTranslation(["settings"]);
@@ -70,6 +71,7 @@ export function CareScreen({ onSignOut }: { onSignOut?: () => void }) {
       </CareSettingsSection>
 
       <LanguageSetting />
+      <TelemetrySetting />
 
       <DailyCarbohydrateLimitSetting />
 

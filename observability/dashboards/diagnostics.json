@@ -1,0 +1,1148 @@
+{
+  "uid": "veriwell-diagnostics",
+  "title": "Diagnostics",
+  "description": "VeriWell API observability. Health checks and opted-out requests are excluded.",
+  "tags": [
+    "VeriWell"
+  ],
+  "schemaVersion": 39,
+  "version": 3,
+  "editable": false,
+  "refresh": "15s",
+  "timezone": "browser",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "15s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "graphTooltip": 1,
+  "links": [
+    {
+      "type": "link",
+      "title": "App health",
+      "url": "/d/veriwell-overview",
+      "icon": "dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "type": "link",
+      "title": "Diagnostics",
+      "url": "/d/veriwell-diagnostics",
+      "icon": "search",
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\"}, deployment_environment_name)",
+        "query": {
+          "query": "label_values(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\"}, deployment_environment_name)",
+          "refId": "EnvironmentVariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      },
+      {
+        "name": "endpoint",
+        "label": "API endpoint",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"}, http_route)",
+        "query": {
+          "query": "label_values(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"}, http_route)",
+          "refId": "EndpointVariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Rejected requests",
+      "description": "HTTP 400\u2013499 responses. These often indicate invalid input, expired sessions, or missing permissions.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FFB357"
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "nan",
+                "result": {
+                  "text": "No requests",
+                  "color": "#8e8e8e"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_response_status_code=~\"4..\"}[$__range])) or (sum(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"}[$__range])) * 0))",
+          "legendFormat": "Authentication or validation",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Server failures",
+      "description": "Backend errors in the selected time range. Investigate matching traces and Sentry issues.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "nan",
+                "result": {
+                  "text": "No requests",
+                  "color": "#8e8e8e"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(sum(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_response_status_code=~\"5..\"}[$__range])) or (sum(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"}[$__range])) * 0))",
+          "legendFormat": "Requests returning HTTP 5xx",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Database queries",
+      "description": "Estimated PostgreSQL operations, including reads, writes, and transaction operations.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "nan",
+                "result": {
+                  "text": "No requests",
+                  "color": "#8e8e8e"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(db_client_operation_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"}[$__range]))",
+          "legendFormat": "In this time range",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Latest metric update",
+      "description": "Age of the most recent backend request-metric sample. A growing value can indicate a stopped backend or collector connection.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#56C8D8"
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "nan",
+                "result": {
+                  "text": "No requests",
+                  "color": "#8e8e8e"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "clamp_min(time() - max(timestamp(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"})), 0)",
+          "legendFormat": "Time since the backend reported",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "API endpoints",
+      "description": "Estimated activity over the selected time range. Median (p50), slow (p95), and slowest (p99) response times estimate the time 50%, 95%, and 99% of requests finished within. Low traffic and histogram buckets limit precision. Endpoint paths use safe route templates.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "No data",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "nan",
+                "result": {
+                  "text": "\u2014",
+                  "color": "#8e8e8e"
+                }
+              }
+            }
+          ],
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Endpoint"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "api/v1/auth/token/": {
+                        "text": "Sign in"
+                      },
+                      "api/v1/auth/token/refresh/": {
+                        "text": "Refresh session"
+                      },
+                      "api/v1/auth/register/": {
+                        "text": "Register account"
+                      },
+                      "api/v1/auth/logout/": {
+                        "text": "Sign out"
+                      },
+                      "api/v1/me/": {
+                        "text": "Account profile"
+                      },
+                      "api/v1/glucose-entries": {
+                        "text": "Glucose readings"
+                      },
+                      "api/v1/tags": {
+                        "text": "Tags"
+                      },
+                      "api/v1/meals": {
+                        "text": "Meal log"
+                      },
+                      "api/v1/meal-previews": {
+                        "text": "Meal preview"
+                      },
+                      "api/v1/foods": {
+                        "text": "Food search"
+                      },
+                      "api/v1/food-providers": {
+                        "text": "Food providers"
+                      },
+                      "api/v1/nutrient-components": {
+                        "text": "Nutrition catalogue"
+                      },
+                      "api/v1/custom-foods": {
+                        "text": "Custom foods"
+                      },
+                      "api/v1/symptoms": {
+                        "text": "Symptoms"
+                      },
+                      "api/v1/today": {
+                        "text": "Today summary"
+                      },
+                      "api/v1/me/today-preferences": {
+                        "text": "Today preferences"
+                      },
+                      "api/v1/me/nutrition-display-preferences": {
+                        "text": "Nutrition display preferences"
+                      },
+                      "v1/translations/<str:lang>": {
+                        "text": "Translations"
+                      },
+                      "unmatched": {
+                        "text": "Unmatched endpoint"
+                      },
+                      "api/v1/meals/<uuid:meal_id>": {
+                        "text": "Meal details"
+                      },
+                      "api/v1/glucose-entries/<uuid:entry_id>": {
+                        "text": "Glucose reading details"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 96
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slow (p95)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rejected requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Server failures"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Server failures"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median (p50)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest (p99)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md",
+        "sortBy": [
+          {
+            "displayName": "Requests",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        },
+        "frameIndex": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) > 0",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(1000 * (sum by (http_route)(increase(http_server_request_duration_seconds_sum{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) / sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])))) and on (http_route) (sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) > 0)",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(1000 * histogram_quantile(0.5, sum by (le,http_route)(increase(http_server_request_duration_seconds_bucket{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])))) and on (http_route) (sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) > 0)",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(1000 * histogram_quantile(0.95, sum by (le,http_route)(increase(http_server_request_duration_seconds_bucket{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])))) and on (http_route) (sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) > 0)",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(1000 * histogram_quantile(0.99, sum by (le,http_route)(increase(http_server_request_duration_seconds_bucket{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])))) and on (http_route) (sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) > 0)",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\",http_response_status_code=~\"4..\"}[$__range])) or (sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) * 0))) and on (http_route) (sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) > 0)",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\",http_response_status_code=~\"5..\"}[$__range])) or (sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) * 0))) and on (http_route) (sum by (http_route)(increase(http_server_request_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\",http_route=~\"${endpoint}\"}[$__range])) > 0)",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "http_route",
+            "mode": "outerTabular"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "http_route": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #F": 3,
+              "Value #C": 4,
+              "Value #G": 5,
+              "Value #D": 6,
+              "Value #E": 7
+            },
+            "renameByName": {
+              "http_route": "Endpoint",
+              "Value #A": "Requests",
+              "Value #B": "Average time",
+              "Value #F": "Median (p50)",
+              "Value #C": "Slow (p95)",
+              "Value #G": "Slowest (p99)",
+              "Value #D": "Rejected requests",
+              "Value #E": "Server failures"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "table",
+      "title": "Database operations",
+      "description": "Reads, writes and transaction operations with readable names. Query contents are excluded.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 10,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "No data",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "nan",
+                "result": {
+                  "text": "\u2014",
+                  "color": "#8e8e8e"
+                }
+              }
+            }
+          ],
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Operation"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SELECT": {
+                        "text": "Read rows"
+                      },
+                      "INSERT": {
+                        "text": "Create rows"
+                      },
+                      "UPDATE": {
+                        "text": "Update rows"
+                      },
+                      "DELETE": {
+                        "text": "Delete rows"
+                      },
+                      "BEGIN": {
+                        "text": "Begin transaction"
+                      },
+                      "COMMIT": {
+                        "text": "Commit transaction"
+                      },
+                      "ROLLBACK": {
+                        "text": "Roll back transaction"
+                      },
+                      "SAVEPOINT": {
+                        "text": "Start savepoint"
+                      },
+                      "RELEASE": {
+                        "text": "Release savepoint"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 155
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Queries"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 125
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Server failures"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md",
+        "sortBy": [
+          {
+            "displayName": "Queries",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        },
+        "frameIndex": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (db_operation_name)(increase(db_client_operation_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"}[$__range])) > 0",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(1000 * (sum by (db_operation_name)(increase(db_client_operation_duration_seconds_sum{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"}[$__range])) / sum by (db_operation_name)(increase(db_client_operation_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"}[$__range])))) and on (db_operation_name) (sum by (db_operation_name)(increase(db_client_operation_duration_seconds_count{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"}[$__range])) > 0)",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "db_operation_name",
+            "mode": "outerTabular"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "db_operation_name": 0,
+              "Value #A": 1,
+              "Value #B": 2
+            },
+            "renameByName": {
+              "db_operation_name": "Operation",
+              "Value #A": "Queries",
+              "Value #B": "Average time"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "logs",
+      "title": "Recent API requests",
+      "description": "Request summaries with method, endpoint, and HTTP status. Expand a line for its trace ID and open the linked trace. Request/response bodies are excluded.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 15,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "queryType": "range",
+          "editorMode": "code",
+          "expr": "{service_name=\"veriwell-backend\",deployment_environment_name=~\"${environment}\"} |= \"request.completed\" | http_route=~\"${endpoint}\" | line_format \"{{.http_request_method}}  {{.http_route}}  \u2192  HTTP {{.http_response_status_code}}\""
+        }
+      ],
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true,
+        "showLogAttributes": false,
+        "showLevel": false,
+        "detailsMode": "sidebar",
+        "syntaxHighlighting": false
+      }
+    },
+    {
+      "id": 18,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Inspect a request** \u00b7 Select an endpoint above, then expand a request below to follow its trace into Django and PostgreSQL. Summary cards cover the whole API; the endpoint filter narrows the table and request log. **p50 / p95 / p99** estimate the time 50% / 95% / 99% of requests finished within; p50 is the median, not the average."
+      }
+    }
+  ]
+}

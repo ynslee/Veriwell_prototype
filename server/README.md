@@ -3,6 +3,9 @@
 This directory contains VeriWell's Django ASGI service, PostgreSQL-backed
 identity and glucose APIs, and development dependencies.
 
+See [observability](../docs/observability.md) for the optional local telemetry stack,
+JSON logs, trace correlation, Sentry EU, sampling, and worker lifecycle.
+
 ## Requirements
 
 - Docker Engine and Docker Compose

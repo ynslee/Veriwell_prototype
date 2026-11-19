@@ -68,5 +68,12 @@
     "loadError": "Die Blutzuckereinstellungen konnten nicht geladen werden. Prüfen Sie Ihren Zielbereich und speichern Sie erneut.",
     "saveError": "Die Blutzuckereinstellungen konnten auf diesem Gerät nicht gespeichert werden. Bitte versuchen Sie es erneut.",
     "loadingLabel": "Blutzuckereinstellungen werden geladen"
+  },
+  "telemetry": {
+    "title": "Diagnosedaten teilen",
+    "description": "Anonyme Leistungs- und Fehlerdiagnosen senden. Konto- und Gesundheitsdaten werden nicht erfasst. Dies kann jederzeit deaktiviert werden.",
+    "errorTitle": "Ein Fehler ist aufgetreten",
+    "retry": "Erneut versuchen",
+    "preferenceError": "Die Einstellung konnte nicht gespeichert werden. Diagnosedaten sind für diese Sitzung deaktiviert. Bitte erneut versuchen."
   }
 }

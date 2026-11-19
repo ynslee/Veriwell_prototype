@@ -1,6 +1,7 @@
 import { appConfig } from "../../../constants/appConfig";
 import { TranslationLoadError } from "../translationErrors";
 import { maxTranslationBytes } from "../translationBundle";
+import { instrumentedFetch } from "../../telemetry";
 
 export async function fetchTranslation(code: string, etag?: string) {
   const baseUrl = appConfig.translationsBaseUrl;
@@ -13,7 +14,7 @@ export async function fetchTranslation(code: string, etag?: string) {
   });
   try {
     return await Promise.race([timeout, (async () => {
-      const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/v1/translations/${encodeURIComponent(code)}`, {
+      const response = await instrumentedFetch()(`${baseUrl.replace(/\/+$/, "")}/v1/translations/${encodeURIComponent(code)}`, {
         method: "GET", headers: { Accept: "application/json", ...(etag ? { "If-None-Match": etag } : {}) }, signal: controller.signal
       });
       if (response.status === 304) return { status: 304 as const };

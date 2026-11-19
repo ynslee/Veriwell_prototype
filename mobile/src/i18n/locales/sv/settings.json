@@ -68,5 +68,12 @@
     "loadError": "Det gick inte att läsa in blodsockerinställningarna. Kontrollera ditt mål och spara igen.",
     "saveError": "Det gick inte att spara blodsockerinställningarna på den här enheten. Försök igen.",
     "loadingLabel": "Läser in blodsockerinställningar"
+  },
+  "telemetry": {
+    "title": "Dela diagnostik",
+    "description": "Skicka anonym diagnostik om prestanda och fel. Konto- och hälsouppgifter ingår inte. Du kan stänga av detta när som helst.",
+    "errorTitle": "Något gick fel",
+    "retry": "Försök igen",
+    "preferenceError": "Inställningen kunde inte sparas. Diagnostik är avstängd under denna session. Försök igen."
   }
 }

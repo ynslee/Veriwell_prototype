@@ -3,6 +3,9 @@
 VeriWell mobile prototype with authenticated glucose submission, paginated history,
 and local demo features. Editing and deleting server records are not yet connected.
 
+See [observability](../docs/observability.md) for telemetry configuration, Expo Go
+limitations, the diagnostics opt-out, Sentry EU, and release artifact uploads.
+
 ## Commands
 
 This app uses Expo SDK 58 and React Native 0.88. Use Node 22.13+, 24.3+,

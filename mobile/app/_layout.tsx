@@ -19,17 +19,26 @@ import { AuthProvider, useAuth } from "../features/auth";
 import { MedicationProvider } from "../features/medications/hooks/MedicationProvider";
 import { useLanguageBootstrap } from "../hooks/useLanguageBootstrap";
 import { useSystemLanguage } from "../hooks/useSystemLanguage";
+import { TelemetryBoundary } from "../src/telemetry/TelemetryBoundary";
+import { NavigationTelemetry } from "../src/telemetry/NavigationTelemetry";
 
 export default function RootLayout() {
+  return <TelemetryBoundary><RootContent /></TelemetryBoundary>;
+}
+
+function RootContent() {
   const { ready, onReadyLayout } = useLanguageBootstrap();
   useSystemLanguage();
   if (!ready) return null;
   return (
+    <>
+    <NavigationTelemetry />
     <View className="flex-1" onLayout={onReadyLayout}>
     <SafeAreaProvider>
       <TimePreferencesProvider><AuthProvider><ApplicationProviders /></AuthProvider></TimePreferencesProvider>
     </SafeAreaProvider>
     </View>
+    </>
   );
 }
 

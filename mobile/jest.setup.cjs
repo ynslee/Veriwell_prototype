@@ -3,6 +3,11 @@ jest.mock(
   () => require("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
 
+// Unit tests use no Sentry transport or native modules. OTel uses real in-memory exporters.
+jest.mock("@sentry/react-native", () => ({
+  init: jest.fn(), captureException: jest.fn(), close: jest.fn(async () => undefined)
+}));
+
 require("./src/i18n/react");
 const { initializeI18n } = require("./src/i18n");
 const { defaultLanguage } = require("./src/i18n/languages");

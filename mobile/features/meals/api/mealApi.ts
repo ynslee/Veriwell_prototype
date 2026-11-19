@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { instrumentedFetch } from "../../../src/telemetry";
 import * as schemas from "../schemas/mealApi";
 import type * as Dto from "./mealDtos";
 
@@ -22,7 +23,7 @@ export class MealApiError extends Error {
 }
 
 export function createMealApi(options: MealApiOptions) {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = instrumentedFetch(options.fetchImpl ?? fetch);
   const timeoutMs = options.timeoutMs ?? 15_000;
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("Invalid request timeout.");
   const origin = new URL(options.baseUrl);

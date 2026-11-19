@@ -1,0 +1,56 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        cors:
+          allowed_origins: ["${env:EXPO_WEB_ORIGIN}", "http://127.0.0.1:8081"]
+          allowed_headers: [Content-Type]
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  transform/privacy:
+    error_mode: propagate
+    trace_statements:
+      - context: resource
+        statements:
+          - keep_keys(attributes, ["service.name", "service.version", "service.instance.id", "deployment.environment.name", "veriwell.runtime", "app.version", "app.build_id", "os.name", "os.version", "device.type"])
+      - context: span
+        statements:
+          - keep_keys(attributes, ["http.request.method", "http.response.status_code", "http.route", "error.type", "db.system.name", "db.operation.name", "db.namespace", "veriwell.event", "veriwell.outcome", "veriwell.route"])
+          - set(status.message, "")
+      - context: spanevent
+        statements:
+          - set(name, "event")
+          - keep_keys(attributes, [])
+  batch:
+    send_batch_size: 256
+    timeout: 2s
+exporters:
+  otlp_http/traces:
+    endpoint: http://127.0.0.1:4418
+  otlp_http/logs:
+    endpoint: http://127.0.0.1:3100/otlp
+  otlp_http/metrics:
+    endpoint: http://127.0.0.1:9090/api/v1/otlp
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+    path: /ready
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/privacy, batch]
+      exporters: [otlp_http/traces]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/logs]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/metrics]
