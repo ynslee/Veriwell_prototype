@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { instrumentedFetch } from "../../../src/telemetry";
 import { todayPreferencesSchema, todaySummarySchema } from "../schemas/todayApi";
 
 export interface TodayApiOptions {
@@ -15,7 +16,7 @@ export class TodayApiError extends Error {
   }
 }
 export function createTodayApi(options: TodayApiOptions) {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = instrumentedFetch(options.fetchImpl ?? fetch);
   const timeoutMs = options.timeoutMs ?? 15_000;
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("Invalid timeout.");
   const origin = new URL(options.baseUrl);

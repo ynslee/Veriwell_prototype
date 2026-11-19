@@ -1,4 +1,5 @@
 import { t } from "i18next";
+import { instrumentedFetch } from "../../../src/telemetry";
 import {
   glucoseApiErrorEnvelopeSchema,
   glucoseEntryCreateRequestSchema,
@@ -74,9 +75,10 @@ export function createGlucoseEntriesApi({
   baseUrl,
   getAccessToken,
   refreshAccessToken,
-  fetchImpl = fetch,
+  fetchImpl: rawFetch = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS
 }: GlucoseEntriesApiOptions): GlucoseEntriesApi {
+  const fetchImpl = instrumentedFetch(rawFetch);
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("timeoutMs must be a positive finite number.");
 
   const requestJson = async (path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: unknown, signal?: AbortSignal) => {
