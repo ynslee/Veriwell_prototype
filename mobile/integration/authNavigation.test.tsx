@@ -44,6 +44,7 @@ jest.mock("expo-router", () => {
       Protected: ({ guard, children }: { guard: boolean; children: React.ReactNode }) => guard ? children : null
     }),
     Redirect: () => null,
+    useSegments: () => [],
     router: { back: jest.fn() }
   };
 });

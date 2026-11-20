@@ -12,7 +12,15 @@ export default function appConfig({ config }: ConfigContext): ExpoConfig {
     plugins: [
       ...(config.plugins ?? []),
       ["expo-localization", { supportedLocales: { ios: supportedLocales, android: supportedLocales } }],
-      "expo-splash-screen"
+      "expo-splash-screen",
+      ["@sentry/react-native/expo", {
+        organization: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT,
+        url: "https://sentry.io/",
+        useNativeInit: false,
+        disableAutoUpload: process.env.SENTRY_UPLOAD_ENABLED !== "true"
+      }],
+      "./plugins/withTelemetryPrivacy.cjs"
     ]
   };
 }

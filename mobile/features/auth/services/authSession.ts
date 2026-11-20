@@ -6,6 +6,7 @@ import { createAuthApi, type AuthApiOptions } from "../api/authApi";
 import { createRefreshTokenStore, type RefreshTokenStore } from "../api/refreshTokenStore";
 import { AuthApiError } from "../types";
 import type { AccountProfile, RegistrationRequest, SignInRequest } from "../schemas/authApi";
+import { withSpan } from "../../../src/telemetry";
 
 export interface AuthSessionOptions extends AuthApiOptions {
   tokenStore?: RefreshTokenStore;
@@ -31,15 +32,17 @@ export function createAuthSession({ tokenStore = createRefreshTokenStore(), ...a
   }
 
   async function signIn(input: SignInRequest): Promise<AccountProfile> {
-    const attempt = ++revision;
-    refreshInFlight = null;
-    const pair = await api.signIn(input);
-    const profile = await api.getProfile(pair.access);
-    if (attempt !== revision) throw new Error(t("auth:errors.signInCancelled"));
-    await store(async () => { if (attempt === revision) await tokenStore.set(pair.refresh); });
-    if (attempt !== revision) throw new Error(t("auth:errors.signInCancelled"));
-    accessToken = pair.access;
-    return profile;
+    return withSpan("auth.sign_in", async context => {
+      const attempt = ++revision;
+      refreshInFlight = null;
+      const pair = await api.signIn(input, context);
+      const profile = await api.getProfile(pair.access, context);
+      if (attempt !== revision) throw new Error(t("auth:errors.signInCancelled"));
+      await store(async () => { if (attempt === revision) await tokenStore.set(pair.refresh); });
+      if (attempt !== revision) throw new Error(t("auth:errors.signInCancelled"));
+      accessToken = pair.access;
+      return profile;
+    });
   }
 
   async function refreshAccessToken(): Promise<string | null> {
