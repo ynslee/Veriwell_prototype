@@ -30,11 +30,13 @@ blur clears unfinished inputs. Saved summaries continue to use `/meals/[id]`.
 | --- | --- |
 | `components/` | Meal details, catalogue search, provider portion selection, summary, history, edit/reuse and delete confirmation. |
 | `hooks/useAppMealBackend.ts` | Connects the authenticated account and API configuration; mock mode bypasses credentials and HTTP. |
+| `hooks/useMealPhoto.ts` | Temporary image state, capture lifecycle, permission guidance and cancellation. |
 | `hooks/useMealFlow.ts` | In-memory form/navigation state, confirmation, preview presentation, retained save keys and revision conflicts. |
 | `hooks/useMeals.ts` | Account-scoped queries, cursors, mutations and invalidation. |
 | `services/meals.ts` | Converts unfinished editor state to confirmed API inputs and snapshot-preserving edits. Reads nutrition summaries without calculating replacement totals. |
 | `services/mealService.ts` | Live MealDataService operations, explicit mapping and account-lifetime credential leases; selects the mock adapter before constructing a transport. |
 | `services/mockMealService.ts` | The same MealDataService interface over account-scoped, session-only sample records. |
+| `api/mealPhotos.ts` / `mealPhotoFiles.native.ts` | System camera/gallery, permissions and app-owned temporary copies; no upload. |
 | `api/mealApi.ts` | Authenticated HTTP, abort/timeout handling, one rejected-token refresh/replay, error envelopes, ETags, idempotency headers and runtime response validation. |
 | `api/mealDtos.ts` | Snake_case wire declarations. Reserved image shapes do not imply installed endpoints. |
 | `schemas/mealApi.ts` | Generated Zod schemas for the deterministic contract. |
@@ -112,7 +114,38 @@ fallback as the live catalogue. Mock search matches all supplied translations.
 
 `api/mockMealCalculations.ts` supplies illustrative mock preview/snapshot values only, with explicit mock provenance and estimated values. It never supplies a GI estimate. It is not a production nutrition implementation. Live mode gets its authoritative calculations from the server.
 
-Photo selection/analysis remains a labelled simulation shown only in mock mode. Accepting those sample ingredients goes through the same confirmed manual preview/save path. No live image upload or recognition methods are enabled.
+Camera and gallery capture use `expo-image-picker` in both live and mock mode.
+The photo entry opens the system picker only after a user action; it does not
+request permission at startup. Camera denial exposes translated retry guidance,
+with Open settings when the system cannot ask again. Image-only gallery selection
+does not request broad library access. No microphone or gallery-save access is
+requested. Native iOS permission copy lives in `mobile/assets/locales/` and is
+applied at build time independently of the remote UI translations.
+
+`api/mealPhotos.ts` owns device picker/permission access; the platform-specific
+`mealPhotoFiles` adapter copies native selections into app-owned temporary cache.
+`services/mealPhotos.ts` exposes those operations to `hooks/useMealPhoto.ts`.
+The hook handles pending launches, denied/blocked/error states, cancellation,
+replacement and cleanup. Only app-owned copies are deleted, never gallery
+originals. Removing/replacing a photo, completing a save, or unmounting the flow
+releases its copy; late results are discarded. Cleanup is best-effort, and SDK
+picker originals and abrupt-process-exit remnants remain subject to OS cache
+management. There is no device photo history or persisted photo draft.
+
+`LocalMealPhoto` is editor-only state, not an API image ID. Capture cancellation
+preserves the previous photo and meal edits. Android pending picker results from
+a process restart are consumed but never silently attached to a fresh account or
+draft: the user is asked to select a photo again. Back/cancel prevents an in-flight
+result from updating another step. No health/photo data is logged.
+
+Continue to ingredients opens the existing manual catalogue editor. A photo is
+not uploaded, saved with the meal or used for live recognition; confirmed payloads
+still send empty image/review arrays. Mock mode separately offers Try demo analysis,
+which explicitly returns fixed sample ingredients without inspecting the photo.
+Retake photo only preserves its description/ingredient edits; New photo & re-analyse
+resets demo review only after a replacement succeeds. Neither option discards the
+old photo on capture cancellation. Accepting sample ingredients still uses the same
+confirmed manual preview/save path.
 
 ## Contract generation and verification
 
