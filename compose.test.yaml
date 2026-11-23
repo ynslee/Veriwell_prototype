@@ -1,0 +1,11 @@
+# Apply after compose.yaml, with .env.test.example and project veriwell-tests.
+services:
+  web:
+    command: pytest
+    restart: "no"
+    healthcheck:
+      disable: true
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      TELEMETRY_ENABLED: "false"
+      TEST_ACCOUNT_PASSWORD: ${TEST_ACCOUNT_PASSWORD:-A-long-unrelated-test-passphrase-724!}

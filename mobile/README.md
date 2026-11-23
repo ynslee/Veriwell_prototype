@@ -331,7 +331,7 @@ npm run test:jest -- integration
 glucose tests use real services, API clients and Zod schemas with mocked HTTP and
 token storage; they do not require Django or PostgreSQL.
 
-### End-to-end tests (Detox)
+### End-to-end tests (Maestro)
 
 From `mobile/`, build and run the configured Android tests:
 
@@ -340,14 +340,11 @@ npm run test:e2e:build
 npm run test:e2e
 ```
 
-These commands use `android.attached.debug` from `detox.config.cjs` and require
-the Android development toolchain and a connected device or emulator matching
-that configuration. Detox is separate from `npm test`.
-
-The current `e2e/glucose.e2e.js` is an initial navigation smoke test with demo
-screen expectations. It does not yet cover authenticated login, submission,
-history or persistence against PostgreSQL. That full flow still needs to be
-implemented and verified with a reachable backend and a dedicated test account.
+The runner builds the real Android app, starts an isolated Django/PostgreSQL
+stack and dedicated emulator, and runs each Maestro flow three times with a
+fresh seed. Run it locally before opening or updating a PR; it is excluded from
+automatic CI for now. E2E is separate from `npm test`. See [E2E setup and commands](e2e/README.md)
+for the SDK/JDK/Maestro prerequisites, environment file, reset guards and artifacts.
 
 ## System scope
 
@@ -636,7 +633,7 @@ Node version pinned in `.node-version` (`26.11.1`).
 - Glucose measurement CRUD is currently local state. The backend boundary is defined
   in `features/glucose/api/glucoseMeasurements.ts` and scopes every operation to an
   identified `userId`; the eventual SSO/login implementation can supply that identity.
-- Jest unit and component tests are colocated with the implementation as `*.test.ts` or `*.test.tsx`; Detox tests live separately in `e2e/**/*.e2e.js`.
+- Jest unit and component tests are colocated with the implementation as `*.test.ts` or `*.test.tsx`; Maestro flows live separately in `e2e/maestro/`.
 
 ### Backend integration points
 

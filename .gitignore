@@ -6,8 +6,7 @@ tempdocs
 # Local environment configuration
 .env
 .env.*
-!.env.example
-!.env.api-test.example
+!.env.*example
 *.png
 
 # Python backend
@@ -20,6 +19,7 @@ __pycache__/
 .ruff_cache/
 htmlcov/
 coverage.xml
+/artifacts/
 server/staticfiles/
 *.dump
 .github/*
