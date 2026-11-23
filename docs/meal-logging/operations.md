@@ -24,12 +24,17 @@ python manage.py import_fineli /path/to/fineli.zip --retrieved-at <RFC3339-downl
 python manage.py import_fineli /path/to/fineli.zip --retrieved-at <RFC3339-download-time>
 ```
 
-For Compose, copy the local archive into the web container, then run the same command there:
+For Compose, run the following from the repository root after starting the backend and applying the migrations and grants above. Replace `/path/to/fineli.zip` with the downloaded archive's actual path.
+
+The example below uses the actual download time of the development archive: **2026-11-19T12:16:00+02:00**. Use this timestamp only for that archive. If you download another copy, replace it with that copy's actual download time; do not use the time you run the import.
 
 ```bash
 docker compose --env-file .env.example cp /path/to/fineli.zip web:/tmp/fineli.zip
-docker compose --env-file .env.example exec -e DATABASE_USER=veriwell -e DATABASE_PASSWORD=veriwell-local-only web python manage.py import_fineli /tmp/fineli.zip --retrieved-at <RFC3339-download-time>
+docker compose --env-file .env.example exec -e DATABASE_USER=veriwell -e DATABASE_PASSWORD=veriwell-local-only web python manage.py import_fineli /tmp/fineli.zip --retrieved-at "2026-11-19T12:16:00+02:00" --dry-run
+docker compose --env-file .env.example exec -e DATABASE_USER=veriwell -e DATABASE_PASSWORD=veriwell-local-only web python manage.py import_fineli /tmp/fineli.zip --retrieved-at "2026-11-19T12:16:00+02:00"
 ```
+
+Continue with the final import only after the dry run succeeds. Once imported, try an ingredient search with at least two characters. Starting Docker alone does not populate the food list; an empty catalogue can leave searches without results. The imported catalogue persists in the database volume across normal restarts, so it does not need to be imported on every startup.
 
 Dry runs validate the complete archive without writes. Successful imports commit all source rows and the local-only lookup policy together. Repeating an identical import creates no source revisions; changed archives append revisions without rewriting saved meals. Refresh is manual; there is no scheduler. The importer does not prune foods missing from later archives. [Provider mappings](providers.md) describe supported values and provenance.
 

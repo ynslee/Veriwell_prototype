@@ -19,11 +19,11 @@ export function LogMeal({ model: m }: { model: MealFlow }) {
     <Text variant="page-title">{t("meals:entry.heading")}</Text>
     <Text variant="body" tone="muted">{t("meals:entry.description")}</Text>
     <MealDetails model={m} />
-    {m.isMockMode ? <MealCard>
+    <MealCard>
       <Text variant="title">{t("meals:entry.photo.title")}</Text>
       <Text variant="small" tone="muted">{t("meals:entry.photo.description")}</Text>
       <MealAction label={t("meals:entry.photo.action")} onPress={() => m.beginLogging("photo")} />
-    </MealCard> : null}
+    </MealCard>
     <MealCard>
       <Text variant="title">{t("meals:entry.manual.title")}</Text>
       <Text variant="small" tone="muted">{t("meals:entry.manual.description")}</Text>

@@ -10,6 +10,8 @@ import { useMealFlow, type MealFlow } from "./hooks/useMealFlow";
 import { createMockMealService } from "./services/mockMealService";
 import { MealTestProvider, settleMeals, resetMockMeals } from "./__fixtures__/render";
 
+jest.mock("./services/mealPhotos", () => jest.requireActual("./__fixtures__/mealPhotos"));
+
 jest.mock("../../constants/appConfig", () => ({ appConfig: { useMocks: true } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
@@ -53,8 +55,8 @@ it.each(["manual", "AI"])("selects symptoms in the %s flow and saves only confir
     press("Add to meal");
   } else {
     press("Add a photo");
-    press("Take a photo (demo)");
-    press("Analyze photo");
+    await act(async () => { await model.takePhoto(); });
+    press("Try demo analysis");
     expect(model.step).toBe("photo-confirm");
     await act(async () => { await model.analyse(); });
     expect(model.step).toBe("analysis");

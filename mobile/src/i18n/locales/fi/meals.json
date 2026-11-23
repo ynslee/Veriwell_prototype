@@ -26,8 +26,8 @@
       "action": "Kirjaa käsin"
     },
     "photo": {
-      "title": "Analysoi ateria tekoälyllä",
-      "description": "Kokeile simuloitua kuva-analyysia ja tarkista sitten ruoat ja määrät.",
+      "title": "Kirjaa ateria kuvalla",
+      "description": "Ota tai valitse ateriakuva ja lisää sitten ainesosat käsin.",
       "action": "Lisää kuva"
     },
     "recent": {
@@ -160,9 +160,9 @@
     "description": "Varmista, että koko lautanen näkyy kuvassa.",
     "previewLabel": "Ateriasi kuva",
     "simulationNotice": "Kameran ja gallerian käyttöä simuloidaan tässä käyttöliittymädemossa.",
-    "takeAction": "Ota kuva (demo)",
-    "galleryAction": "Valitse galleriasta (demo)",
-    "analyseAction": "Analysoi kuva",
+    "takeAction": "Ota kuva",
+    "galleryAction": "Valitse galleriasta",
+    "analyseAction": "Kokeile demoanalyysiä",
     "retakeAction": "Ota uusi kuva",
     "retake": {
       "choiceHint": "Haluatko analysoida aterian uudelleen uuden kuvan perusteella vai vaihtaa vain kuvan ja säilyttää nykyisen kuvauksen ja ainesosat?",
@@ -194,6 +194,19 @@
       "count_other": "{{count}} ehdotettua ainesosaa",
       "empty": "Ehdotuksia ei ole jäljellä. Lisää ainesosia käsin.",
       "addMissing": "Lisää puuttuva ainesosa"
+    },
+    "removeAction": "Poista kuva",
+    "opening": "Avataan kuvavalitsinta…",
+    "continueAction": "Jatka ainesosiin",
+    "localNotice": "Kuva säilyy laitteellasi väliaikaisesti. Sitä ei lähetetä palvelimelle eikä tallenneta aterian mukana.",
+    "manualHint": "Lisää ainesosat ja annoskoot käsin seuraavalla näytöllä.",
+    "demoAnalysisNotice": "Vain demo: analyysi palauttaa ennalta määritetyt esimerkkiainekset eikä tutki kuvaasi.",
+    "permissions": {
+      "denied": "Kameran käyttö estettiin. Yritä uudelleen valitsemalla Ota kuva, valitse kuva tai kirjaa käsin.",
+      "blocked": "Kameran käyttö on estetty. Salli se asetuksissa, valitse kuva tai kirjaa käsin.",
+      "interrupted": "Kuvan valinta keskeytyi. Ota tai valitse kuva uudelleen.",
+      "error": "Kuvaa ei voitu avata. Yritä uudelleen tai valitse toinen kuva.",
+      "settingsAction": "Avaa asetukset"
     }
   },
   "nutrition": {

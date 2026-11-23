@@ -26,8 +26,8 @@
       "action": "Log manually"
     },
     "photo": {
-      "title": "Analyze meal with AI",
-      "description": "Try a simulated photo analysis, then review the foods and amounts.",
+      "title": "Log with a photo",
+      "description": "Take or choose a meal photo, then add ingredients manually.",
       "action": "Add a photo"
     },
     "recent": {
@@ -160,9 +160,9 @@
     "description": "Keep the whole plate in view.",
     "previewLabel": "Your meal photo",
     "simulationNotice": "Camera and gallery selection are simulated in this frontend MVP.",
-    "takeAction": "Take a photo (demo)",
-    "galleryAction": "Choose from gallery (demo)",
-    "analyseAction": "Analyze photo",
+    "takeAction": "Take photo",
+    "galleryAction": "Choose from gallery",
+    "analyseAction": "Try demo analysis",
     "retakeAction": "Retake photo",
     "retake": {
       "choiceHint": "Would you like to re-analyse the meal with a new photo, or only replace the photo and keep your current description and ingredients?",
@@ -194,6 +194,19 @@
       "count_other": "{{count}} suggested ingredients",
       "empty": "No suggestions remain. Add ingredients manually.",
       "addMissing": "Add a missing ingredient"
+    },
+    "removeAction": "Remove photo",
+    "opening": "Opening photo picker…",
+    "continueAction": "Continue to ingredients",
+    "localNotice": "This photo stays on your device temporarily. It is not uploaded or saved with your meal.",
+    "manualHint": "Add ingredients and portions manually on the next screen.",
+    "demoAnalysisNotice": "Demo only: analysis returns fixed sample ingredients and does not inspect your photo.",
+    "permissions": {
+      "denied": "Camera access was denied. Tap Take photo to try again, choose a photo, or log manually.",
+      "blocked": "Camera access is off. Enable it in Settings, choose a photo, or log manually.",
+      "interrupted": "The photo picker was interrupted. Please take or choose a photo again.",
+      "error": "The photo could not be opened. Please try again or choose another photo.",
+      "settingsAction": "Open settings"
     }
   },
   "nutrition": {

@@ -4,7 +4,10 @@ import { Image, Text as NativeText, TextInput } from "react-native";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { useMealFlow, type MealFlow } from "../hooks/useMealFlow";
 import { MealTestProvider, settleMeals, resetMockMeals } from "../__fixtures__/render";
+import { pickMealPhoto } from "../__fixtures__/mealPhotos";
 import { ConfirmPhotoMeal, PhotoMeal, PhotoReview } from "./PhotoMeal";
+
+jest.mock("../services/mealPhotos", () => jest.requireActual("../__fixtures__/mealPhotos"));
 
 jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: true } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -27,12 +30,12 @@ async function openConfirmation() {
   await settleMeals();
   jest.useFakeTimers();
   act(() => model.go("photo"));
-  expect(button("Analyze photo").props.disabled).toBe(true);
-  press("Choose from gallery (demo)");
-  expect(renderer.root.findAllByType(Image)).toHaveLength(0);
-  press("Analyze photo");
+  expect(button("Try demo analysis").props.disabled).toBe(true);
+  await act(async () => { await button("Choose from gallery").props.onPress(); });
+  expect(renderer.root.findAllByType(Image)).toHaveLength(1);
+  press("Try demo analysis");
   expect(model.step).toBe("photo-confirm");
-  expect(renderer.root.findAllByType(Image)).toHaveLength(0);
+  expect(renderer.root.findAllByType(Image)).toHaveLength(1);
 }
 
 it("requires an editable description before confirming and stages results without saving", async () => {
@@ -68,11 +71,10 @@ it("retakes from results and clears old description when another photo is select
   press("Retake photo");
   press("New photo & re-analyse");
   expect(model.step).toBe("photo");
-  expect(model.photo).toBeNull();
+  expect(model.photo).not.toBeNull();
+  expect(model.suggestions).toHaveLength(3);
+  await act(async () => { await button("Retake photo").props.onPress(); });
   expect(model.suggestions).toEqual([]);
-  expect(model.photoDescription).toBe("");
-  press("Take a photo (demo)");
-  press("Analyze photo");
   expect(renderer.root.findByType(TextInput).props.value).toBe("A bowl of brown rice with grilled chicken breast and sliced avocado.");
   act(() => model.back());
   expect(model.step).toBe("photo");
@@ -109,9 +111,23 @@ it.each(["photo-confirm", "analysis"])("can replace only the photo from %s and p
   press("Retake photo only");
   expect(model.step).toBe("photo");
   expect(model.replacingPhotoOnly).toBe(true);
-  press("Take a photo (demo)");
+  await act(async () => { await button("Retake photo").props.onPress(); });
   expect(model.step).toBe(origin);
   expect(model.photoDescription).toBe("My corrected description");
   expect(JSON.stringify(model.suggestions)).toBe(before);
   expect(model.analysing).toBe(false);
+});
+
+it("preserves the old image and review after cancelling a replacement camera", async () => {
+  await openConfirmation();
+  act(() => model.setPhotoDescription("Keep these edits"));
+  const original = model.photo;
+  press("Retake photo"); press("Retake photo only");
+  jest.mocked(pickMealPhoto).mockResolvedValueOnce({ status: "cancelled" });
+  await act(async () => { await model.takePhoto(); });
+  expect(model.photo).toEqual(original);
+  expect(model.photoDescription).toBe("Keep these edits");
+  act(() => model.back());
+  expect(model.step).toBe("photo-confirm");
+  expect(model.photo).toEqual(original);
 });

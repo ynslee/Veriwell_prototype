@@ -30,3 +30,15 @@ export interface MealSession {
   showCalories: boolean;
   editor?: { mode: "edit" | "reuse"; original: Meal; previousDraft: MealDraft };
 }
+
+/** Temporary device asset, never part of a confirmed backend meal payload. */
+export interface LocalMealPhoto {
+  uri: string;
+  width: number;
+  height: number;
+  source: "camera" | "gallery";
+  mimeType?: string;
+}
+export type MealPhotoResult = { status: "selected"; photo: LocalMealPhoto }
+  | { status: "cancelled" | "denied" | "blocked" | "error" };
+export type MealPhotoIssue = "denied" | "blocked" | "error" | "interrupted" | null;

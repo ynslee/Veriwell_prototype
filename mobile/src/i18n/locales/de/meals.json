@@ -26,8 +26,8 @@
       "action": "Manuell erfassen"
     },
     "photo": {
-      "title": "Mahlzeit mit KI analysieren",
-      "description": "Probiere eine simulierte Fotoanalyse aus und prüfe anschließend Lebensmittel und Mengen.",
+      "title": "Mahlzeit mit Foto erfassen",
+      "description": "Nimm ein Foto auf oder wähle eines aus und füge die Zutaten anschließend manuell hinzu.",
       "action": "Foto hinzufügen"
     },
     "recent": {
@@ -160,9 +160,9 @@
     "description": "Achte darauf, dass der ganze Teller zu sehen ist.",
     "previewLabel": "Dein Mahlzeitenfoto",
     "simulationNotice": "Kamera und Galerie werden in diesem Oberflächenprototyp simuliert.",
-    "takeAction": "Foto aufnehmen (Demo)",
-    "galleryAction": "Aus Galerie wählen (Demo)",
-    "analyseAction": "Foto analysieren",
+    "takeAction": "Foto aufnehmen",
+    "galleryAction": "Aus Galerie auswählen",
+    "analyseAction": "Demoanalyse ausprobieren",
     "retakeAction": "Foto erneut aufnehmen",
     "retake": {
       "choiceHint": "Möchtest du die Mahlzeit mit einem neuen Foto erneut analysieren oder nur das Foto ersetzen und die aktuelle Beschreibung und die Zutaten beibehalten?",
@@ -194,6 +194,19 @@
       "count_other": "{{count}} vorgeschlagene Zutaten",
       "empty": "Keine Vorschläge mehr vorhanden. Füge Zutaten manuell hinzu.",
       "addMissing": "Fehlende Zutat hinzufügen"
+    },
+    "removeAction": "Foto entfernen",
+    "opening": "Fotoauswahl wird geöffnet…",
+    "continueAction": "Weiter zu den Zutaten",
+    "localNotice": "Das Foto bleibt vorübergehend auf deinem Gerät. Es wird weder hochgeladen noch mit der Mahlzeit gespeichert.",
+    "manualHint": "Füge Zutaten und Portionsgrößen auf dem nächsten Bildschirm manuell hinzu.",
+    "demoAnalysisNotice": "Nur Demo: Die Analyse liefert feste Beispielzutaten und untersucht dein Foto nicht.",
+    "permissions": {
+      "denied": "Der Kamerazugriff wurde abgelehnt. Tippe zum Wiederholen auf Foto aufnehmen, wähle ein Foto oder erfasse manuell.",
+      "blocked": "Der Kamerazugriff ist deaktiviert. Aktiviere ihn in den Einstellungen, wähle ein Foto oder erfasse manuell.",
+      "interrupted": "Die Fotoauswahl wurde unterbrochen. Nimm erneut ein Foto auf oder wähle eines aus.",
+      "error": "Das Foto konnte nicht geöffnet werden. Versuche es erneut oder wähle ein anderes Foto.",
+      "settingsAction": "Einstellungen öffnen"
     }
   },
   "nutrition": {

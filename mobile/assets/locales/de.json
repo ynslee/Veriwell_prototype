@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Erlaube Veriwell, die Kamera zum Fotografieren deiner Mahlzeiten zu verwenden.",
+    "NSPhotoLibraryUsageDescription": "Erlaube Veriwell, auf Fotos zuzugreifen, die du zur Mahlzeitenerfassung auswählst."
+  }
+}
