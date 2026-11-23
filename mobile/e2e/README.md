@@ -25,6 +25,10 @@ and external-service limits.
   the official release and checks its pinned SHA256. Set `MAESTRO_BIN` to the
   printed executable path, or put that version on `PATH`.
 
+Check `adb devices` and disconnect any USB device listed as `unauthorized` before
+running Maestro. Such a device can make Maestro report the requested emulator as
+disconnected even when ADB sees it ([upstream issue](https://github.com/mobile-dev-inc/maestro/issues/2526)).
+
 Install the required SDK packages with the Android command-line tools:
 
 ```bash
@@ -119,9 +123,11 @@ flows pass three times each and include the result in the PR's validation notes.
 Automatic CI runs backend, mobile and contract checks; it does not run Maestro.
 A green CI check therefore does not replace this local device verification.
 
-The most recent hosted attempt reached glucose logging but failed to find
-`Glucose notes`. This failure is unresolved; preserve the assertion and inspect
-the screen hierarchy/screenshot if it reproduces locally.
+The glucose flow reveals the save action below the notes card before opening
+notes, then scrolls to the required `Glucose notes` input. Android can expose only
+a clipped strip of the toggle while Maestro considers it fully visible. Inspect
+the screen hierarchy and screenshot for clipping if this step fails; keep the
+notes input and persisted-note assertions required.
 
 ## Optional manual hosted diagnostics
 
