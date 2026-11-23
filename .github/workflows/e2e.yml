@@ -51,8 +51,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
-          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/cache/restore@v5
+        id: gradle-cache
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-e2e-v1-${{ hashFiles('mobile/package-lock.json', 'mobile/android/**/*.gradle', 'mobile/android/**/*.kt', 'mobile/android/gradle.properties', 'mobile/android/gradle/wrapper/gradle-wrapper.properties', 'mobile/e2e/gradle.init.gradle') }}
+          restore-keys: ${{ runner.os }}-gradle-e2e-v1-
       - uses: android-actions/setup-android@v4
       - name: Install the Android toolchain and test image
         run: >-
@@ -69,8 +75,18 @@ jobs:
       - run: bash mobile/scripts/install-maestro.sh
       - run: npm run lint:e2e
         working-directory: mobile
-      - name: Build and run each real API flow three times
-        run: npm run test:e2e -- --repeat 3
+      - name: Build the Android debug APK
+        run: npm run test:e2e:build
+        working-directory: mobile
+      - uses: actions/cache/save@v5
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+      - name: Run each real API flow three times
+        run: npm run test:e2e -- --skip-build --repeat 3
         working-directory: mobile
       - name: Stop the isolated backend
         if: always()

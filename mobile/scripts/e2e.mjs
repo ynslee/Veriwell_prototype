@@ -8,6 +8,7 @@ import { setTimeout as pollInterval } from "node:timers/promises";
 import { parseEnv } from "node:util";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { prepareAndroidBundle } from "./e2e-bundle.mjs";
 
 const mobile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const root = path.dirname(mobile);
@@ -179,14 +180,14 @@ async function build() {
   await startMemoryGuard();
   try { await access(path.join(mobile, "android/gradlew")); }
   catch { await execute(path.join(mobile, "node_modules/.bin/expo"), ["prebuild", "--platform", "android", "--no-install"]); }
-  await execute("./gradlew", ["assembleDebug", "--no-daemon", "--max-workers=1",
+  await execute("./gradlew", ["assembleDebug", "--build-cache", "--no-daemon", "--max-workers=1",
     "--init-script", path.join(mobile, "e2e/gradle.init.gradle"),
     "-Dorg.gradle.parallel=false", "-Dorg.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m",
     "-Pkotlin.compiler.execution.strategy=in-process",
     "-PreactNativeArchitectures=x86_64", `-PreactNativeDevServerPort=${metroPort}`], { cwd: path.join(mobile, "android") });
 }
 
-async function startApp() {
+async function startMetro() {
   // Refuse an unknown Metro on this port: it may bundle mocks or another API URL.
   try {
     const status = await fetch(`http://127.0.0.1:${metroPort}/status`, { signal: AbortSignal.timeout(1000) });
@@ -199,7 +200,10 @@ async function startApp() {
     if (metro.exitCode !== null) throw new Error("Metro exited; see artifacts/e2e/metro.log.");
     return httpReady(`http://127.0.0.1:${metroPort}/status`, "packager-status:running");
   });
-  await device("install", "-r", path.join(mobile, "android/app/build/outputs/apk/debug/app-debug.apk"));
+  console.log("Preparing the Android JavaScript bundle before emulator boot (up to 10 minutes).");
+  const bundle = await prepareAndroidBundle({ port: metroPort, appId });
+  await writeFile(path.join(artifacts, "bundle-ready.json"), JSON.stringify(bundle, null, 2) + "\n");
+  console.log(`Android JavaScript bundle ready (${bundle.bytes} bytes).`);
 }
 
 async function resetApp() {
@@ -269,8 +273,9 @@ async function run() {
   await execute(maestro, ["--version"]);
   await backend();
   if (!process.argv.includes("--skip-build")) await build();
+  await startMetro();
   await bootDevice();
-  await startApp();
+  await device("install", "-r", path.join(mobile, "android/app/build/outputs/apk/debug/app-debug.apk"));
   const outcomes = [];
   const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
   for (const flow of flows) for (let attempt = 1; attempt <= repeat; attempt++) {

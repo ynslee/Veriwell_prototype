@@ -89,6 +89,12 @@ data and nutrient totals. Report success requires both checks to pass.
 Persistence checks use a seven-day history range so a record remains visible
 when a run crosses midnight.
 
+Before booting the emulator, the runner requests and fully consumes the native
+Android debug bundle from Metro, with a ten-minute compilation deadline. This
+keeps cold JavaScript compilation out of the login assertion's timeout and avoids
+competing with the emulator for CPU and memory. Compilation errors fail setup
+directly. `bundle-ready.json` records the completed bundle request.
+
 Gradle and CMake compilation are serialized for E2E builds; Kotlin runs inside
 the Gradle JVM. Maestro has a 512 MiB heap limit. Metro uses one worker with a
 1 GiB JavaScript heap limit per process. On Linux, the memory guard aborts
@@ -110,8 +116,10 @@ The runner stops Metro and any emulator it started when it exits. Use
 
 `.github/workflows/e2e.yml` is called by the main test workflow after backend and
 mobile checks pass, and supports manual dispatch. It installs JDK 21, the
-Android SDK/image and the checksum-pinned Maestro release, then builds the app
-and runs each flow three times. Reports, screenshots, command output and backend
+Android SDK/image and the checksum-pinned Maestro release. Build and flow execution
+are separate steps. A successful build saves Gradle dependencies and task outputs
+before UI tests, so a later test failure does not discard that cache. Each flow
+runs three times. Reports, screenshots, command output and backend
 logs are uploaded even on failure; emulator disk images are excluded. There are
 no required CI secrets. GitHub's runner needs working KVM acceleration.
 
