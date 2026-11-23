@@ -16,6 +16,32 @@ jobs:
       MAESTRO_BIN: ${{ github.workspace }}/mobile/artifacts/tools/maestro-2.12.1/maestro/bin/maestro
     steps:
       - uses: actions/checkout@v5
+      - name: Reserve disk space for the Android build
+        if: runner.environment == 'github-hosted' && runner.os == 'Linux'
+        shell: bash
+        run: |
+          df -h /
+          # This dedicated runner needs Node, Java, Python, Docker and Android.
+          # Free space occupied by unrelated preinstalled toolchains.
+          for e2e_unused_tool in /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL; do
+            if [[ -d "$e2e_unused_tool" ]]; then
+              sudo du -sh "$e2e_unused_tool"
+              sudo rm -rf -- "$e2e_unused_tool"
+            fi
+          done
+          shopt -s nullglob
+          for e2e_ndk in "${ANDROID_HOME:?Android SDK must be configured}/ndk/"*; do
+            if [[ -d "$e2e_ndk" && "${e2e_ndk##*/}" != "27.1.12297006" ]]; then
+              sudo du -sh "$e2e_ndk"
+              sudo rm -rf -- "$e2e_ndk"
+            fi
+          done
+          df -h /
+          e2e_free_kib=$(df --output=avail -k / | awk 'NR == 2 {print $1}')
+          if (( e2e_free_kib < 25 * 1024 * 1024 )); then
+            echo "::error::Android E2E needs at least 25 GiB free before SDK installation. Available: ${e2e_free_kib} KiB."
+            exit 1
+          fi
       - uses: actions/setup-node@v6
         with:
           node-version: "26"
@@ -34,6 +60,8 @@ jobs:
           "platforms;android-37.0" "build-tools;37.0.0"
           "ndk;27.1.12297006" "cmake;3.22.1"
           "system-images;android-35;google_apis;x86_64"
+      - name: Record disk space after SDK installation
+        run: df -h /
       - name: Enable emulator acceleration
         run: sudo chmod a+rw /dev/kvm
       - run: npm ci

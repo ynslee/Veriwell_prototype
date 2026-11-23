@@ -115,6 +115,12 @@ and runs each flow three times. Reports, screenshots, command output and backend
 logs are uploaded even on failure; emulator disk images are excluded. There are
 no required CI secrets. GitHub's runner needs working KVM acceleration.
 
+The hosted Linux job removes unused preinstalled .NET, Haskell, Boost, CodeQL
+and other NDK versions before installing the Android toolchain. It retains the
+required NDK and records disk availability before and after SDK installation.
+At least 25 GiB must be available before SDK installation; a smaller budget
+fails early with a clear error. This cleanup only runs on GitHub-hosted Linux.
+
 ## Reset command
 
 `python manage.py e2e_seed --reset --database-name veriwell_e2e` requires
