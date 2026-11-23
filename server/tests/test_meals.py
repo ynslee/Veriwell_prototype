@@ -3,118 +3,20 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from django.apps import apps
-from django.contrib.auth.models import User
-from django.core.cache import cache
 from django.db import DatabaseError, connection, transaction
 from rest_framework.test import APIClient
 
-from accounts.models import AccountProfile
 from meals.contract import SPEC, schema
 from meals.models import FoodProvider, MealIngredient, MealRevision
 from meals.providers.fdc import FDCProvider
 from meals.providers.fineli import FineliProvider
 from meals.validation import gtin
+from tests.helpers import account, custom, custom_request, meal_request, save
 
-pytestmark = pytest.mark.django_db(transaction=True)
-
-
-@pytest.fixture(autouse=True)
-def reference_data():
-    import importlib
-
-    module = importlib.import_module("meals.migrations.0002_reference_data")
-
-    class Editor:
-        connection = connection
-
-    module.seed(apps, Editor())
-    cache.clear()
-
-
-def account(name="owner"):
-    user = User.objects.create_user(username=name, email=name + "@example.test")
-    profile = AccountProfile.objects.create(user=user, email=user.email, display_name=name)
-    client = APIClient()
-    client.force_authenticate(user)
-    return client, profile
-
-
-def custom_request(name="Test food", *, carbs="30", protein="20", fat="10", energy="1000"):
-    nutrients = []
-    for code, value in {"CHOAVL": carbs, "PROT": protein, "FAT": fat, "ENERC": energy}.items():
-        nutrients.append(
-            {
-                "component_code": code,
-                "value_per_100": value,
-                "status": "known" if value is not None else "missing",
-                "original_label": None,
-                "missing_reason": "not_reported" if value is None else None,
-            }
-        )
-    return {
-        "name": name,
-        "basis_unit": "g",
-        "nutrients": nutrients,
-        "portions": [
-            {
-                "code": "PORTM",
-                "kind": "size",
-                "label": "Medium",
-                "quantity": "1",
-                "unit": "serving",
-                "grams": "180",
-                "millilitres": None,
-                "estimated": True,
-            }
-        ],
-        "density_g_per_ml": None,
-        "preparation": "raw",
-    }
-
-
-def custom(client, **kw):
-    response = client.post("/api/v1/custom-foods", custom_request(**kw), format="json")
-    assert response.status_code == 201, response.data
-    assert schema("CustomFood").is_valid(response.data), list(
-        schema("CustomFood").iter_errors(response.data)
-    )
-    return response.data
-
-
-def meal_request(food, *, portion=None):
-    return {
-        "name": "Lunch",
-        "logged_at": "2026-11-09T13:00:00+02:00",
-        "timezone": "Europe/Helsinki",
-        "meal_type": "lunch",
-        "notes": None,
-        "symptoms_answer": "unanswered",
-        "symptoms": [],
-        "ingredients": [
-            {
-                "entry_id": str(uuid4()),
-                "source_record_id": food["food"]["source_record_id"],
-                "portion": portion or {"kind": "measured", "quantity": "100", "unit": "g"},
-                "cooking_method": "raw",
-                "cooking_note": None,
-                "origin": "custom",
-                "scanned_gtin": None,
-                "suggestion_id": None,
-            }
-        ],
-        "image_ids": [],
-        "analysis_reviews": [],
-    }
-
-
-def save(client, request, key=None):
-    result = client.post(
-        "/api/v1/meals", request, format="json", HTTP_IDEMPOTENCY_KEY=key or str(uuid4())
-    )
-    assert result.status_code == 201, result.data
-    assert schema("Meal").is_valid(result.data), list(schema("Meal").iter_errors(result.data))
-    return result
+pytestmark = [
+    pytest.mark.django_db(transaction=True),
+    pytest.mark.usefixtures("meal_reference_data"),
+]
 
 
 def test_preview_and_save_use_weight_percentages_and_editable_provider_default():

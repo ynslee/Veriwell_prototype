@@ -1,0 +1,7 @@
+# Apply after compose.yaml and compose.test.yaml. Create this host directory first.
+services:
+  web:
+    environment:
+      MOBILE_CONTRACT_OUTPUT: /contract-artifacts/responses.json
+    volumes:
+      - ./mobile/artifacts/contracts:/contract-artifacts

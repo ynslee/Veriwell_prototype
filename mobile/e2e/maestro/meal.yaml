@@ -1,0 +1,71 @@
+appId: ${APP_ID}
+name: User saves a meal with a measured food portion and retrieves it after an app restart
+---
+- runFlow: helpers/login.yaml
+- tapOn: "Add"
+- tapOn: "Log meal"
+- extendedWaitUntil:
+    visible: "Meal name"
+    timeout: 15000
+- tapOn: "Meal name"
+- inputText: "Maestro lunch"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Log manually"
+    direction: DOWN
+- tapOn: "Log manually"
+- extendedWaitUntil:
+    visible: "Search foods or ingredients"
+    timeout: 15000
+- tapOn: "Search foods or ingredients"
+- inputText: "E2E oats"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Add E2E oats"
+    timeout: 15000
+- tapOn: "Add E2E oats"
+- tapOn: "Grams \\(g\\)"
+- tapOn: "Amount"
+- eraseText
+- inputText: "100"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Add to meal"
+    direction: DOWN
+- tapOn: "Add to meal"
+- scrollUntilVisible:
+    element: "Review meal"
+    direction: DOWN
+- tapOn: "Review meal"
+- extendedWaitUntil:
+    visible: "Meal summary"
+    timeout: 15000
+- assertVisible: "Maestro lunch"
+- scrollUntilVisible:
+    element: "Save meal"
+    direction: DOWN
+- tapOn:
+    text: "Save meal"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Your meal has been saved to your account."
+    timeout: 15000
+- assertVisible: "Maestro lunch"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Add your first glucose measurement"
+    timeout: 15000
+- runFlow: helpers/open-history.yaml
+- extendedWaitUntil:
+    visible: "View meal Maestro lunch"
+    timeout: 15000
+- tapOn: "View meal Maestro lunch"
+- extendedWaitUntil:
+    visible: "Meal summary"
+    timeout: 15000
+- assertVisible: "Maestro lunch"
+- scrollUntilVisible:
+    element: "E2E oats"
+    direction: DOWN
+- assertVisible: "E2E oats"

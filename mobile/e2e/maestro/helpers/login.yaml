@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 120000
+- tapOn: "Email"
+- inputText: ${E2E_EMAIL}
+- hideKeyboard
+- tapOn: "Password"
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Add your first glucose measurement"
+    timeout: 15000
+- assertNotVisible: "Sign in"

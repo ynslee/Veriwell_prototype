@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+---
+- runFlow:
+    file: open-tab.yaml
+    env:
+      TAB_LABEL: Review
+- extendedWaitUntil:
+    visible: "History date filter"
+    timeout: 15000
+- tapOn: "History date filter"
+- tapOn: "Last 7 days"

@@ -1,15 +1,12 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from importlib import import_module
 
 import pytest
-from django.apps import apps
-from django.core.cache import cache
 from django.db import connection, transaction
 from rest_framework.test import APIClient
 
 from glucose.models import GlucoseEntry
-from tests.test_meals import account, custom, custom_request, meal_request, save
+from tests.helpers import account, custom, custom_request, meal_request, save
 from today.services import overview
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -17,12 +14,7 @@ NOW = datetime(2026, 11, 9, 12, tzinfo=UTC)
 
 
 @pytest.fixture(autouse=True)
-def references(monkeypatch):
-    class Editor:
-        connection = connection
-
-    import_module("meals.migrations.0002_reference_data").seed(apps, Editor())
-    cache.clear()
+def references(monkeypatch, meal_reference_data):
     monkeypatch.setattr("today.views.timezone.now", lambda: NOW)
 
 

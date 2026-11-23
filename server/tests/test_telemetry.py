@@ -283,6 +283,7 @@ with (
         "POSTGRES_DB": connection.settings_dict["NAME"],
         "DJANGO_ALLOWED_HOSTS": "testserver",
         "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:9",
+        "TELEMETRY_ENABLED": "true",
         "APP_ENVIRONMENT": "test",
         "OTEL_TRACES_SAMPLER_ARG": "1",
         "SENTRY_DSN": "",

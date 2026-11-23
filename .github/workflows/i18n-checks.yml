@@ -1,13 +1,18 @@
-name: Translation checks
+name: Test layers
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main, internationalisation]
 permissions:
   contents: read
+concurrency:
+  group: test-layers-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   mobile:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: mobile
@@ -23,6 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run lint:integration
       - name: Exercise manifest extraction on the checked-out commit
         env:
           I18N_RUNTIME_VERSION: validation-only
@@ -37,28 +43,34 @@ jobs:
       - run: npm test
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: ci-postgres-only
-          POSTGRES_DB: veriwell
+          POSTGRES_DB: veriwell_backend_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U postgres -d veriwell"
+          --health-cmd "pg_isready -U postgres -d veriwell_backend_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DJANGO_DEBUG: "true"
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: ci-only-signing-key-for-synthetic-test-accounts
       POSTGRES_HOST: 127.0.0.1
-      POSTGRES_DB: veriwell
+      POSTGRES_DB: veriwell_backend_test
       DATABASE_USER: veriwell_test
       DATABASE_PASSWORD: ci-test-only
+      TELEMETRY_ENABLED: "false"
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
         with:
           node-version: "26"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
       - name: Package locale JSON and registry for the backend
         working-directory: mobile
         run: node scripts/package-i18n-server.ts
@@ -73,12 +85,44 @@ jobs:
           PGPASSWORD: ci-postgres-only
           VERIWELL_APP_PASSWORD: ci-app-only
           VERIWELL_TEST_PASSWORD: ci-test-only
-        run: psql -h 127.0.0.1 -U postgres -d veriwell -f server/postgres/init/01-local-roles.sql
-      - name: Check translation backend
+        run: psql -h 127.0.0.1 -U postgres -d veriwell_backend_test -f server/postgres/init/01-local-roles.sql
+      - name: Check backend types, formatting and generated schemas
         working-directory: server
         run: |
-          ruff check translations tests/test_translations.py config/settings.py config/urls.py
-          ruff format --check translations tests/test_translations.py config/settings.py config/urls.py
+          ruff check translations tests common/management config/settings.py config/urls.py
+          ruff format --check translations tests common/management config/settings.py config/urls.py
           mypy translations tests/test_translations.py
+          mypy tests/conftest.py tests/factories.py tests/helpers.py tests/test_auth_flows.py tests/test_glucose_flows.py tests/test_meal_flows.py tests/test_today_flows.py tests/test_migrations.py
+          mypy tests/test_mobile_contract.py
+          mypy common/management/commands/e2e_seed.py tests/test_e2e_seed.py
           python manage.py makemigrations --check --dry-run
-          pytest
+          python ../mobile/scripts/generate-meal-schemas.py --check
+      - name: Run the backend suite and capture fresh API contracts
+        env:
+          MOBILE_CONTRACT_OUTPUT: ../mobile/artifacts/contracts/responses.json
+        run: make test-backend BACKEND_TEST_MODE=local PYTEST_ARGS="--junitxml=../artifacts/backend.xml"
+      - name: Validate real API responses and MSW fixtures with mobile schemas
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run test:contract
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: backend-results
+          path: artifacts/backend.xml
+          if-no-files-found: warn
+  all-layers:
+    name: All test layers
+    if: always()
+    needs: [mobile, backend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      MOBILE_RESULT: ${{ needs.mobile.result }}
+      BACKEND_RESULT: ${{ needs.backend.result }}
+    steps:
+      - name: Require every automated CI layer to pass
+        run: |
+          test "$MOBILE_RESULT" = success
+          test "$BACKEND_RESULT" = success

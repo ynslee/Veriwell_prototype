@@ -1,6 +1,5 @@
 import pytest
 from django.contrib.auth import get_user_model
-from django.core.cache import cache
 from django.test import Client
 from rest_framework.test import APIClient
 
@@ -12,12 +11,6 @@ REFRESH_URL = "/api/v1/auth/token/refresh/"
 LOGOUT_URL = "/api/v1/auth/logout/"
 PROFILE_URL = "/api/v1/me/"
 PASSWORD = "A-long-unrelated-passphrase-724!"
-
-
-@pytest.fixture
-def client() -> APIClient:
-    cache.clear()
-    return APIClient()
 
 
 def register_account(

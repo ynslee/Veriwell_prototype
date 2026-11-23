@@ -5,23 +5,17 @@ from threading import Barrier
 from uuid import UUID
 
 import pytest
-from django.core.cache import cache
 from django.db import IntegrityError, close_old_connections, connection, transaction
 from rest_framework.test import APIClient
 
 from glucose.models import GlucoseEntry
+from tests.helpers import create_entry, create_tag
 
 REGISTER_URL = "/api/v1/auth/register/"
 TOKEN_URL = "/api/v1/auth/token/"
 TAGS_URL = "/api/v1/tags"
 ENTRIES_URL = "/api/v1/glucose-entries"
 PASSWORD = "A-long-unrelated-passphrase-724!"
-
-
-@pytest.fixture
-def client() -> APIClient:
-    cache.clear()
-    return APIClient()
 
 
 def create_account(client: APIClient, email: str) -> tuple[APIClient, str]:
@@ -40,36 +34,6 @@ def create_account(client: APIClient, email: str) -> tuple[APIClient, str]:
     assert token.status_code == 200, token.data
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {token.data['access']}")
     return client, profile_id
-
-
-def create_tag(client: APIClient, name: str) -> str:
-    response = client.post(TAGS_URL, {"name": name}, format="json")
-    assert response.status_code == 201, response.data
-    return str(response.data["id"])
-
-
-def create_entry(
-    client: APIClient,
-    *,
-    value: int = 112,
-    unit: str = "mg/dL",
-    measured_at: str = "2026-10-16T08:30:00Z",
-    context: str = "fasting",
-    tag_ids: list[str] | None = None,
-) -> dict[str, object]:
-    response = client.post(
-        ENTRIES_URL,
-        {
-            "value": value,
-            "unit": unit,
-            "measured_at": measured_at,
-            "context": context,
-            "tag_ids": tag_ids or [],
-        },
-        format="json",
-    )
-    assert response.status_code == 201, response.data
-    return response.data
 
 
 @pytest.mark.django_db

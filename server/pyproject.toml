@@ -1,7 +1,13 @@
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py", "*_test.py"]
-addopts = "-ra -p no:cacheprovider"
+testpaths = ["tests"]
+addopts = "-ra --strict-config --strict-markers -p no:cacheprovider"
+markers = [
+    "integration: HTTP flows backed by real PostgreSQL",
+    "concurrency: independent HTTP requests using separate database connections",
+    "migrations: clean PostgreSQL migration and database invariant checks",
+]
 
 [tool.ruff]
 line-length = 100

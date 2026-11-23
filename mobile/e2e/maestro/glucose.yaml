@@ -1,0 +1,45 @@
+appId: ${APP_ID}
+name: User saves a tagged glucose reading and retrieves it after an app restart
+---
+- runFlow: helpers/login.yaml
+- tapOn: "Add your first glucose measurement"
+- extendedWaitUntil:
+    visible: "Blood glucose value"
+    timeout: 15000
+- tapOn: "Blood glucose value"
+- inputText: "6.4"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Fasting"
+    direction: DOWN
+- tapOn: "Fasting"
+- scrollUntilVisible:
+    element: "Tag Morning walk"
+    direction: DOWN
+- tapOn: "Tag Morning walk"
+- scrollUntilVisible:
+    element: "Toggle glucose notes"
+    direction: DOWN
+- tapOn: "Toggle glucose notes"
+- tapOn: "Glucose notes"
+- inputText: "Maestro morning walk"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save glucose measurement"
+    direction: DOWN
+- tapOn:
+    text: "Save glucose measurement"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Add your first glucose measurement|View glucose history"
+    timeout: 15000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Add your first glucose measurement|View glucose history"
+    timeout: 15000
+- runFlow: helpers/open-history.yaml
+- extendedWaitUntil:
+    visible: "6\\.4 mmol/L"
+    timeout: 15000
+- assertVisible: "Fasting"

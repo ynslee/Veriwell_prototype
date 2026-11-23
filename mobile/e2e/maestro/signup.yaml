@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+name: New user signs up, restores their session and signs out
+---
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 120000
+- tapOn: "Create account"
+- tapOn: "Name"
+- inputText: "Maestro User"
+- hideKeyboard
+- tapOn: "Email"
+- inputText: "signup@example.test"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Repeat email"
+    direction: DOWN
+- tapOn: "Repeat email"
+- inputText: "signup@example.test"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Password"
+    direction: DOWN
+- tapOn: "Password"
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Repeat password"
+    direction: DOWN
+- tapOn: "Repeat password"
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Create account"
+    direction: DOWN
+- tapOn:
+    text: "Create account"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Add your first glucose measurement"
+    timeout: 15000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Add your first glucose measurement"
+    timeout: 15000
+- assertNotVisible: "Sign in"
+- runFlow:
+    file: helpers/open-tab.yaml
+    env:
+      TAB_LABEL: Care
+- extendedWaitUntil:
+    visible: "Care plan setup"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 15000
+- assertVisible: "Sign in"

@@ -6,28 +6,19 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
-from django.apps import apps
-from django.core.cache import cache
 from django.core.management import CommandError, call_command
-from django.db import connection
 
 from meals.contract import schema
 from meals.errors import MealError
 from meals.models import Food, FoodDataset, FoodProvider, FoodSourceRecord
 from meals.providers.fineli import FineliProvider
 from meals.providers.fineli_bulk import FineliArchive
-from tests.test_meals import account, meal_request, save
+from tests.helpers import account, meal_request, save
 
-pytestmark = pytest.mark.django_db(transaction=True)
-
-
-@pytest.fixture(autouse=True)
-def reference_data():
-    class Editor:
-        connection = connection
-
-    importlib.import_module("meals.migrations.0002_reference_data").seed(apps, Editor())
-    cache.clear()
+pytestmark = [
+    pytest.mark.django_db(transaction=True),
+    pytest.mark.usefixtures("meal_reference_data"),
+]
 
 
 def fixture_files():
