@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+name: User stays signed out after rejected credentials and can correct the password
+---
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 120000
+- tapOn: "Email"
+- inputText: ${E2E_EMAIL}
+- hideKeyboard
+- tapOn: "Password"
+- inputText: "Incorrect-e2e-passphrase-724!"
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Unable to log in with the supplied credentials."
+    timeout: 15000
+- assertVisible: "Email"
+- assertNotVisible: "Add your first glucose measurement"
+# Do not erase or re-enter the email: successful retry must retain the email
+# and start with the password cleared by the rejected-login form.
+- tapOn: "Password"
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Add your first glucose measurement"
+    timeout: 15000
+- assertNotVisible: "Sign in"

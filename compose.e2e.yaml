@@ -1,0 +1,16 @@
+# Always use project veriwell-e2e and .env.e2e.example (or a dedicated copy).
+services:
+  db:
+    restart: "no"
+    environment:
+      POSTGRES_DB: veriwell_e2e
+  web:
+    command: python -m uvicorn config.asgi:application --host 0.0.0.0 --port 8000
+    restart: "no"
+    environment:
+      POSTGRES_DB: veriwell_e2e
+      APP_ENVIRONMENT: e2e
+      VERIWELL_E2E_ENABLED: "1"
+      E2E_ACCOUNT_PASSWORD: ${E2E_ACCOUNT_PASSWORD:?Set a synthetic E2E password}
+      TELEMETRY_ENABLED: "false"
+      PYTHONDONTWRITEBYTECODE: "1"

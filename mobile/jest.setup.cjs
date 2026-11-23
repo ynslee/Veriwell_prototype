@@ -1,3 +1,6 @@
+// CI and local tests use API mode; demo-mode suites opt in with an explicit module mock.
+process.env.EXPO_PUBLIC_USE_MOCKS = "false";
+
 jest.mock(
   "@react-native-async-storage/async-storage",
   () => require("@react-native-async-storage/async-storage/jest/async-storage-mock")

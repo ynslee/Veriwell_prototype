@@ -100,6 +100,47 @@ starting PostgreSQL, then apply migrations and grants as above:
 docker compose --env-file .env.example exec -T db psql -U veriwell -d veriwell < server/postgres/init/01-local-roles.sql
 ```
 
+## Backend integration tests
+
+Use the existing Compose services with a separate project and disposable credentials:
+
+```bash
+docker compose --project-name veriwell-tests --env-file .env.test.example -f compose.yaml -f compose.test.yaml run --build --rm web pytest
+```
+
+This starts a separate PostgreSQL 17 volume and runs pytest as `veriwell_test`,
+a `NOSUPERUSER NOBYPASSRLS CREATEDB` role. Django creates and removes a temporary
+test database. The migration smoke test creates and removes an additional empty
+database, applies every migration and the runtime grants, and checks the resulting
+reference data, enums, triggers and tenant protections. SQLite, superuser test
+connections and `--no-migrations` are rejected rather than silently weakening checks.
+
+To run one behavior, append its node ID after `pytest`:
+
+```bash
+docker compose --project-name veriwell-tests --env-file .env.test.example -f compose.yaml -f compose.test.yaml run --rm web pytest tests/test_auth_flows.py::test_user_cannot_revoke_another_accounts_refresh_token
+```
+
+With dependencies and a reachable PostgreSQL test role configured through environment
+variables, the equivalent host command is `cd server && pytest`. `.env.test.example`
+is consumed by Compose; pytest does not load dotenv files automatically.
+
+Shared factories create synthetic identities with hashed passwords. Shared clients
+log in through the JWT endpoint. Food/meal helpers use the actual HTTP API and
+validate responses against the meal contract. Every test gets isolated database
+state and throttle-cache state; transaction tests restore migration reference rows
+through the shared `meal_reference_data` fixture. Concurrency tests use separate
+connections and explicit barriers, with bounded database waits.
+
+The GitHub Actions backend job runs these same tests against PostgreSQL 17 and
+bootstraps the same non-superuser role. No provider credentials are required.
+
+Stop the isolated project's containers while preserving its volume with:
+
+```bash
+docker compose --project-name veriwell-tests --env-file .env.test.example -f compose.yaml -f compose.test.yaml down
+```
+
 ## Endpoints
 
 Translation delivery and release-key tracking are documented in

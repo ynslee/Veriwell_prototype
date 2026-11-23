@@ -1,0 +1,6 @@
+appId: ${APP_ID}
+---
+# Match the accessible tab container rather than its separate native text node.
+- tapOn:
+    containsChild:
+      text: ${TAB_LABEL}

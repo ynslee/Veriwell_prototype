@@ -1,0 +1,14 @@
+// Bound native compilation only for the E2E build; application code is unchanged.
+allprojects { project ->
+    ["com.android.application", "com.android.library"].each { pluginName ->
+        project.plugins.withId(pluginName) {
+            project.extensions.configure("android") { android ->
+                android.defaultConfig.externalNativeBuild.cmake.arguments.addAll([
+                    "-DCMAKE_JOB_POOLS=veriwell_e2e_compile=1",
+                    "-DCMAKE_JOB_POOL_COMPILE=veriwell_e2e_compile",
+                    "-DCMAKE_JOB_POOL_LINK=veriwell_e2e_compile"
+                ])
+            }
+        }
+    }
+}
