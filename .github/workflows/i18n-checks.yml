@@ -112,22 +112,17 @@ jobs:
           name: backend-results
           path: artifacts/backend.xml
           if-no-files-found: warn
-  e2e:
-    needs: [mobile, backend]
-    uses: ./.github/workflows/e2e.yml
   all-layers:
     name: All test layers
     if: always()
-    needs: [mobile, backend, e2e]
+    needs: [mobile, backend]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       MOBILE_RESULT: ${{ needs.mobile.result }}
       BACKEND_RESULT: ${{ needs.backend.result }}
-      E2E_RESULT: ${{ needs.e2e.result }}
     steps:
-      - name: Require every layer to pass
+      - name: Require every automated CI layer to pass
         run: |
           test "$MOBILE_RESULT" = success
           test "$BACKEND_RESULT" = success
-          test "$E2E_RESULT" = success

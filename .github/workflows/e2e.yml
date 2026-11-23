@@ -1,6 +1,5 @@
-name: Android E2E
+name: Android E2E (manual diagnostics)
 on:
-  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

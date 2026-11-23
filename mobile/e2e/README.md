@@ -25,7 +25,7 @@ and external-service limits.
   the official release and checks its pinned SHA256. Set `MAESTRO_BIN` to the
   printed executable path, or put that version on `PATH`.
 
-Install the SDK packages used by CI with the Android command-line tools:
+Install the required SDK packages with the Android command-line tools:
 
 ```bash
 sdkmanager --install "platform-tools" "emulator" \
@@ -112,10 +112,21 @@ data; never point this runner at real accounts.
 The runner stops Metro and any emulator it started when it exits. Use
 `test:e2e:stop` to stop Django/PostgreSQL; it retains the dedicated volume.
 
-## CI
+## Before a PR
 
-`.github/workflows/e2e.yml` is called by the main test workflow after backend and
-mobile checks pass, and supports manual dispatch. It installs JDK 21, the
+Run `npm run test:e2e` locally before opening or updating a PR. Confirm all four
+flows pass three times each and include the result in the PR's validation notes.
+Automatic CI runs backend, mobile and contract checks; it does not run Maestro.
+A green CI check therefore does not replace this local device verification.
+
+The most recent hosted attempt reached glucose logging but failed to find
+`Glucose notes`. This failure is unresolved; preserve the assertion and inspect
+the screen hierarchy/screenshot if it reproduces locally.
+
+## Optional manual hosted diagnostics
+
+`.github/workflows/e2e.yml` supports manual dispatch only. It is not called by the
+PR/push workflow and does not contribute to the required CI check. It installs JDK 21, the
 Android SDK/image and the checksum-pinned Maestro release. Build and flow execution
 are separate steps. A successful build saves Gradle dependencies and task outputs
 before UI tests, so a later test failure does not discard that cache. Each flow

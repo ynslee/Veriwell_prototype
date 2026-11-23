@@ -342,7 +342,8 @@ npm run test:e2e
 
 The runner builds the real Android app, starts an isolated Django/PostgreSQL
 stack and dedicated emulator, and runs each Maestro flow three times with a
-fresh seed. E2E is separate from `npm test`. See [E2E setup and commands](e2e/README.md)
+fresh seed. Run it locally before opening or updating a PR; it is excluded from
+automatic CI for now. E2E is separate from `npm test`. See [E2E setup and commands](e2e/README.md)
 for the SDK/JDK/Maestro prerequisites, environment file, reset guards and artifacts.
 
 ## System scope

@@ -13,7 +13,7 @@ Use Node 26 and `npm ci` in `mobile/`. Backend defaults: Docker Compose, Python
 | Mobile screen integration (Jest/RNTL/MSW) | `cd mobile && npm run test:integration` |
 | Fresh API response contracts | `make test-contract` |
 | Entire mobile suite | `cd mobile && npm test` |
-| Real Android app/API E2E | `cd mobile && npm run test:e2e` |
+| Local Android app/API E2E before a PR | `cd mobile && npm run test:e2e` |
 
 Backend uses `.env.test.example`, isolated project `veriwell-tests`, and the
 non-superuser `veriwell_test` role. SQLite, RLS-bypassing roles and skipped
@@ -34,6 +34,11 @@ The runner builds/boots the isolated stack and runs each top-level
 `mobile/`, use `npm run test:e2e -- --skip-build --flow signup` with an existing
 runner-built APK. Reports live in `mobile/artifacts/e2e/`; stop the backend with
 `npm run test:e2e:stop`.
+
+Before opening or updating a PR, run `npm run test:e2e` locally and confirm all
+four flows pass three times each, including their API persistence checks. Include
+the command and result in the PR's validation notes. E2E is excluded from automatic
+CI for now; a green CI result does not establish that these device checks passed.
 
 ## Add tests
 
@@ -66,20 +71,27 @@ owner privileges. HTTP uses the restricted app role; Django restarts clear throt
 ## CI
 
 [Test layers](.github/workflows/i18n-checks.yml) runs mobile static/unit/integration
-checks and backend PostgreSQL/contract checks, then calls the reusable
-[Android workflow](.github/workflows/e2e.yml). Triggers: pull requests, pushes to
-`main`/`internationalisation`, and manual dispatch. npm/pip/Gradle dependencies
-are cached; databases are fresh. JUnit/Android diagnostics upload on failure.
-**All test layers** rejects failures, cancellations and skipped layers. No secrets
-are required.
+checks and backend PostgreSQL/contract checks. Triggers: pull requests, pushes to
+`main`/`internationalisation`, and manual dispatch. npm/pip dependencies are cached;
+databases are fresh. Backend JUnit reports upload even on failure. **All test
+layers** rejects failed, cancelled or skipped backend/mobile jobs; contracts are
+part of the backend job. No secrets are required.
+
+The [Android workflow](.github/workflows/e2e.yml) is manual diagnostics only and is
+not called by the PR/push pipeline. Maestro flows, the seed/reset command and all
+local E2E scripts remain in the repo.
 
 ## Known gaps and suggested next steps
 
 - The native Jest preset retains four existing skips: two web-only tests and two
   for disabled trend editing. New integration and E2E flows have no skips.
+- Hosted E2E is deferred. The latest hosted run reached glucose logging but
+  failed to locate `Glucose notes`. Keep this failure visible and verify the
+  current branch locally before a PR; removing the CI job does not fix the flow.
 - Android only; iOS and live nutrition-provider/device integrations remain gaps.
   Response contract samples do not establish exhaustive API conformance.
 - E2E uses a debug APK and Metro. Add a release-build smoke check when signing
   and distribution are configured; debug runs do not validate release packaging.
-- Run CI on GitHub, then require **All test layers** in branch protection once
-  device checks pass. Local validation does not prove hosted-runner setup.
+- A repository admin should require **All test layers** for automated checks.
+  Re-enable automatic E2E after resolving the hosted flow failures and verifying
+  three consecutive passes per flow.
