@@ -2,7 +2,8 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Modal, ScrollView, StyleSheet, Text } from "react-native";
 import type { GestureResponderEvent } from "react-native";
 import { clockDialGeometry } from "../../../utils/datePicker";
-import { GlucoseCalendarPicker, GlucoseClockPicker } from "./GlucoseDateTimePickers";
+import { CalendarPicker } from "../../../components/CalendarPicker";
+import { ClockPicker } from "../../../components/ClockPicker";
 import { TimePreferencesContext } from "../../../providers/TimePreferencesProvider";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -26,7 +27,7 @@ describe("responsive date/time pickers", () => {
     pageY: frame.top
   } } as GestureResponderEvent);
   const mountClock = (onSelect = jest.fn(), onClose = jest.fn()) => act(() => {
-    renderer = create(<GlucoseClockPicker value="12:30" onSelect={onSelect} onClose={onClose} />);
+    renderer = create(<ClockPicker value="12:30" onSelect={onSelect} onClose={onClose} />);
   });
 
   it("keeps drawing scale and physical touch selection aligned while resizing", () => {
@@ -101,7 +102,7 @@ describe("responsive date/time pickers", () => {
   it("interprets a 12-hour dial drag in the selected AM/PM period", () => {
     const select = jest.fn();
     act(() => { renderer = create(<TimePreferencesContext.Provider value={{ timeFormat: "12h", setTimeFormat: jest.fn(), error: null }}>
-      <GlucoseClockPicker value="12:30" onSelect={select} onClose={jest.fn()} />
+      <ClockPicker value="12:30" onSelect={select} onClose={jest.fn()} />
     </TimePreferencesContext.Provider>); });
     resized(186);
     act(() => button("AM").props.onPress());
@@ -127,14 +128,14 @@ describe("responsive date/time pickers", () => {
 
   it("preserves calendar navigation, column fractions, future-date disabling and selection", () => {
     const select = jest.fn(); const close = jest.fn();
-    act(() => { renderer = create(<GlucoseCalendarPicker value="12-06-2025" onSelect={select} onClose={close} />); });
+    act(() => { renderer = create(<CalendarPicker value="12-06-2025" onSelect={select} onClose={close} />); });
     act(() => button("Previous month").props.onPress());
     const date = button("Choose date 14-05-2025");
     expect(StyleSheet.flatten(date.props.style).width).toBe(`${100 / 7}%`);
     act(() => date.props.onPress());
     expect(select).toHaveBeenCalledWith("14-05-2025");
     expect(close).toHaveBeenCalledTimes(1);
-    act(() => renderer.update(<GlucoseCalendarPicker key="future" value="12-06-2099" onSelect={select} onClose={close} />));
+    act(() => renderer.update(<CalendarPicker key="future" value="12-06-2099" onSelect={select} onClose={close} />));
     expect(button("Choose date 14-06-2099").props.disabled).toBe(true);
   });
 });

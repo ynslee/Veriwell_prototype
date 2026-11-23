@@ -1,0 +1,69 @@
+import { useState, type Ref } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, Text, TextInput, View, type ViewInstance } from "react-native";
+import { CalendarBlankIcon, ClockIcon } from "phosphor-react-native";
+import { colors, sizing } from "../constants/tokens";
+import { CalendarPicker } from "./CalendarPicker";
+import { ClockPicker } from "./ClockPicker";
+import { TimeInput } from "./TimeInput";
+
+interface Field {
+  value: string;
+  label: string;
+  inputLabel?: string;
+  pickerLabel?: string;
+  error?: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+}
+
+export function DateTimeFields({ date, time, dateRef, timeRef, readOnly = false }: {
+  date: Field & { placeholder?: string; hint?: string };
+  time: Field;
+  dateRef?: Ref<ViewInstance>;
+  timeRef?: Ref<ViewInstance>;
+  readOnly?: boolean;
+}) {
+  const { t } = useTranslation(["common"]);
+  const [picker, setPicker] = useState<"date" | "time" | null>(null);
+  const closePicker = () => setPicker(null);
+  const datePlaceholder = date.placeholder ?? "DD-MM-YYYY";
+
+  return (
+    <View className="flex-row flex-wrap gap-md">
+      <View ref={dateRef} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
+        <Text className="mb-sm text-small text-text-muted">{date.label}</Text>
+        <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
+          <TextInput
+            editable={!readOnly} accessibilityLabel={date.inputLabel ?? date.label} accessibilityHint={date.hint ?? datePlaceholder}
+            placeholder={datePlaceholder} value={date.value} onChangeText={readOnly ? undefined : date.onChange} onBlur={date.onBlur}
+            className="min-h-input min-w-0 grow shrink pl-md text-small text-text"
+          />
+          <Pressable accessibilityRole="button" accessibilityLabel={date.pickerLabel ?? t("common:calendar.title")}
+            disabled={readOnly} onPress={readOnly ? undefined : () => setPicker("date")} className="size-touch-compact shrink-0 items-center justify-center">
+            <CalendarBlankIcon size={sizing["icon-sm"]} color={colors.primary} />
+          </Pressable>
+        </View>
+        <Text className="mt-xs pl-md text-caption text-text-muted">{datePlaceholder}</Text>
+        {date.error ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{date.error}</Text> : null}
+      </View>
+      <View ref={timeRef} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
+        <Text className="mb-sm text-small text-text-muted">{time.label}</Text>
+        <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
+          <TimeInput
+            editable={!readOnly} accessibilityLabel={time.inputLabel ?? time.label}
+            value={time.value} onChangeText={readOnly ? undefined : time.onChange} onBlur={time.onBlur}
+            className="min-h-input min-w-0 grow shrink pl-md text-small text-text"
+          />
+          <Pressable accessibilityRole="button" accessibilityLabel={time.pickerLabel ?? t("common:clock.pickerTitle")}
+            disabled={readOnly} onPress={readOnly ? undefined : () => setPicker("time")} className="size-touch-compact shrink-0 items-center justify-center">
+            <ClockIcon size={sizing["icon-sm"]} color={colors.primary} />
+          </Pressable>
+        </View>
+        {time.error ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{time.error}</Text> : null}
+      </View>
+      {!readOnly && picker === "date" ? <CalendarPicker value={date.value} onSelect={date.onChange} onClose={closePicker} /> : null}
+      {!readOnly && picker === "time" ? <ClockPicker value={time.value} onSelect={time.onChange} onClose={closePicker} /> : null}
+    </View>
+  );
+}

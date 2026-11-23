@@ -59,6 +59,37 @@ it.each([
   expect(model.step).toBe(nextStep);
 });
 
+it("saves the date and time selected in Log Meal", async () => {
+  await act(async () => { renderer = create(<Harness startAtLog />); });
+  await settleMeals();
+  const input = (label: string) => renderer.root.findAllByType(TextInput).find(node => node.props.accessibilityLabel === label)!;
+  act(() => input("Meal name").props.onChangeText("Rice lunch"));
+  act(() => input("Date").props.onChangeText("12-06-2025"));
+
+  press("Choose date");
+  press("Previous month");
+  press("Choose date 14-05-2025");
+  expect(input("Date").props.value).toBe("14-05-2025");
+
+  press("Choose time");
+  press("Hour 9");
+  press("Minute 35");
+  press("Confirm time");
+  expect(input("Time").props.value).toBe("09:35");
+
+  press("Choose time");
+  press("Hour 6");
+  press("Close picker");
+  expect(input("Time").props.value).toBe("09:35");
+
+  press("Log manually");
+  press("Add Brown rice, cooked");
+  press("Add to meal");
+  press("Review meal");
+  await act(async () => { await model.save(); });
+  expect(model.viewed?.loggedAt).toBe(new Date(2025, 4, 14, 9, 35).toISOString());
+});
+
 it("offers prepared and raw foods, searches the catalog, and asks for a query on clearing", async () => {
   await act(async () => { renderer = create(<Harness />); }); await settleMeals();
   expect(model.results.map(food => food.name)).toEqual(["Brown rice, cooked", "White rice, cooked", "Basmati rice, cooked", "Brown rice, raw"]);

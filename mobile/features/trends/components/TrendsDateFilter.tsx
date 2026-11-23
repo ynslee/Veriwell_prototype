@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "../../../components/ui/Text";
 import { colors, fontScaling, sizing, typography } from "../../../constants/tokens";
 import type { TrendsView } from "../hooks/useTrends";
-import { GlucoseCalendarPicker } from "../../glucose/components/GlucoseDateTimePickers";
+import { CalendarPicker } from "../../../components/CalendarPicker";
 
 export function TrendsDateFilter({ filters }: { filters: TrendsView }) {
   const { t } = useTranslation(["trends","common"]);
@@ -52,6 +52,6 @@ export function TrendsDateFilter({ filters }: { filters: TrendsView }) {
         </SafeAreaView>
       </KeyboardAvoidingView>
     </Modal> : null}
-    {filters.calendarField ? <GlucoseCalendarPicker value={filters.draft[filters.calendarField]} onSelect={filters.selectCalendarDate} onClose={filters.closeCalendar} /> : null}
+    {filters.calendarField ? <CalendarPicker value={filters.draft[filters.calendarField]} onSelect={filters.selectCalendarDate} onClose={filters.closeCalendar} /> : null}
   </>;
 }

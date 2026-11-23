@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "../../../components/ui/Text";
-import { TimeInput } from "../../../components/TimeInput";
+import { DateTimeFields } from "../../../components/DateTimeFields";
 import { MealAction, MealCard, MealField, MealUseButton } from "./MealUI";
 import type { MealFlow } from "../hooks/useMealFlow";
 import { MealHistoryStatus } from "./MealHistoryStatus";
@@ -68,13 +68,10 @@ export function MealDetails({ model: m, hint }: { model: MealFlow; hint?: string
           })}
         </ScrollView>
       </View>
-      <View className="flex-row flex-wrap items-end gap-md">
-        <View className="min-w-context-tile flex-1 basis-1/3"><MealField label={t("meals:form.date.label")} value={m.metadata.date} placeholder="DD-MM-YYYY" onChangeText={value => m.changeMetadata("date", value)} /></View>
-        <View className="min-w-context-tile flex-1 basis-1/3 gap-xs">
-          <Text variant="caption" tone="muted">{t("meals:form.time.label")}</Text>
-          <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface px-md"><TimeInput accessibilityLabel={t("meals:form.time.label")} value={m.metadata.time} onChangeText={value => m.changeMetadata("time", value)} /></View>
-        </View>
-      </View>
+      <DateTimeFields
+        date={{ label: t("meals:form.date.label"), value: m.metadata.date, onChange: value => m.changeMetadata("date", value) }}
+        time={{ label: t("meals:form.time.label"), value: m.metadata.time, onChange: value => m.changeMetadata("time", value) }}
+      />
       {!m.timestamp ? <Text variant="caption" tone="danger">{t("meals:form.date.invalid")}</Text> : null}
       <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">{!m.metadataValid ? t("meals:form.hints.incomplete") : hint ?? t("meals:form.hints.unsaved")}</Text>
     </MealCard>;

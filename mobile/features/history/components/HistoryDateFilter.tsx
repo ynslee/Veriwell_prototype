@@ -5,7 +5,7 @@ import { CalendarBlankIcon, CaretDownIcon, CheckIcon } from "phosphor-react-nati
 import { Text } from "../../../components/ui/Text";
 import { colors, fontScaling, sizing, typography } from "../../../constants/tokens";
 import type { HistoryFiltersView } from "../hooks/useHistoryFilters";
-import { GlucoseCalendarPicker } from "../../glucose/components/GlucoseDateTimePickers";
+import { CalendarPicker } from "../../../components/CalendarPicker";
 
 export function HistoryDateFilter({ filters }: { filters: HistoryFiltersView }) {
   const { t } = useTranslation(["history","common"]);
@@ -51,6 +51,6 @@ export function HistoryDateFilter({ filters }: { filters: HistoryFiltersView }) 
         </SafeAreaView>
       </KeyboardAvoidingView>
     </Modal> : null}
-    {filters.calendarField ? <GlucoseCalendarPicker value={filters.draft[filters.calendarField]} onSelect={filters.selectCalendarDate} onClose={filters.closeCalendar} /> : null}
+    {filters.calendarField ? <CalendarPicker value={filters.draft[filters.calendarField]} onSelect={filters.selectCalendarDate} onClose={filters.closeCalendar} /> : null}
   </>;
 }

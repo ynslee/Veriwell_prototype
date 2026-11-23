@@ -5,7 +5,7 @@ import { PrimaryButton } from "../../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../../components/ScreenContainer";
 import { Text } from "../../../../components/ui/Text";
 import { useEditGlucoseForm } from "../../hooks/useEditGlucoseForm";
-import { GlucoseFormFields, GlucoseFormPickers } from "../GlucoseFormFields";
+import { GlucoseFormFields, GlucoseFormTagPicker } from "../GlucoseFormFields";
 import { GlucoseDetailsActions } from "./GlucoseDetailsActions";
 import { GlucoseDetailsFooter } from "./GlucoseDetailsFooter";
 import { GlucoseDetailsHeader } from "./GlucoseDetailsHeader";
@@ -80,7 +80,7 @@ export function EditableGlucoseDetails({ measurementId, reviewFirst = false }: {
           onDelete={form.confirmDelete}
         />
       </ScreenContainer>
-      {form.editing ? <GlucoseFormPickers form={fields} /> : null}
+      {form.editing ? <GlucoseFormTagPicker form={fields} /> : null}
     </KeyboardAvoidingView>
   );
 }

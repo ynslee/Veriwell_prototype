@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 import type { ViewInstance } from "react-native";
-import { TimeInput } from "../../../components/TimeInput";
+import { DateTimeFields } from "../../../components/DateTimeFields";
 import type { Ref } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
   MoonIcon, MoonStarsIcon, ForkKnifeIcon, CheckCircleIcon, PersonSimpleRunIcon,
-  DotsThreeIcon, CalendarBlankIcon, ClockIcon, TagIcon, NotePencilIcon,
+  DotsThreeIcon, TagIcon, NotePencilIcon,
   CaretDownIcon, CaretUpIcon, CaretCircleRightIcon, CheckIcon
 } from "phosphor-react-native";
 
@@ -13,7 +13,6 @@ import { colors, sizing } from "../../../constants/tokens";
 import type { GlucoseContext } from "../types";
 import type { GlucoseFormFields as GlucoseFormFieldsState } from "../hooks/useGlucoseFormFields";
 import { GlucoseTagPicker } from "./GlucoseTagPicker";
-import { GlucoseCalendarPicker, GlucoseClockPicker } from "./GlucoseDateTimePickers";
 
 const contextIcons: Partial<Record<GlucoseContext, typeof MoonIcon>> = {
   fasting: MoonIcon,
@@ -64,25 +63,31 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
 
         <View className="mb-lg rounded-dialog border border-border bg-surface p-lg">
           <Text className="mb-md text-caption font-bold uppercase tracking-widest text-text-muted">{t("glucose:entry.whenHeading")}</Text>
-          <View className="flex-row flex-wrap gap-md">
-            <View ref={registerField?.("dateInput")} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
-              <Text className="mb-sm text-small text-text-muted">{t("glucose:entry.dateLabel")}</Text>
-              <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
-                <TextInput editable={!readOnly} accessibilityLabel={t("glucose:entry.dateInputLabel")} accessibilityHint={t("glucose:entry.dateHint")} placeholder={t("glucose:entry.datePlaceholder")} onChangeText={readOnly ? undefined : form.changeDate} onBlur={onDateBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.dateInput} />
-                <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.calendarLabel")} disabled={readOnly} onPress={readOnly ? undefined : form.openCalendar} className="size-touch-compact shrink-0 items-center justify-center"><CalendarBlankIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
-              </View>
-              <Text className="mt-xs pl-md text-caption text-text-muted">{t("glucose:entry.datePlaceholder")}</Text>
-              {fieldErrors.dateInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{fieldErrors.dateInput}</Text> : null}
-            </View>
-            <View ref={registerField?.("timeInput")} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
-              <Text className="mb-sm text-small text-text-muted">{t("glucose:entry.timeLabel")}</Text>
-              <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
-                <TimeInput editable={!readOnly} accessibilityLabel={t("glucose:entry.timeInputLabel")} onChangeText={readOnly ? undefined : form.changeTime} onBlur={onTimeBlur} className="min-h-input min-w-0 grow shrink pl-md text-small text-text" value={form.draft.timeInput} />
-                <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:entry.clockLabel")} disabled={readOnly} onPress={readOnly ? undefined : form.openClock} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable>
-              </View>
-              {fieldErrors.timeInput ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{fieldErrors.timeInput}</Text> : null}
-            </View>
-          </View>
+          <DateTimeFields
+            readOnly={readOnly}
+            dateRef={registerField?.("dateInput")}
+            timeRef={registerField?.("timeInput")}
+            date={{
+              label: t("glucose:entry.dateLabel"),
+              inputLabel: t("glucose:entry.dateInputLabel"),
+              pickerLabel: t("glucose:entry.calendarLabel"),
+              placeholder: t("glucose:entry.datePlaceholder"),
+              hint: t("glucose:entry.dateHint"),
+              value: form.draft.dateInput,
+              onChange: form.changeDate,
+              onBlur: onDateBlur,
+              error: fieldErrors.dateInput
+            }}
+            time={{
+              label: t("glucose:entry.timeLabel"),
+              inputLabel: t("glucose:entry.timeInputLabel"),
+              pickerLabel: t("glucose:entry.clockLabel"),
+              value: form.draft.timeInput,
+              onChange: form.changeTime,
+              onBlur: onTimeBlur,
+              error: fieldErrors.timeInput
+            }}
+          />
         </View>
 
         <View className="mb-lg rounded-dialog border border-border bg-surface p-lg">
@@ -118,12 +123,6 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
   );
 }
 
-export function GlucoseFormPickers({ form }: { form: GlucoseFormFieldsState }) {
-  return (
-    <>
-      {form.tagPickerOpen ? <GlucoseTagPicker availableTags={form.tagCatalog} selectedTags={form.draft.tags} onCreate={form.createTag} onRename={form.renameTag} onDelete={form.deleteTag} onApply={form.applyTags} onClose={form.closeTagPicker} allowManagement={form.canManageTags} /> : null}
-      {form.picker === "date" ? <GlucoseCalendarPicker value={form.draft.dateInput} onSelect={form.changeDate} onClose={form.closePicker} /> : null}
-      {form.picker === "time" ? <GlucoseClockPicker value={form.draft.timeInput} onSelect={form.changeTime} onClose={form.closePicker} /> : null}
-    </>
-  );
+export function GlucoseFormTagPicker({ form }: { form: GlucoseFormFieldsState }) {
+  return form.tagPickerOpen ? <GlucoseTagPicker availableTags={form.tagCatalog} selectedTags={form.draft.tags} onCreate={form.createTag} onRename={form.renameTag} onDelete={form.deleteTag} onApply={form.applyTags} onClose={form.closeTagPicker} allowManagement={form.canManageTags} /> : null;
 }

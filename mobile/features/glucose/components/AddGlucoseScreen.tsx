@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
 import { Text } from "../../../components/ui/Text";
 
 import { GlucoseUnitDropdown } from "./GlucoseUnitDropdown";
-import { GlucoseFormFields, GlucoseFormPickers } from "./GlucoseFormFields";
+import { GlucoseFormFields, GlucoseFormTagPicker } from "./GlucoseFormFields";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { colors, fontScaling, typography } from "../../../constants/tokens";
@@ -72,7 +72,7 @@ export function AddGlucoseScreen() {
           className="mt-sm"
         />
       </ScreenContainer>
-      <GlucoseFormPickers form={fields} />
+      <GlucoseFormTagPicker form={fields} />
     </KeyboardAvoidingView>
   );
 }

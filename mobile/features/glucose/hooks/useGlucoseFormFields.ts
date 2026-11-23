@@ -16,7 +16,6 @@ export function useGlucoseFormFields(initialize: () => GlucoseFormDraft) {
   const { tags, tagsLoading, tagsError, refreshTags, createTag, renameTag, deleteTag, isRemote } = useGlucose();
   useEffect(() => { if (isRemote) void refreshTags(); }, [isRemote, refreshTags]);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [picker, setPicker] = useState<"date" | "time" | null>(null);
   const change = <K extends keyof GlucoseFormDraft>(field: K, value: GlucoseFormDraft[K]) => {
     setDraft((current) => ({ ...current, [field]: value }));
     setError(null);
@@ -42,7 +41,7 @@ export function useGlucoseFormFields(initialize: () => GlucoseFormDraft) {
       deleteTag(id);
       if (previous) setDraft((current) => ({ ...current, tags: current.tags.filter((tag) => glucoseTagKey(tag) !== glucoseTagKey(previous.name)) }));
     },
-    tagPickerOpen, notesOpen, picker, hasNote: Boolean(draft.noteInput.trim()),
+    tagPickerOpen, notesOpen, hasNote: Boolean(draft.noteInput.trim()),
     changeValue: (value: string) => change("valueInput", value),
     changeContext: (value: GlucoseContext) => change("context", value),
     changeDate: (value: string) => change("dateInput", value),
@@ -55,10 +54,7 @@ export function useGlucoseFormFields(initialize: () => GlucoseFormDraft) {
       setDraft((current) => ({ ...current, tags: normalizeGlucoseTags(tags) }));
       setTagPickerOpen(false);
     },
-    toggleNotes: () => setNotesOpen((current) => !current),
-    openCalendar: () => setPicker("date"),
-    openClock: () => setPicker("time"),
-    closePicker: () => setPicker(null)
+    toggleNotes: () => setNotesOpen((current) => !current)
   };
 }
 

@@ -1,25 +1,29 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View, type ViewStyle } from "react-native";
 import { CaretLeftIcon, CaretRightIcon } from "phosphor-react-native";
-import { Text } from "../../../components/ui/Text";
-import { PickerDialog } from "../../../components/PickerDialog";
-import { colors, sizing } from "../../../constants/tokens";
-import { useGlucoseCalendarPicker } from "../hooks/useGlucoseDateTimePickers";
-
-export { ClockPicker as GlucoseClockPicker } from "../../../components/ClockPicker";
+import { Text } from "./ui/Text";
+import { PickerDialog } from "./PickerDialog";
+import { colors, sizing } from "../constants/tokens";
+import { getMeasurementDateTimeInputs } from "../utils/date";
+import { getCalendarMonth, getPickerDate } from "../utils/datePicker";
 
 // Seven calendar columns are structural fractions, not arbitrary pixel sizes.
 const calendarCellStyle: ViewStyle = { width: `${100 / 7}%` };
 
-export function GlucoseCalendarPicker({ value, onSelect, onClose }: { value: string; onSelect: (date: string) => void; onClose: () => void }) {
+export function CalendarPicker({ value, onSelect, onClose }: { value: string; onSelect: (date: string) => void; onClose: () => void }) {
   const { t } = useTranslation(["common"]);
-  const { calendar, selected, previousMonth, nextMonth } = useGlucoseCalendarPicker(value);
+  const initial = getPickerDate(value);
+  const [month, setMonth] = useState(() => new Date(initial.getFullYear(), initial.getMonth(), 1));
+  const calendar = getCalendarMonth(month.getFullYear(), month.getMonth());
+  const selected = getMeasurementDateTimeInputs(initial.toISOString()).date;
+  const changeMonth = (delta: number) => setMonth(current => new Date(current.getFullYear(), current.getMonth() + delta, 1));
   return (
     <PickerDialog title={t("common:calendar.title")} onClose={onClose}>
       <View className="mb-md flex-row items-center gap-sm">
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common:calendar.previousMonthLabel")} onPress={previousMonth} className="size-touch-compact shrink-0 items-center justify-center"><CaretLeftIcon size={sizing["icon-md"]} color={colors.textMuted} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common:calendar.previousMonthLabel")} onPress={() => changeMonth(-1)} className="size-touch-compact shrink-0 items-center justify-center"><CaretLeftIcon size={sizing["icon-md"]} color={colors.textMuted} /></Pressable>
         <Text variant="small" weight="bold" className="min-w-0 flex-1 text-center">{calendar.label}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common:calendar.nextMonthLabel")} onPress={nextMonth} className="size-touch-compact shrink-0 items-center justify-center"><CaretRightIcon size={sizing["icon-md"]} color={colors.textMuted} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common:calendar.nextMonthLabel")} onPress={() => changeMonth(1)} className="size-touch-compact shrink-0 items-center justify-center"><CaretRightIcon size={sizing["icon-md"]} color={colors.textMuted} /></Pressable>
       </View>
       <View className="flex-row">
         {(["common:calendar.mondayLabel", "common:calendar.tuesdayLabel", "common:calendar.wednesdayLabel", "common:calendar.thursdayLabel", "common:calendar.fridayLabel", "common:calendar.saturdayLabel", "common:calendar.sundayLabel"] as const).map((day) => <Text key={day} variant="caption" weight="bold" tone="muted" constrained className="min-w-0 flex-1 text-center">{t(day)}</Text>)}
