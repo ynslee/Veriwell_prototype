@@ -1,11 +1,12 @@
 import { useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, TextInput, View, type ViewInstance } from "react-native";
+import { Pressable, TextInput, View, type ViewInstance } from "react-native";
 import { CalendarBlankIcon, ClockIcon } from "phosphor-react-native";
 import { colors, sizing } from "../constants/tokens";
 import { CalendarPicker } from "./CalendarPicker";
 import { ClockPicker } from "./ClockPicker";
 import { TimeInput } from "./TimeInput";
+import { Text } from "./ui/Text";
 
 interface Field {
   value: string;
@@ -32,7 +33,7 @@ export function DateTimeFields({ date, time, dateRef, timeRef, readOnly = false 
   return (
     <View className="flex-row flex-wrap gap-md">
       <View ref={dateRef} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
-        <Text className="mb-sm text-small text-text-muted">{date.label}</Text>
+        <Text variant="small" tone="muted" className="mb-sm">{date.label}</Text>
         <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
           <TextInput
             editable={!readOnly} accessibilityLabel={date.inputLabel ?? date.label} accessibilityHint={date.hint ?? datePlaceholder}
@@ -44,11 +45,11 @@ export function DateTimeFields({ date, time, dateRef, timeRef, readOnly = false 
             <CalendarBlankIcon size={sizing["icon-sm"]} color={colors.primary} />
           </Pressable>
         </View>
-        <Text className="mt-xs pl-md text-caption text-text-muted">{datePlaceholder}</Text>
-        {date.error ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{date.error}</Text> : null}
+        <Text variant="caption" tone="muted" className="mt-xs pl-md">{datePlaceholder}</Text>
+        {date.error ? <Text variant="caption" weight="bold" tone="danger" accessibilityLiveRegion="polite" className="mt-xs">{date.error}</Text> : null}
       </View>
       <View ref={timeRef} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
-        <Text className="mb-sm text-small text-text-muted">{time.label}</Text>
+        <Text variant="small" tone="muted" className="mb-sm">{time.label}</Text>
         <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
           <TimeInput
             editable={!readOnly} accessibilityLabel={time.inputLabel ?? time.label}
@@ -60,7 +61,7 @@ export function DateTimeFields({ date, time, dateRef, timeRef, readOnly = false 
             <ClockIcon size={sizing["icon-sm"]} color={colors.primary} />
           </Pressable>
         </View>
-        {time.error ? <Text accessibilityLiveRegion="polite" className="mt-xs text-caption font-bold text-danger">{time.error}</Text> : null}
+        {time.error ? <Text variant="caption" weight="bold" tone="danger" accessibilityLiveRegion="polite" className="mt-xs">{time.error}</Text> : null}
       </View>
       {!readOnly && picker === "date" ? <CalendarPicker value={date.value} onSelect={date.onChange} onClose={closePicker} /> : null}
       {!readOnly && picker === "time" ? <ClockPicker value={time.value} onSelect={time.onChange} onClose={closePicker} /> : null}
