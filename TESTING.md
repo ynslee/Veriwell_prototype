@@ -85,9 +85,9 @@ local E2E scripts remain in the repo.
 
 - The native Jest preset retains four existing skips: two web-only tests and two
   for disabled trend editing. New integration and E2E flows have no skips.
-- Hosted E2E is deferred. The latest hosted run reached glucose logging but
-  failed to locate `Glucose notes`. Keep this failure visible and verify the
-  current branch locally before a PR; removing the CI job does not fix the flow.
+- Hosted E2E is deferred. The glucose notes scrolling fix passed three independent
+  local runs with API persistence checks; it has not been rerun on the hosted
+  emulator. Run the local suite before a PR; green CI does not replace it.
 - Android only; iOS and live nutrition-provider/device integrations remain gaps.
   Response contract samples do not establish exhaustive API conformance.
 - E2E uses a debug APK and Metro. Add a release-build smoke check when signing

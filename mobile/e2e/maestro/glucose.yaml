@@ -17,10 +17,15 @@ name: User saves a tagged glucose reading and retrieves it after an app restart
     element: "Tag Morning walk"
     direction: DOWN
 - tapOn: "Tag Morning walk"
+# Android can report only a clipped strip of the notes toggle as fully visible.
+# Reveal the action below the notes card before tapping the toggle.
 - scrollUntilVisible:
-    element: "Toggle glucose notes"
+    element: "Save glucose measurement"
     direction: DOWN
 - tapOn: "Toggle glucose notes"
+- scrollUntilVisible:
+    element: "Glucose notes"
+    direction: DOWN
 - tapOn: "Glucose notes"
 - inputText: "Maestro morning walk"
 - hideKeyboard
