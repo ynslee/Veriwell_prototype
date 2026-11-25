@@ -25,6 +25,7 @@ urlpatterns = [
     path("api/v1/", include("glucose.urls")),
     path("api/v1/", include("meals.urls")),
     path("api/v1/", include("today.urls")),
+    path("api/v1/", include("images.urls")),
     path(
         "api/schema/",
         schema_view,
