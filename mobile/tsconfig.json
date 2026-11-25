@@ -5,6 +5,7 @@
     "allowImportingTsExtensions": true,
     "types": ["expo/types", "jest", "node"]
   },
+  "exclude": ["node_modules", "artifacts"],
   "include": [
     "**/*.ts",
     "**/*.tsx",
