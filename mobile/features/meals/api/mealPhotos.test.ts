@@ -7,7 +7,12 @@ jest.mock("expo-linking", () => ({ openSettings: jest.fn() }));
 jest.mock("./mealPhotoFiles", () => ({ nativePhotoStorage: true, retainMealPhoto: jest.fn(async () => "file:///owned/copy.jpg"), releaseMealPhoto: jest.fn(async () => {}) }));
 const permission = (granted: boolean, canAskAgain = true) => ({ granted, canAskAgain, status: granted ? "granted" : "denied", expires: "never" } as ImagePicker.CameraPermissionResponse);
 const asset = { uri: "file:///gallery/original.jpg", width: 800, height: 600, mimeType: "image/jpeg" };
-beforeEach(() => { jest.clearAllMocks(); jest.mocked(ImagePicker.getCameraPermissionsAsync).mockResolvedValue(permission(true)); });
+beforeEach(() => {
+  jest.resetAllMocks();
+  jest.mocked(ImagePicker.getCameraPermissionsAsync).mockResolvedValue(permission(true));
+  jest.mocked(retainMealPhoto).mockResolvedValue("file:///owned/copy.jpg");
+  jest.mocked(releaseMealPhoto).mockResolvedValue();
+});
 
 it("requests permission before camera capture and retains a temporary copy", async () => {
   jest.mocked(ImagePicker.getCameraPermissionsAsync).mockResolvedValue(permission(false));
@@ -50,4 +55,28 @@ it("does not open the camera if the user leaves while granting permission", asyn
   controller.abort(); grant(permission(true));
   expect(await pending).toEqual({ status: "cancelled" });
   expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+});
+
+it("uses existing camera permission without asking again and launches only the camera", async () => {
+  jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValue({ canceled: false, assets: [asset] });
+  expect(await pickMealPhoto("camera")).toMatchObject({ status: "selected", photo: { source: "camera" } });
+  expect(ImagePicker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
+  expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
+  expect(ImagePicker.launchCameraAsync).toHaveBeenCalledWith({ mediaTypes: ["images"], exif: false, base64: false });
+});
+
+it("retains a gallery selection with single-image options and never checks camera permissions", async () => {
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({ canceled: false, assets: [asset] });
+  expect(await pickMealPhoto("gallery")).toEqual({ status: "selected", photo: { ...asset, uri: "file:///owned/copy.jpg", source: "gallery" } });
+  expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith({ mediaTypes: ["images"], exif: false, base64: false, allowsMultipleSelection: false });
+  expect(ImagePicker.getCameraPermissionsAsync).not.toHaveBeenCalled();
+  expect(ImagePicker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
+  expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+  expect(retainMealPhoto).toHaveBeenCalledWith(asset.uri);
+});
+
+it.each([{ ...asset, uri: "" }, { ...asset, width: 0 }])("rejects a picker result without usable image metadata: %s", async invalid => {
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({ canceled: false, assets: [invalid] });
+  expect(await pickMealPhoto("gallery")).toEqual({ status: "error" });
+  expect(retainMealPhoto).not.toHaveBeenCalled();
 });

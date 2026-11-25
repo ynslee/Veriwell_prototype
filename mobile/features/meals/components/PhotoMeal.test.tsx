@@ -4,7 +4,7 @@ import { Image, Text as NativeText, TextInput } from "react-native";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { useMealFlow, type MealFlow } from "../hooks/useMealFlow";
 import { MealTestProvider, settleMeals, resetMockMeals } from "../__fixtures__/render";
-import { pickMealPhoto } from "../__fixtures__/mealPhotos";
+import { pickMealPhoto, openMealCameraSettings } from "../__fixtures__/mealPhotos";
 import { ConfirmPhotoMeal, PhotoMeal, PhotoReview } from "./PhotoMeal";
 
 jest.mock("../services/mealPhotos", () => jest.requireActual("../__fixtures__/mealPhotos"));
@@ -130,4 +130,23 @@ it("preserves the old image and review after cancelling a replacement camera", a
   act(() => model.back());
   expect(model.step).toBe("photo-confirm");
   expect(model.photo).toEqual(original);
+});
+
+it.each(["denied", "blocked"] as const)("shows %s camera guidance and offers Settings only when blocked", async issue => {
+  await act(async () => { renderer = create(<Harness />); });
+  await settleMeals();
+  jest.mocked(openMealCameraSettings).mockClear();
+  jest.mocked(pickMealPhoto).mockResolvedValueOnce({ status: issue });
+  await act(async () => { await button("Take photo").props.onPress(); });
+  expect(model.photo).toBeNull();
+  expect(text()).toContain(issue === "blocked"
+    ? "Camera access is off. Enable it in Settings, choose a photo, or log manually."
+    : "Camera access was denied. Tap Take photo to try again, choose a photo, or log manually.");
+  if (issue === "blocked") {
+    await act(async () => { await button("Open settings").props.onPress(); });
+    expect(openMealCameraSettings).toHaveBeenCalledTimes(1);
+  } else {
+    expect(button("Open settings")).toBeUndefined();
+    expect(openMealCameraSettings).not.toHaveBeenCalled();
+  }
 });
