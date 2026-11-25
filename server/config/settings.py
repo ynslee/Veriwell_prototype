@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "today",
     "common",
     "translations",
+    "images",
 ]
 
 MIDDLEWARE = [
@@ -132,6 +133,13 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Uploaded bytes live only in private S3-compatible object storage.
+IMAGE_MAX_BYTES = int(os.environ.get("IMAGE_MAX_BYTES", 10 * 1024 * 1024))
+IMAGE_MAX_PIXELS = int(os.environ.get("IMAGE_MAX_PIXELS", 25_000_000))
+IMAGE_STORAGE_BUCKET = os.environ.get("IMAGE_STORAGE_BUCKET", "")
+IMAGE_STORAGE_ENDPOINT_URL = os.environ.get("IMAGE_STORAGE_ENDPOINT_URL", "")
+IMAGE_STORAGE_REGION = os.environ.get("IMAGE_STORAGE_REGION", "eu-north-1")
+
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -147,6 +155,7 @@ REST_FRAMEWORK = {
         "meal_read": "120/minute",
         "today_read": "120/minute",
         "meal_write": "60/minute",
+        "image_upload": "20/minute",
         "registration": "5/hour",
         "login": "10/minute",
         "token_refresh": "60/minute",
