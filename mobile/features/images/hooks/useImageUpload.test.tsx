@@ -15,21 +15,46 @@ const send = jest.fn<ReturnType<ImageApi["upload"]>, Parameters<ImageApi["upload
 const api: ImageApi = { upload: send };
 function Harness() { const current = useImageUpload(photo, api, "owner"); useEffect(() => { model = current; }); return null; }
 beforeEach(async () => {
-  jest.clearAllMocks(); jest.mocked(prepareImage).mockResolvedValue(prepared);
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  send.mockReset();
+  jest.mocked(prepareImage).mockReset();
+  jest.mocked(prepareImage).mockResolvedValue(prepared);
+  jest.mocked(discardPreparedImage).mockResolvedValue();
   await act(async () => { renderer = create(<MealTestProvider><Harness /></MealTestProvider>); });
 });
-afterEach(() => act(() => renderer.unmount()));
+afterEach(async () => {
+  await act(async () => { renderer.unmount(); await jest.runOnlyPendingTimersAsync(); });
+  jest.useRealTimers();
+});
 
 it("retries with the same prepared bytes and upload ID, and blocks duplicate submissions", async () => {
   send.mockRejectedValueOnce(new Error("Connection lost")).mockResolvedValueOnce(uploaded);
   await act(async () => { model.upload(); model.upload(); });
   expect(send).toHaveBeenCalledTimes(1);
-  await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+  await act(async () => { await jest.runOnlyPendingTimersAsync(); });
   await act(async () => { model.upload(); });
   expect(send).toHaveBeenCalledTimes(2);
   expect(send.mock.calls[0][1]).toBe(send.mock.calls[1][1]);
   expect(send.mock.calls[1][0]).toEqual(prepared);
   expect(prepareImage).toHaveBeenCalledTimes(1);
+});
+
+it("allows a manual retry after preparation fails without sending or retrying automatically", async () => {
+  const failure = new Error("Decode failed");
+  jest.mocked(prepareImage).mockRejectedValueOnce(failure).mockResolvedValueOnce(prepared);
+  send.mockResolvedValue(uploaded);
+  await act(async () => { model.upload(); await jest.runOnlyPendingTimersAsync(); });
+  expect(model.error).toBe(failure);
+  expect(model.pending).toBe(false);
+  expect(prepareImage).toHaveBeenCalledTimes(1);
+  expect(send).not.toHaveBeenCalled();
+  await act(async () => { model.upload(); await jest.runOnlyPendingTimersAsync(); });
+  expect(model.image).toEqual(uploaded);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(prepareImage).toHaveBeenCalledTimes(2);
+  await act(async () => { model.upload(); await jest.runOnlyPendingTimersAsync(); });
+  expect(send).toHaveBeenCalledTimes(1);
 });
 
 it("aborts upload and discards prepared cache files on unmount", async () => {
