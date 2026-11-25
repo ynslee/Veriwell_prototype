@@ -207,6 +207,17 @@
       "interrupted": "Die Fotoauswahl wurde unterbrochen. Nimm erneut ein Foto auf oder wähle eines aus.",
       "error": "Das Foto konnte nicht geöffnet werden. Versuche es erneut oder wähle ein anderes Foto.",
       "settingsAction": "Einstellungen öffnen"
+    },
+    "upload": {
+      "notice": "Lade dieses Foto in dein Konto hoch. Zutaten werden manuell hinzugefügt; die Bildanalyse ist noch nicht verfügbar.",
+      "action": "Foto hochladen",
+      "retry": "Upload erneut versuchen",
+      "preparing": "Foto wird vorbereitet…",
+      "progress": "Foto wird hochgeladen: {{percent}} %",
+      "finishing": "Foto wird geprüft und gespeichert…",
+      "success": "Foto wurde in dein Konto hochgeladen.",
+      "error": "Das Foto konnte nicht hochgeladen werden. Prüfe die Verbindung und versuche es erneut.",
+      "invalid": "Verwende ein gültiges JPEG-, PNG-, HEIC- oder WebP-Bild mit maximal 10 MiB. Versuche ein kleineres Foto."
     }
   },
   "nutrition": {

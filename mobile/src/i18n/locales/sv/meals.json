@@ -207,6 +207,17 @@
       "interrupted": "Bildvalet avbröts. Ta eller välj ett foto igen.",
       "error": "Fotot kunde inte öppnas. Försök igen eller välj ett annat foto.",
       "settingsAction": "Öppna inställningar"
+    },
+    "upload": {
+      "notice": "Ladda upp fotot till ditt konto. Ingredienser läggs till manuellt; bildanalys är ännu inte tillgänglig.",
+      "action": "Ladda upp foto",
+      "retry": "Försök ladda upp igen",
+      "preparing": "Förbereder foto…",
+      "progress": "Laddar upp foto: {{percent}} %",
+      "finishing": "Kontrollerar och sparar foto…",
+      "success": "Fotot har laddats upp till ditt konto.",
+      "error": "Fotot kunde inte laddas upp. Kontrollera anslutningen och försök igen.",
+      "invalid": "Använd en giltig JPEG-, PNG-, HEIC- eller WebP-bild på högst 10 MiB. Prova ett mindre foto."
     }
   },
   "nutrition": {
