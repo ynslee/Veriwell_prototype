@@ -47,7 +47,15 @@ def assert_migrations_in_empty_database():
                 "'meal_cooking_method','meal_ingredient_origin')"
             )
             assert len(cursor.fetchall()) == 5
-            tables = ("glucose_entries", "tags", "glucose_entry_tags", "meals", "meal_revisions")
+            tables = (
+                "glucose_entries",
+                "tags",
+                "glucose_entry_tags",
+                "meals",
+                "meal_revisions",
+                "images",
+                "image_analysis_jobs",
+            )
             cursor.execute(
                 "SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class "
                 "WHERE relname = ANY(%s)",

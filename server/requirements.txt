@@ -6,6 +6,11 @@ drf-spectacular==0.30.0
 psycopg[binary]==3.3.6
 uvicorn==0.53.0
 
+# Image validation (including HEIC) and private S3-compatible object storage.
+Pillow==13.0.0
+pillow-heif==1.9.0
+boto3==1.44.11
+
 # Meal wire-contract validation (also pinned in requirements.lock).
 jsonschema==4.26.0
 

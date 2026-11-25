@@ -60,3 +60,11 @@ BEGIN
       nutrition_display_components, meal_idempotency_keys, food_search_sessions TO veriwell_app;
   END IF;
 END $$;
+
+-- Image storage keys/metadata and the durable analysis queue (no results yet).
+DO $$
+BEGIN
+  IF to_regclass('images') IS NOT NULL THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE images, image_analysis_jobs TO veriwell_app;
+  END IF;
+END $$;
