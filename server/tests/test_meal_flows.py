@@ -4,13 +4,60 @@ from uuid import uuid4
 import pytest
 
 from meals.models import Meal, MealAuditEvent, MealIdempotencyKey, MealIngredient, MealRevision
-from tests.helpers import custom, meal_request, race_requests, save
+from tests.helpers import account, custom, meal_request, race_requests, save
+from tests.test_images import image_bytes, upload
+from tests.test_images import objects as objects
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),
     pytest.mark.integration,
     pytest.mark.usefixtures("meal_reference_data"),
 ]
+
+
+class MealImageAttachmentUnavailable(AssertionError):
+    """Only the known attachment rejection is an expected failure; setup errors are not."""
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=MealImageAttachmentUnavailable,
+    reason="Meal writes reject image_ids; meal association and object cleanup are missing",
+)
+def test_meal_images_are_retrieved_with_their_meal_and_erased_when_it_is_deleted(objects):
+    owner, _ = account("owner")
+    other, _ = account("other")
+    image = upload(owner)
+    unrelated = upload(owner, image_bytes(color="blue"))
+    assert image.status_code == unrelated.status_code == 201
+    initial_keys = set(objects)
+    payload = meal_request(custom(owner))
+    payload["image_ids"] = [image.data["id"]]
+    created = owner.post(
+        "/api/v1/meals", payload, format="json", HTTP_IDEMPOTENCY_KEY="meal-with-photo"
+    )
+    if created.status_code == 422 and created.data["error"]["code"] == "VALIDATION_ERROR":
+        raise MealImageAttachmentUnavailable(created.data)
+    assert created.status_code == 201, created.data
+    path = created["Location"]
+    other_meal = save(
+        owner, {**payload, "name": "Another meal", "image_ids": [unrelated.data["id"]]}
+    )
+    assert owner.get(path).data["image_ids"] == [image.data["id"]]
+    assert other.get(path).status_code == 404
+    assert other.get("/api/v1/meals").data["items"] == []
+    assert other.delete(path, HTTP_IF_MATCH=created["ETag"]).status_code == 404
+    assert set(objects) == initial_keys
+    assert owner.delete(path, HTTP_IF_MATCH=created["ETag"]).status_code == 204
+    assert owner.get(image["Location"]).status_code == 404
+    assert owner.get(f"{image['Location']}/content").status_code == 404
+    assert len(objects) == 1
+    assert owner.get(other_meal["Location"]).data["image_ids"] == [unrelated.data["id"]]
+    assert owner.get(unrelated["Location"]).status_code == 200
+    content = owner.get(f"{unrelated['Location']}/content")
+    assert b"".join(content.streaming_content) == image_bytes(color="blue")
+    assert owner.delete(path, HTTP_IF_MATCH=created["ETag"]).status_code == 204
+    assert len(objects) == 1
 
 
 def test_user_cannot_change_another_accounts_meal_or_read_its_revision_history(
