@@ -22,6 +22,7 @@ flowchart LR
 | [Glucose and tags contract](glucose_entries_tags_api_spec.md) | Implemented glucose/tag resources and validation. |
 | [Today overview](today.md) | Local-day summary, glucose/meal logs, widget calculations and daily carb limits. |
 | [Meal logging](meal-logging/README.md) | Food catalogue, immutable meal revisions, calculations, client integration and operations. |
+| [Image uploads and scaling decision](image-uploads.md) | Multipart API, private storage, validation, mobile upload flow, and the future presigned alternative. |
 | [Localisation architecture](i18n-architecture.md) | Language resolution, bundled English, remote bundles, cache and key ownership. |
 | [Translation backend contract](i18n-backend-contract.md) | Bundle endpoints, release manifests, ETags and supported-release key retention. |
 | [Design system](design-system.md) | Components, visual tokens and UI conventions. |
@@ -35,4 +36,4 @@ Django models and migrations under `server/` define the deployed database. `/api
 
 Mobile features keep components, hooks, services, transport and schemas separate. The API remains authoritative for ownership, persistence and canonical calculations. Query caches include account identity and are discarded when accounts change. Translation caches contain public resources and have a separate lifecycle.
 
-The meal feature exposes backend and mobile data layers. Meal screens, image storage and recognition are absent. Glucose settings and some other prototype features still use local persistence; their presence in the UI does not imply a backend endpoint. Feature-specific references describe those boundaries.
+Meal screens use backend data layers. Image uploads are independent account resources backed by private object storage; meal-image association and recognition remain unimplemented. Glucose settings and some other prototype features still use local persistence; their presence in the UI does not imply a backend endpoint. Feature-specific references describe those boundaries.

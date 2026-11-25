@@ -329,8 +329,9 @@ limits; this development setup has no load-test results or performance claim.
 The `meals` app stores the food catalogue, private custom foods, meal revisions,
 portion/nutrition snapshots, simple symptoms and display preferences in the same
 PostgreSQL database as the rest of the API. Saved revisions are immutable;
-conditional edits append history. Creation uses idempotency keys. Meal screens,
-photo storage and recognition are absent.
+conditional edits append history. Creation uses idempotency keys. Meal screens
+use the API; [image uploads](../docs/image-uploads.md) are independent account
+resources. Meal-image association and recognition remain unimplemented.
 
 The Fineli catalogue is loaded by the `import_fineli` management command with
 its archive path and `--retrieved-at` timestamp; `--dry-run` validates it. Successful import
