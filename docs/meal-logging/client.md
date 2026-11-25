@@ -138,9 +138,11 @@ a process restart are consumed but never silently attached to a fresh account or
 draft: the user is asked to select a photo again. Back/cancel prevents an in-flight
 result from updating another step. No health/photo data is logged.
 
-Continue to ingredients opens the existing manual catalogue editor. A photo is
-not uploaded, saved with the meal or used for live recognition; confirmed payloads
-still send empty image/review arrays. Mock mode separately offers Try demo analysis,
+Continue to ingredients opens the existing manual catalogue editor. In authenticated
+mode, an explicit Upload photo action stores an independent account image through
+the [image upload feature](../image-uploads.md). A photo is not attached to the meal
+or used for live recognition; confirmed payloads still send empty image/review
+arrays. Mock mode separately offers Try demo analysis,
 which explicitly returns fixed sample ingredients without inspecting the photo.
 Retake photo only preserves its description/ingredient edits; New photo & re-analyse
 resets demo review only after a replacement succeeds. Neither option discards the
