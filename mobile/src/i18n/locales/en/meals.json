@@ -208,6 +208,17 @@
       "interrupted": "The photo picker was interrupted. Please take or choose a photo again.",
       "error": "The photo could not be opened. Please try again or choose another photo.",
       "settingsAction": "Open settings"
+    },
+    "upload": {
+      "notice": "Upload this photo to your account. Ingredients are added manually; image analysis is not available yet.",
+      "action": "Upload photo",
+      "retry": "Retry upload",
+      "preparing": "Preparing photo…",
+      "progress": "Uploading photo: {{percent}}%",
+      "finishing": "Validating and saving photo…",
+      "success": "Photo uploaded to your account.",
+      "error": "The photo could not be uploaded. Check your connection and retry.",
+      "invalid": "Use a valid JPEG, PNG, HEIC or WebP image up to 10 MiB. Try a smaller photo."
     }
   },
   "nutrition": {

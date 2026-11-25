@@ -208,6 +208,17 @@
       "interrupted": "Kuvan valinta keskeytyi. Ota tai valitse kuva uudelleen.",
       "error": "Kuvaa ei voitu avata. Yritä uudelleen tai valitse toinen kuva.",
       "settingsAction": "Avaa asetukset"
+    },
+    "upload": {
+      "notice": "Lähetä tämä kuva tilillesi. Ainesosat lisätään käsin; kuva-analyysi ei ole vielä käytettävissä.",
+      "action": "Lähetä kuva",
+      "retry": "Yritä lähetystä uudelleen",
+      "preparing": "Valmistellaan kuvaa…",
+      "progress": "Lähetetään kuvaa: {{percent}} %",
+      "finishing": "Tarkistetaan ja tallennetaan kuvaa…",
+      "success": "Kuva on lähetetty tilillesi.",
+      "error": "Kuvan lähetys epäonnistui. Tarkista yhteys ja yritä uudelleen.",
+      "invalid": "Käytä kelvollista JPEG-, PNG-, HEIC- tai WebP-kuvaa, jonka koko on enintään 10 MiB. Kokeile pienempää kuvaa."
     }
   },
   "nutrition": {
