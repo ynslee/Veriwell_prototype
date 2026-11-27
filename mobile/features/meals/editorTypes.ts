@@ -23,6 +23,7 @@ export interface MealDraft extends Pick<ConfirmedDraft, "timezone" | "symptomsAn
   ingredients: Ingredient[];
   notes: string;
   symptoms: string[];
+  imageIds?: string[];
 }
 export interface MealSession {
   draft: MealDraft;

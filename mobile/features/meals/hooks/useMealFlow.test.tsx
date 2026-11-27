@@ -19,6 +19,34 @@ function addRice() { act(() => model.changeMetadata("name", "Lunch")); act(() =>
 beforeEach(() => { resetMockMeals(); backend = undefined; });
 afterEach(() => { act(() => renderer?.unmount()); jest.restoreAllMocks(); });
 
+it("saves an uploaded photo with its meal and preserves it when editing rather than reusing", async () => {
+  const id = "916da53d-8017-4c77-a1f6-c0d80af4dbe9";
+  const service = createMockMealService("hook-account");
+  const original = service.save;
+  const save = jest.spyOn(service, "save").mockImplementation(async (draft, key, options) => {
+    // The remote result includes attachments; the mock catalogue remains image-free.
+    const meal = await original({ ...draft, imageIds: [] }, key, options);
+    return { ...meal, imageIds: [...draft.imageIds] };
+  });
+  backend = { accountId: "hook-account", service };
+  await mount(); addRice();
+  act(() => model.go("photo"));
+  await act(async () => { await model.choosePhoto(); });
+  act(() => model.onPhotoUploaded(id));
+  expect(model.session.draft.imageIds).toEqual([id]);
+  act(() => model.continuePhoto());
+  expect(model.uploadedPhotoId).toBe(id);
+  await act(async () => { await model.save(); });
+  expect(save.mock.calls[0][0].imageIds).toEqual([id]);
+  expect(model.viewed?.imageIds).toEqual([id]);
+  expect(model.uploadedPhotoId).toBeNull();
+  const saved = model.viewed!;
+  act(() => model.editSaved(saved));
+  expect(model.session.draft.imageIds).toEqual([id]);
+  act(() => model.reuse(saved));
+  expect(model.session.draft.imageIds).toEqual([]);
+});
+
 it("opens mock mode without login or HTTP and shares canonical records after remount", async () => {
   const network = jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No HTTP in mock mode"));
   await mount();
