@@ -1,6 +1,7 @@
 """Deterministic food catalogue and immutable meal revisions.
 
-Photo storage and recognition are deliberately excluded from this initial app.
+Image bytes are managed by the images app; revisions retain attachment IDs only.
+Recognition remains separate from deterministic meal calculations.
 """
 
 import uuid
@@ -274,6 +275,7 @@ class MealRevision(OwnedRow):
         max_length=16, choices=[(v, v) for v in ["unanswered", "none", "reported"]]
     )
     analysis_name_reviews = models.JSONField(default=list)  # AnalysisNameReview[]
+    image_ids = models.JSONField(default=list)  # Immutable ordered attachment IDs.
     action = models.CharField(
         max_length=16, choices=[(v, v) for v in ["created", "edited", "deleted"]]
     )

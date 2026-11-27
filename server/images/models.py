@@ -16,6 +16,9 @@ class Image(models.Model):
     owner = models.ForeignKey(
         AccountProfile, to_field="public_id", on_delete=models.CASCADE, related_name="images"
     )
+    meal = models.ForeignKey(
+        "meals.Meal", null=True, blank=True, on_delete=models.CASCADE, related_name="images"
+    )
     storage_key = models.CharField(max_length=255, unique=True)
     content_type = models.CharField(max_length=32)
     size = models.PositiveIntegerField()
@@ -26,6 +29,8 @@ class Image(models.Model):
     # Retained with the image so uncertain-response retries stay idempotent.
     upload_id = models.UUIDField()
     sha256 = models.CharField(max_length=64)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    purged_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "images"
@@ -53,3 +58,13 @@ class AnalysisJob(models.Model):
 
     class Meta:
         db_table = "image_analysis_jobs"
+
+
+class ImageDeletionJob(models.Model):
+    """Retain cleanup work until object storage confirms deletion."""
+
+    image = models.OneToOneField(Image, primary_key=True, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "image_deletion_jobs"
