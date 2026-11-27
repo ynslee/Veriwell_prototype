@@ -7,6 +7,7 @@ import { IngredientRows, MealAction, MealCard, MealChip, MealDialog, MealField, 
 import type { MealFlow } from "../hooks/useMealFlow";
 import { useFoodName } from "../hooks/useFoodName";
 import { MealHistoryStatus } from "./MealHistoryStatus";
+import { MealImages } from "../../images/components/MealImages";
 
 export function MealSummary({ model: m }: { model: MealFlow }) {
   const { t } = m;
@@ -16,6 +17,7 @@ export function MealSummary({ model: m }: { model: MealFlow }) {
   const values = [m.totals.carbs, m.totals.protein, m.totals.fat];
   const barColors = [colors.primary, colors.purple, colors.careTeam];
   return <>
+    {!m.isMockMode && !!m.activeMeal.imageIds?.length ? <MealImages imageIds={m.activeMeal.imageIds} /> : null}
     <Text variant="page-title">{m.activeMeal.name}</Text>
     <Text variant="body" tone="muted">{m.formatDateTime(m.activeMeal.measuredAt)}</Text>
     {m.previewLoading ? <ActivityIndicator accessibilityLabel={t("meals:search.loading")} /> : null}

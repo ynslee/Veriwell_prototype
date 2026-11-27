@@ -20,6 +20,10 @@ export interface ImageUploadOptions {
 export interface ImageApi {
   upload: (image: PreparedImage, uploadId: string, options: ImageUploadOptions) => Promise<UploadedImage>;
 }
+export interface ImageContent { uri: string; release: () => Promise<void> }
+export interface ImageContentApi {
+  load: (id: string, signal: AbortSignal) => Promise<ImageContent>;
+}
 export class ImageApiError extends Error {
   constructor(readonly kind: "network" | "timeout" | "authentication" | "http" | "invalid_response" | "cancelled", readonly status?: number) {
     super(`IMAGE_UPLOAD_${kind.toUpperCase()}`);
