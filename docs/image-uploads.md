@@ -9,7 +9,9 @@ behind separate interfaces so the transfer path can change later.
 The meal photo screen reuses the existing system camera/library picker and its
 permission-denial/settings guidance. Upload is an explicit action in authenticated
 mode. Mock mode continues to use local previews and labelled sample analysis.
-Uploads are independent account resources: they are not attached to saved meals.
+After upload, saving the meal attaches its image IDs. Each image can belong to
+only one owned meal; saved-meal details display that meal's photos. There is no
+standalone gallery or collection endpoint.
 
 Before upload, `expo-image-manipulator` reads the selected image, preserves aspect
 ratio, limits its longest edge to 2048 pixels without upscaling, and produces JPEG
@@ -21,6 +23,10 @@ Retries are user initiated; a stable upload ID and prepared bytes survive failur
 while the controls remain mounted. Navigating away, replacing the photo, or signing
 out aborts the active transfer. An upload already accepted by the server can remain
 saved even if the client cancels before receiving its response.
+Successful upload IDs remain in the meal draft across photo-step navigation;
+the controls do not upload those photos again. Continue to ingredients requires
+the selected photo to finish uploading in real mode. Editing preserves existing
+image IDs; reusing a meal clears them so photos are not shared between meals.
 
 ```mermaid
 sequenceDiagram
@@ -34,6 +40,8 @@ sequenceDiagram
     D->>S: Store under generated private key
     D->>P: Transaction: image metadata + analysis job
     D-->>M: 201 image metadata
+    M->>D: Save meal with image_ids
+    D->>P: Bind images to owned meal + revision snapshot
     Note over P: Analysis worker/backend is not implemented
 ```
 
@@ -59,6 +67,8 @@ worker must claim jobs, move status through `processing` to `analyzed`/`failed`,
 retry safely, and persist results separately. No results schema is fabricated now.
 RLS on jobs currently follows image ownership; the future worker must establish
 the appropriate owner context using a deliberately scoped worker role.
+Meal deletion removes pending analysis-job rows and hides its images; future
+workers must also check `deleted_at` before running analysis.
 
 ## API
 
@@ -71,13 +81,17 @@ Both application ownership filters and PostgreSQL forced RLS protect images/jobs
 | `POST /api/v1/images` | Multipart `file`; required UUID `Idempotency-Key`; returns 201 and `Location`. |
 | `GET /api/v1/images/{id}` | Owner's metadata. |
 | `GET /api/v1/images/{id}/content` | Owner's bytes, streamed through the API as an attachment. |
+| `POST /api/v1/meals`, `PATCH /api/v1/meals/{id}` | Accept up to 10 unique, owned, live `image_ids`; another meal's image returns 409. |
+| `GET /api/v1/meals`, `GET /api/v1/meals/{id}` | Return that meal revision's ordered image IDs. |
+| `DELETE /api/v1/meals/{id}` | Erase current and historical image attachments; 204 after storage confirms deletion, or 503 with cleanup jobs retained on storage failure. |
 
 Response: `id`, `content_type`, `size`, `width`, `height`, `status`, `created_at`.
 The storage key is never exposed. There is no public bucket or unauthenticated
 file URL. Each owner's upload ID is unique: identical-byte retries return the
 same image and one job; a different payload with the same ID returns 409.
-Concurrent finalizations serialize briefly per owner. Storage I/O occurs outside
-DB transactions; a failed record/job transaction triggers object cleanup. Process
+Replaying an upload ID whose image was deleted returns 409 `RESOURCE_DELETED`.
+Concurrent finalizations serialize briefly per owner. Upload and erasure storage
+I/O occur outside DB transactions; a failed record/job transaction triggers cleanup. Process
 death between storage write and DB commit can still orphan an object; periodic
 object/metadata reconciliation is needed before production growth.
 
@@ -95,9 +109,44 @@ limit. Bound temporary disk, transfer concurrency and per-account storage usage.
 
 The old `UploadRequest`, `UploadGrant` and `MealImage` definitions in the meal JSON
 contract are unused future-design artifacts. They are not this API: they specify
-JPEG/PNG only and different states. Existing meal payloads still require empty
-image/review arrays. Reconcile/version those schemas when implementing meal-image
-association; do not silently expose two incompatible image contracts.
+JPEG/PNG only and different states. Current meal writes accept up to 10 image IDs
+but still require empty analysis-review arrays. The generated mobile meal schema
+shares that limit with the backend contract.
+
+## Meal deletion and protected display
+
+Image IDs are copied into immutable meal revisions. `Image.meal` binds the actual
+object to one meal, with a composite owner/meal foreign key. Removing an ID from
+an edited revision does not erase its historical attachment; deleting the meal
+erases all its associated images, including those in older revisions.
+
+The deletion transaction soft-deletes the meal, sets image `deleted_at`, removes
+analysis jobs, and creates `ImageDeletionJob` rows. The transaction commits before
+S3 deletion. Image metadata/content reads then return 404. Each confirmed S3 delete
+sets `purged_at` and removes its cleanup job. Tombstone rows and revision IDs remain
+in PostgreSQL; API clients cannot read the deleted image. Other meals' images are
+untouched. First deletion requires the usual `If-Match`; repeats of an already
+deleted meal are safe and retry pending cleanup without requiring a new ETag.
+
+A storage failure returns 503 after access has already been revoked. Retry the
+same meal DELETE, or use this operator command with the account's public UUID:
+
+```bash
+docker compose --env-file .env.example exec web \
+  python manage.py purge_image_deletions --owner ACCOUNT_PUBLIC_UUID
+```
+
+The command retries pending erasures for that owner, not active images. No automatic
+retry scheduler is configured. Unattached uploads abandoned before a meal save
+still need future orphan reconciliation. S3 versioned buckets/object retention are
+not handled specially; physical erasure of old object versions is not implemented.
+The local MinIO setup does not enable versioning.
+
+Mobile loads content through authenticated GETs with a single 401 refresh replay,
+then displays a temporary native cache file or browser Blob URL. Copies are
+released when the meal view closes or the request is cancelled; errors offer retry.
+An app crash can leave OS cache files. Server deletion cannot recall copies already
+downloaded by another client. Native/browser codec behavior remains a device QA item.
 
 ## Local setup and production configuration
 

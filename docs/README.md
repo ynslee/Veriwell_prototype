@@ -36,4 +36,4 @@ Django models and migrations under `server/` define the deployed database. `/api
 
 Mobile features keep components, hooks, services, transport and schemas separate. The API remains authoritative for ownership, persistence and canonical calculations. Query caches include account identity and are discarded when accounts change. Translation caches contain public resources and have a separate lifecycle.
 
-Meal screens use backend data layers. Image uploads are independent account resources backed by private object storage; meal-image association and recognition remain unimplemented. Glucose settings and some other prototype features still use local persistence; their presence in the UI does not imply a backend endpoint. Feature-specific references describe those boundaries.
+Meal screens use backend data layers. Images use private object storage, attach to one owned meal, display in its details, and are erased when that meal is deleted. Recognition remains unimplemented. Glucose settings and some other prototype features still use local persistence; their presence in the UI does not imply a backend endpoint. Feature-specific references describe those boundaries.
