@@ -66,5 +66,8 @@ DO $$
 BEGIN
   IF to_regclass('images') IS NOT NULL THEN
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE images, image_analysis_jobs TO veriwell_app;
+    IF to_regclass('image_deletion_jobs') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE image_deletion_jobs TO veriwell_app;
+    END IF;
   END IF;
 END $$;

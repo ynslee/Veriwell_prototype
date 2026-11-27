@@ -55,6 +55,7 @@ def assert_migrations_in_empty_database():
                 "meal_revisions",
                 "images",
                 "image_analysis_jobs",
+                "image_deletion_jobs",
             )
             cursor.execute(
                 "SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class "
