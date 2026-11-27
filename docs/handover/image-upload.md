@@ -1,8 +1,9 @@
 # Image upload QA handover
 
-Application audited on 2026-11-25 at commit `2359cce3`. Implementation spans commits
-`30b8fbe4` through `2359cce3`. The subsequent QA follow-up changes tests and this
-handover only; it does not implement the missing meal-image lifecycle.
+Application audited on 2026-11-25. The initial upload implementation spans commits
+`30b8fbe4` through `2359cce3`; the QA follow-up ends at `652e3227`. The subsequent
+meal-image lifecycle implementation is described below, with fresh results at
+the end. Historical verification tables are labelled with their original scope.
 Statements below describe inspected code unless labelled **verified**, **not
 verified**, or **risk**. Fresh automated results are recorded at the bottom.
 
@@ -14,29 +15,37 @@ the actual file, writes its bytes to private S3-compatible storage, and persists
 owner-scoped metadata plus one pending analysis-job row. Multipart through Django
 was chosen for simpler implementation while the app has no users; presigned
 uploads and separate validation workers are the documented future alternative
-for the multi-year target of seven million daily uploads. Uploads are independent
-account resources: meal attachment and actual analysis are not implemented.
+for the multi-year target of seven million daily uploads. Saving a meal now binds
+uploaded images to it; meal details display those photos, and meal deletion erases
+their objects through retryable cleanup jobs. Actual analysis is not implemented.
 
-### Clarified point and QA finding: meal-photo lifecycle is incomplete
+### Clarified scope and implemented meal-photo lifecycle
 
 **The clarified QA acceptance criterion is that a photo belongs to a meal, is
 returned with that meal, and is erased when that meal is deleted, without deleting
 photos belonging to another meal. Standalone upload success does not establish
 that this workflow is complete.**
 
+**List/display scope:** images should be displayed only with their respective
+meal. A standalone `GET /api/v1/images` collection endpoint and separate image
+list/gallery UI are **not required**. Their absence is not an acceptance gap;
+the missing meal association and display within the meal are the gap.
+
+**Deletion scope:** deletion must run when the respective meal is deleted,
+including deleting its image bytes from object storage and making the image's
+metadata/content unavailable. Images belonging to other meals must remain
+untouched, and repeated meal deletion must be safe. A standalone image-delete
+endpoint/UI is not required to satisfy this workflow. Meal deletion now hides its images and commits cleanup jobs before removing
+their storage objects; successful deletion returns 204 only after cleanup.
+
 The regression test
 `server/tests/test_meal_flows.py::test_meal_images_are_retrieved_with_their_meal_and_erased_when_it_is_deleted`
-uploads two valid independent images, then tries to create a meal with one
-`image_ids` entry. The current API returns **422 / `VALIDATION_ERROR`**, so the
-test records a **strict expected failure**, restricted to its custom
-`MealImageAttachmentUnavailable` exception. An unrelated setup/assertion failure
-is not accepted as this known gap, and unexpected success fails the suite.
-
-The later assertions specify meal retrieval, owner isolation, image erasure,
-unrelated-image preservation, and repeated deletion. **They are not reached on
-the current implementation and are not verified by the expected-failure result.**
-No meal association or object erasure was added in this QA follow-up. Actual image
-analysis remains outside the implemented functionality.
+is now a normal passing test; its strict expected-failure marker was removed.
+It exercises meal attachment, retrieval, foreign-owner rejection, storage erasure,
+unrelated-image preservation, and repeated deletion. Additional tests cover
+historical attachments, concurrent claims, and retry after partial storage failure.
+A real MinIO/PostgreSQL smoke test also passed; device codec/display checks remain
+unverified.
 
 ## 2. Files changed
 
@@ -129,7 +138,7 @@ The pre-existing, uncommitted `.gitignore` changes are unrelated and excluded.
 | `server/tests/test_images.py` | M | Assert generated keys/digests/headers, distrust supplied status/MIME, guard storage access, and preserve status on replay. |
 | `server/tests/test_image_validation.py` | A | Exact byte/pixel boundaries, bounded reads, decompression warnings/errors, and multipart byte aggregation. |
 | `server/tests/test_image_storage.py` | A | Mocked S3 request parameters, private cache metadata, missing bucket, and retryable error mapping. |
-| `server/tests/test_meal_flows.py` | M | Strict expected-failure regression for the clarified meal-photo lifecycle. |
+| `server/tests/test_meal_flows.py` | M | Originally strict expected-failure coverage; now a passing lifecycle regression. |
 | `mobile/features/images/api/imageApi.test.ts` | M | Auth/progress/HTTP/metadata/refresh-cancellation cases and timeout assertions. |
 | `mobile/features/images/api/imageBody.test.ts` | A | Native URI part and browser Blob body construction, plus unavailable browser input. |
 | `mobile/features/images/services/prepareImage.test.ts` | M | Accurate mocked output dimensions, 2048px equality, decode/encode failures, and native-reference release. |
@@ -137,6 +146,41 @@ The pre-existing, uncommitted `.gitignore` changes are unrelated and excluded.
 | `mobile/features/images/ImageUpload.test.tsx` | M | Auth gating, preparing/disabled state, error guidance, and photo/account/sign-out cleanup. |
 | `mobile/features/meals/api/mealPhotos.test.ts` | M | Camera/gallery selection options and unusable picker metadata. |
 | `mobile/features/meals/components/PhotoMeal.test.tsx` | M | Denied/blocked camera messages and Settings action. |
+
+### Meal-image lifecycle implementation
+
+Existing rows above remain in the inventory. These additional paths implement
+association, per-meal display, and erasure. Existing upload components, image
+models/views, grants, translations, and feature docs were also updated.
+
+| Path | Change | Purpose |
+| --- | --- | --- |
+| `server/images/services/meals.py` | A | Validate/bind images; tombstone attachments and retry object erasures. |
+| `server/images/management/commands/purge_image_deletions.py` | A | Owner-scoped operator retry for cleanup jobs. |
+| `server/images/migrations/0003_meal_attachments_and_deletion_jobs.py` | A | Meal FK, tombstones, cleanup table/RLS, and composite owner constraint. |
+| `server/meals/migrations/0003_mealrevision_image_ids.py` | A | Ordered attachment IDs in immutable revisions. |
+| `server/meals/models.py` | M | Persist revision image IDs. |
+| `server/meals/services.py` | M | Validate/bind attachments, return revision IDs, and orchestrate deletion. |
+| `server/meals/views.py` | M | Separate DELETE transactions so storage cleanup follows the commit. |
+| `server/meals/contract.json` | M | Allow up to 10 unique image IDs; analysis reviews remain empty. |
+| `server/tests/test_meal_images.py` | A | Attachment/history/conflict/erasure/retry/concurrency/DB-constraint cases. |
+| `server/tests/test_meals.py` | M | Update missing-image and published-schema expectations. |
+| `mobile/features/images/api/imageContentApi.ts` | A | Authenticated no-store content reads, refresh replay, timeout, and cancellation. |
+| `mobile/features/images/api/imageContentApi.test.ts` | A | Content authentication/error/cancellation tests. |
+| `mobile/features/images/api/storedContent.native.ts` | A | Retain bytes in a temporary native cache file. |
+| `mobile/features/images/api/storedContent.ts` | A | Retain bytes as a revocable browser Blob URL. |
+| `mobile/features/images/hooks/useMealImageContent.ts` | A | Account-scoped content API and load/retry/release lifecycle. |
+| `mobile/features/images/components/MealImages.tsx` | A | Display photos inside meal details, with loading/error/retry states. |
+| `mobile/features/images/MealImages.test.tsx` | A | Retry, local rendering, cancellation, and late-copy release tests. |
+| `mobile/features/meals/components/MealSummary.tsx` | M | Render the active meal revision's photos. |
+| `mobile/features/meals/editorTypes.ts` | M | Carry image IDs in unfinished drafts. |
+| `mobile/features/meals/hooks/useMealFlow.ts` | M | Retain IDs across navigation/save and reset selected-photo state. |
+| `mobile/features/meals/hooks/useMealFlow.test.tsx` | M | Uploaded-ID navigation/save/edit/reuse behavior. |
+| `mobile/features/meals/services/meals.ts` | M | Preserve IDs in create/edit payloads and clear them on reuse. |
+| `mobile/features/meals/services/meals.test.ts` | M | Assert create/edit/reuse attachment behavior. |
+| `mobile/features/meals/schemas/mealApi.ts` | M | Regenerated attachment limit from the backend contract. |
+| `mobile/features/meals/api/mealApi.test.ts` | M | Accept attachment IDs and reject oversized lists before transport. |
+| `docs/meal-logging/api.md` | M | Document attachment acceptance and erasure retries. |
 
 ## 3. Behavior spec
 
@@ -152,11 +196,14 @@ to set model fields. The storage key, owner, digest, and retry ID are not expose
 | `POST /api/v1/images` | `multipart/form-data`, file field `file`, required UUID `Idempotency-Key`, bearer token. | 201 JSON with `id`, `content_type`, `size`, `width`, `height`, `status`, `created_at`; `Location: /api/v1/images/{id}` and `Cache-Control: private, no-store`. Replays also return 201. |
 | `GET /api/v1/images/{id}` | UUID path and bearer token. | 200 with the same seven metadata fields and `Cache-Control: private, no-store`. |
 | `GET /api/v1/images/{id}/content` | UUID path and bearer token. | 200 with original accepted bytes; detected `Content-Type`, stored `Content-Length`, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, and `Content-Disposition: attachment; filename="image"`. |
+| `POST /api/v1/meals`, `PATCH /api/v1/meals/{id}` | Existing meal payload plus up to 10 unique, live, owned `image_ids`. PATCH still requires `If-Match`. | 201/200 with ordered image IDs stored in that revision. An image bound to another meal returns 409 `IMAGE_ALREADY_ATTACHED`; missing/foreign/deleted IDs return 404. |
+| `GET /api/v1/meals`, `GET /api/v1/meals/{id}` | Existing owned meal queries/path. | 200 including each meal revision's ordered image IDs, used to fetch protected content. |
+| `DELETE /api/v1/meals/{id}` | Owner token; first deletion requires current `If-Match`. | 204 after all associated current/historical objects are erased. Storage failure returns 503 with access already revoked and cleanup jobs retained. Repeated DELETE is safe and retries pending work without a new ETag. |
 
 For image-view exceptions handled by DRF, errors have
 `{"error":{"code":"...","message":"...","details":{...}}}`. Malformed UUID
 paths never reach the image views; the response format for those routing errors
-is **not verified**. No list, update, delete, presign, or analysis endpoint exists.
+is **not verified**. No standalone image collection/update/delete, presign, or analysis endpoint exists. Meal APIs provide attachment listing and deletion.
 
 | Condition | Status / code | Scope |
 | --- | --- | --- |
@@ -167,6 +214,7 @@ is **not verified**. No list, update, delete, presign, or analysis endpoint exis
 | Multipart file bytes exceed the configured limit | 413 / `IMAGE_TOO_LARGE` | POST streaming handler counts file bytes across the request. |
 | Independent validator reads zero bytes or more than the configured limit | 422 / `VALIDATION_ERROR` | POST validation defense; empty files may already fail DRF FileField validation. |
 | Existing owner/retry ID with a different valid file digest | 409 / `IDEMPOTENCY_MISMATCH` | POST; validation still happens before replay lookup. |
+| Valid-file replay of a deleted upload ID | 409 / `RESOURCE_DELETED` | POST; tombstones prevent resurrecting a deleted meal photo. |
 | Missing bucket setting; S3 put/get/delete raises a caught boto error | 503 / `IMAGE_STORAGE_UNAVAILABLE` | Storage adapter. A get failure, including a missing object behind an existing row, maps to 503. Cleanup failure is logged and does not replace the original result/error. |
 | Upload rate exceeds 20/minute per authenticated user, per process | 429 / `REQUEST_FAILED` | POST DRF scoped throttle; not a distributed quota. **Not directly tested.** |
 | Malformed multipart / unsupported request media type | 400 / `BAD_REQUEST`, or 415 / `REQUEST_FAILED` | DRF parser behavior. **Not directly tested.** |
@@ -191,14 +239,14 @@ is **not verified**. No list, update, delete, presign, or analysis endpoint exis
   transaction locks the profile, checks replay again, inserts the image, and inserts
   its one-to-one job. Concurrent same-ID retries return one image and clean up the
   extra object. A record/job failure triggers deletion of the attempted object.
-- Image and job tables both enable and force RLS. `veriwell.user_id` is set locally
+- Image, analysis-job, and deletion-job tables all enable and force RLS. `veriwell.user_id` is set locally
   within transactions. Jobs are visible only when their image is visible. Raw
   unscoped reads return no rows under the tested non-bypass role.
 
 ### Image.status
 
 New successful upload → `uploaded`. A rejected upload creates no Image or job;
-it does **not** create a `failed` image. Retry returns the existing row without
+it does **not** create a `failed` image. Deletion uses separate `deleted_at`/`purged_at` fields, not Image.status. Retry returns a live existing row without
 changing its status. Allowed stored values are `uploaded`, `processing`, `analyzed`,
 and `failed`, but there is no implemented transition to the latter three and no
 DB constraint enforcing transition order. Upload never invokes `analyze()`.
@@ -222,12 +270,20 @@ and `hooks/useMealPhoto.ts`. These flows return hook state/results, not HTTP cod
 | **Retry upload** | While the same controls remain mounted, reuse the prepared file and retry UUID; reset displayed progress. Duplicate submissions are blocked by a ref and the pending button state. Success removes the upload/retry button. |
 | Authentication expires | On a 401, try the supplied refresh function once; if it returns a token, replay the same body/UUID. Otherwise fail authentication. Default XHR timeout is **120,000 ms per transfer attempt**, excluding token lookup, preparation, body creation, and refresh time. |
 | Remove/replace photo, leave photo step, or lose auth | Keyed controls unmount; abort active XHR and best-effort delete prepared cache files/revoke Blob URLs. A prepared file arriving after unmount is discarded. There is no explicit Cancel upload button. |
-| **Continue to ingredients** | Opens manual food search independently of upload success; it is not disabled while an upload is pending. Leaving the step unmounts controls and aborts their request. |
+| **Continue to ingredients** | In real mode, disabled until the selected photo has uploaded. Success ID is retained in the meal draft across navigation and sent when saving. Leaving the step still unmounts controls and aborts an active request. |
 | Mock mode | Upload controls are absent. Existing local preview and labelled fixed-sample demo analysis remain. Demo analysis does not exercise this image API or change Image.status. |
 
-The upload response/id exists only in the controls' mutation state. There is no
-uploaded-image history/detail screen, meal link, or app-restart recovery. Reopening
-the photo step remounts controls with a new retry UUID, even for the same local photo.
+Successful upload IDs are copied into the parent meal draft, so revisiting the
+photo step does not upload a successful selection again. Selecting/removing a
+replacement drops that selection's ID from the draft. Editing preserves saved IDs;
+reusing a meal starts without its photos. Failed/uncertain upload retry IDs remain
+local to mounted controls; there is no app-restart recovery.
+
+Meal details fetch each protected content endpoint with bearer auth and at most
+one 401 refresh replay, with a 120-second content-fetch timeout and `cache: no-store`.
+The renderer receives only a temporary native cache-file URI or browser Blob URL;
+closing the view, changing its image/account key, or cancellation releases the copy.
+Read/decoder errors show retry. This is not a standalone image gallery.
 
 ## 4. Edge cases I handled or deliberately did not handle
 
@@ -245,23 +301,29 @@ the photo step remounts controls with a new retry UUID, even for the same local 
 | Missing auth | POST and both GETs tested as 401. |
 | Another user's image | Both GETs tested as 404; content access cannot be requested by storage key. Same retry UUID for two owners creates separate images. |
 | Save/job failure | Storage failure yields 503 and no DB records; job insertion failure rolls back and deletes the fake object. Process death and cleanup failure are not covered by those tests. |
-| Meal attachment/retrieval/deletion | Clarified acceptance criterion is not implemented. The strict expected-failure test observes attachment rejection; later lifecycle assertions remain blocked. |
+| Meal attachment/retrieval/deletion | Now passes the formerly expected-failure regression, including actual fake-storage deletion and unrelated-image preservation; a real MinIO smoke test confirms removal of the object. |
+| Standalone image list/delete endpoints and gallery UI | Not required. Display belongs with the respective meal; image erasure must be part of meal deletion. |
 
 ## 5. Known gaps, shortcuts, and risks
 
-- **Finding against the clarified acceptance criterion:** meal-image association,
-  retrieval through a meal, and erasure on meal deletion are missing. Meal writes
-  reject nonempty `image_ids`. Existing meal deletion does not erase these independent
-  uploaded images. The lifecycle regression is expected to fail; it is not passing
-  acceptance coverage and does not implement cleanup.
+- **Deletion failure semantics:** the meal and images are hidden before S3 cleanup.
+  A 503 therefore does not mean the meal remains active. Retry DELETE or run
+  `python manage.py purge_image_deletions --owner ACCOUNT_PUBLIC_UUID`. No automatic
+  retry scheduler is provided; pending jobs remain durable until retried.
+- **Erasure boundary:** image rows remain as tombstones with storage keys/digests,
+  while metadata/content endpoints return 404. Immutable revision image IDs remain
+  stored. The adapter calls S3 DeleteObject; purging older versions in versioned
+  buckets or bypassing retention/object-lock policies is not implemented. Local
+  MinIO versioning is not enabled. Account erasure/direct DB deletion is separate.
 - **Other incomplete functionality:** no analysis worker/provider/results model,
-  no image list/delete endpoint or UI, no account/object erasure workflow, no orphan
-  reconciliation, no retention scheduler, and no storage quotas. Removing a preview
-  does not delete a stored image.
-- **State lifetime:** retry ID and success state are in memory for one mounted
-  controls instance. Navigation, app death, or account change ends that lifetime.
-  A cancelled request may already have committed on the server; cancellation is
-  not a rollback. No persisted deduplication key survives remount.
+  account-erasure workflow, orphan reconciliation, retention scheduler, or storage
+  quotas. Abandoning an upload before meal save does not erase it. Standalone image
+  list/delete endpoints and a gallery are outside the clarified requirements.
+- **State lifetime:** successful IDs survive navigation within the mounted meal
+  flow, but there is no persisted draft/restart recovery. Losing a response and
+  then unmounting upload controls still loses that uncertain transfer's retry ID.
+  Server deletion cannot recall copies already downloaded by another client; app
+  crashes can leave prepared/downloaded files in OS cache.
 - **Hook assumption:** `useImageUpload` does not reset on changed photo/account
   arguments. Current UI remounts it using `${accountId}:${photo.uri}`; another
   caller must preserve that lifecycle or risk reusing the old prepared file/ID.
@@ -297,8 +359,9 @@ the photo step remounts controls with a new retry UUID, even for the same local 
   message does not change when server limits change. API runtime IAM role support
   comes from boto3's credential chain; Compose injects local static credentials.
 - **Contract mismatch:** unused meal-contract upload schemas specify other formats
-  and statuses; they do not describe this API. Meal writes still reject nonempty
-  image/review arrays. Do not use those schemas to test this feature.
+  and statuses; they do not describe this API. Current MealCreate/MealPatch schemas
+  accept up to 10 image IDs and still reject nonempty analysis reviews. Do not use
+  unused presigned-upload schemas to test the multipart API.
 - **Schema tooling:** strict whole-API schema generation has failed on unchanged
   `translations.views.KeyUsageView` and `ReleaseManifestView` lacking serializers.
   The initial handover's schema result is retained below; this QA follow-up did
@@ -313,13 +376,17 @@ the photo step remounts controls with a new retry UUID, even for the same local 
 | `server/tests/test_images.py` | 33 cases: original upload coverage plus keys/digests/response headers, supplied-status distrust, independent filename/MIME checks, no storage access for unauthorized/missing reads, replay of processing/analyzed/failed rows, and invalid DB status rejection. | Real PostgreSQL/migrations/JWT, but in-memory fake object storage; constructing a real SDK client fails the tests. Manual status changes test replay, not worker transitions. |
 | `server/tests/test_image_validation.py` | 6 cases: bounded reads despite claimed size; exact bytes/pixels and one pixel over; bomb warning/error; multipart accounting without Content-Length. | Pillow is real, but bomb thresholds are lowered and the handler is invoked directly; no raw HTTP chunked-request test. |
 | `server/tests/test_image_storage.py` | 8 cases: same key/bytes/private metadata, SDK configuration, put/get/delete client/transport errors, missing bucket. | boto3 client is mocked; no live storage or public-bucket-policy test. |
-| `server/tests/test_meal_flows.py::test_meal_images_are_retrieved_with_their_meal_and_erased_when_it_is_deleted` | 1 strict expected failure documenting the clarified attachment/retrieval/deletion contract. | Stops on the known 422 attachment rejection. Retrieval/erasure/unrelated-image assertions are prospective and not reached. |
+| `server/tests/test_meal_flows.py::test_meal_images_are_retrieved_with_their_meal_and_erased_when_it_is_deleted` | Now a normal passing lifecycle regression covering attachment, retrieval, foreign access, erasure, unrelated images, and repeated deletion. | Real PostgreSQL; storage fake. |
+| `server/tests/test_meal_images.py` | 8 cases: owned/live attachment, one-meal binding and replay, revision order/history cleanup, partial storage failure and DELETE/command retries, stale/foreign deletion, concurrent claims, and composite owner FK. | Real PostgreSQL/RLS; storage fake. Failure tests assert cleanup I/O runs outside DB transactions. |
 | `server/tests/test_migrations.py` | Empty-database migration, forced RLS on images/jobs, and execution of runtime grants with the rest of the schema. | Does not run an analysis worker or production role configuration. |
 | `mobile/features/images/api/imageApi.test.ts` | 21 cases: original transport coverage plus progress bounds, missing/failed auth, HTTP error codes, malformed metadata, and cancellation during refresh. | Fake XHR and mocked imageBody; no real upload transport. |
 | `mobile/features/images/api/imageBody.test.ts` | 3 cases: native URI part, browser Blob part, unavailable browser source. | Global FormData/fetch mocked; verifies adapter arguments rather than real platform transport. |
 | `mobile/features/images/services/prepareImage.test.ts` | 6 cases: landscape/portrait/small/equal-edge output, decode/encode failures, reference cleanup. | Manipulator mocked. |
 | `mobile/features/images/hooks/useImageUpload.test.tsx` | 4 cases: stable retry/duplicate guard; preparation retry; abort/cleanup; discard late preparation. | Preparation/upload mocked; timer scheduling is explicit. |
-| `mobile/features/images/ImageUpload.test.tsx` | 11 cases: progress/validation/retry, preparation state, HTTP-specific guidance, auth gating, photo/account/sign-out remount cleanup. | Auth/API/preparation mocked; no full device/auth/storage flow. |
+| `mobile/features/images/ImageUpload.test.tsx` | 12 cases (including reporting the ID to the meal draft and suppressing duplicate upload after remount): progress/validation/retry, preparation state, HTTP-specific guidance, auth gating, photo/account/sign-out remount cleanup. | Auth/API/preparation mocked; no full device/auth/storage flow. |
+| `mobile/features/images/api/imageContentApi.test.ts` | 7 cases: authenticated no-store load, refresh, HTTP rejection, cancellation during token lookup, and late-copy release. | HTTP fetch and local content adapter mocked. |
+| `mobile/features/images/MealImages.test.tsx` | 2 cases: retry/display/cleanup and release after a cancelled late read. | Content API mocked; not a device decoder test. |
+| `mobile/features/meals/services/meals.test.ts`, `hooks/useMealFlow.test.tsx`, `api/mealApi.test.ts` | Added assertions that save/edit retain image IDs, navigation retains successful selection, and reuse clears IDs; typed transport accepts attached IDs. | Mock service/transport; backend binding is covered separately. |
 | `mobile/features/meals/api/mealPhotos.test.ts`, `api/mealPhotoFiles.test.ts`, `hooks/useMealPhoto.test.tsx`, `components/PhotoMeal.test.tsx` | Picker permission/cancel/interruption/cache lifecycle, selection options, invalid picker metadata, denied/blocked Settings UI, and existing photo/demo flows. | Mock OS modules; no device camera/gallery. |
 
 Commands from repository root unless prefixed with `cd mobile`:
@@ -347,7 +414,8 @@ native-preset skips are two web-only trend cases and two disabled glucose edit c
 These are commands prepared from the repository setup, **not a claim that this
 manual sequence was executed in this handover session**. Use only synthetic local
 accounts. Requirements: Docker/Compose, Node 26/npm, host Python 3, and curl.
-No Fineli import or meal seed is needed to pick/upload a photo.
+No Fineli import or meal seed is needed to pick/upload a photo. To save a meal
+with an empty catalogue, add a custom ingredient and portion before review/save.
 
 ### Backend setup, migrations, and run
 
@@ -412,10 +480,10 @@ a translation manifest.
 
 Register/sign in, open `/meals/add`, enter a meal name, choose **Add a photo**, then
 **Take photo** or **Choose from gallery**. Verify no transfer on selection alone;
-tap **Upload photo**, watch preparing/progress/validation/success, then test failure
+tap **Upload photo**, watch preparing/progress/validation/success, then save the meal and reopen its details to see the photo. Test failure
 and **Retry upload**. Test both camera denial and blocked/settings recovery on each
 native platform. Test navigating away mid-transfer and returning: a new controls
-instance is allowed to upload again; saving a meal does not attach the image.
+instance retains a successful upload ID through the parent draft. Delete the meal and verify both image endpoints return 404 and other meals' photos still load.
 
 ### Synthetic account and fixture for curl
 
@@ -495,6 +563,57 @@ curl -i -H "Authorization: Bearer $QA_OTHER_ACCESS" "$QA_API/api/v1/images/$QA_I
 curl -i -H "Authorization: Bearer $QA_OTHER_ACCESS" "$QA_API/api/v1/images/$QA_IMAGE_ID/content"
 ```
 
+### Attach the uploaded image to a meal and delete it
+
+Continue with the same `qa_compose`, credentials, fixture directory, and
+`QA_IMAGE_ID`. This sequence was syntax-checked; the real-storage verification used
+the equivalent Python/DRF smoke test recorded below.
+
+```bash
+qa_compose exec -T web python - <<'PY' > "$QA_FIXTURES/custom-request.json"
+import os, json
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+import django
+django.setup()
+from tests.helpers import custom_request
+print(json.dumps(custom_request(name='QA image ingredient')))
+PY
+curl --fail-with-body -sS -H "Authorization: Bearer $QA_ACCESS" \
+  -H 'Content-Type: application/json' --data-binary "@$QA_FIXTURES/custom-request.json" \
+  "$QA_API/api/v1/custom-foods" -o "$QA_FIXTURES/custom-response.json"
+python3 - "$QA_FIXTURES/custom-response.json" "$QA_IMAGE_ID" <<'PY' > "$QA_FIXTURES/meal-request.json"
+import json, sys, uuid
+from datetime import datetime, timezone
+food = json.load(open(sys.argv[1]))
+print(json.dumps({
+    'name': 'QA photo meal', 'logged_at': datetime.now(timezone.utc).isoformat(),
+    'timezone': 'UTC', 'meal_type': 'other', 'notes': None,
+    'symptoms_answer': 'unanswered', 'symptoms': [],
+    'ingredients': [{
+        'entry_id': str(uuid.uuid4()), 'source_record_id': food['food']['source_record_id'],
+        'portion': {'kind': 'measured', 'quantity': '100', 'unit': 'g'},
+        'cooking_method': 'raw', 'cooking_note': None, 'origin': 'custom',
+        'scanned_gtin': None, 'suggestion_id': None,
+    }],
+    'image_ids': [sys.argv[2]], 'analysis_reviews': [],
+}))
+PY
+curl --fail-with-body -sS -D "$QA_FIXTURES/meal.headers" -H "Authorization: Bearer $QA_ACCESS" \
+  -H 'Content-Type: application/json' -H "Idempotency-Key: $QA_UPLOAD_ID-meal" \
+  --data-binary "@$QA_FIXTURES/meal-request.json" "$QA_API/api/v1/meals" \
+  -o "$QA_FIXTURES/meal-response.json"
+QA_MEAL_ID=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$QA_FIXTURES/meal-response.json")
+QA_MEAL_ETAG=$(python3 -c 'import sys; print(next(line.split(":",1)[1].strip() for line in open(sys.argv[1]) if line.lower().startswith("etag:")))' "$QA_FIXTURES/meal.headers")
+# Expect 200 with image_ids containing QA_IMAGE_ID:
+curl -i -H "Authorization: Bearer $QA_ACCESS" "$QA_API/api/v1/meals/$QA_MEAL_ID"
+# Expect 204 on both deletes:
+curl -i -X DELETE -H "Authorization: Bearer $QA_ACCESS" -H "If-Match: $QA_MEAL_ETAG" "$QA_API/api/v1/meals/$QA_MEAL_ID"
+curl -i -X DELETE -H "Authorization: Bearer $QA_ACCESS" "$QA_API/api/v1/meals/$QA_MEAL_ID"
+# Both expect 404:
+curl -i -H "Authorization: Bearer $QA_ACCESS" "$QA_API/api/v1/images/$QA_IMAGE_ID"
+curl -i -H "Authorization: Bearer $QA_ACCESS" "$QA_API/api/v1/images/$QA_IMAGE_ID/content"
+```
+
 Stop the manual stack with `qa_compose down` when finished; this preserves volumes
 and therefore the synthetic accounts/images. There is no image-deletion API.
 
@@ -520,6 +639,16 @@ and therefore the synthetic accounts/images. There is no image-deletion API.
   uploads need an additional grant/session/quarantine/finalization flow, not an
   assumption that this POST already supports presigning. See
   `docs/image-uploads.md` for the scale decision and migration considerations.
+- `ImageDeletionJob` is separate from analysis work. Meal deletion removes pending
+  analysis jobs, retains erasure work until S3 confirms deletion, and leaves the
+  image tombstone to reject old upload-ID replays. Future analysis workers must
+  check `Image.deleted_at` before processing; no analysis backend was added here.
+
+Operator recovery after a 503 from meal deletion:
+
+```bash
+qa_compose exec web python manage.py purge_image_deletions --owner ACCOUNT_PUBLIC_UUID
+```
 
 ### Initial handover verification (before QA test additions)
 
@@ -557,7 +686,7 @@ included in these fresh test counts. Full logs were captured under
 `/tmp/veriwell-image-upload-{backend-tests,mobile-tests,typecheck,backend-checks,mobile-lint,schema}.log`
 on the author's machine; those files are not repository artifacts.
 
-### QA follow-up verification and findings
+### QA follow-up verification (before lifecycle implementation)
 
 Rerun on **2026-11-25**, Node **26.11.1**, after the tests listed in the QA
 follow-up inventory were added. Application source and migrations were unchanged.
@@ -573,14 +702,14 @@ follow-up inventory were added. Application source and migrations were unchanged
 | `cd mobile && npm run lint` | PASS, exit 0 | **0 errors/warnings** reported. |
 | Backend `ruff check .` / `ruff format --check .` | PASS, exit 0 | All checks passed; **138 files already formatted**. |
 
-**Finding:** independent uploads, validation, owner-only reads, and same-instance
+**Historical finding before lifecycle implementation:** independent uploads, validation, owner-only reads, and same-instance
 retry behavior pass their automated coverage. **The clarified meal-photo lifecycle
 does not pass acceptance:** the meal-create request with an uploaded image is
 rejected with 422. Retrieval through the meal and deletion of its stored photo
 remain unimplemented and unverified beyond that rejection.
 
-The lifecycle regression is strict and accepts only its explicit known-gap
-exception; it does not hide arbitrary setup or assertion failures. To inspect it:
+At that earlier QA stage the lifecycle regression was strict and accepted only
+its explicit known-gap exception. It is now a normal passing test; run it with:
 
 ```bash
 make test-backend PYTEST_ARGS='tests/test_meal_flows.py::test_meal_images_are_retrieved_with_their_meal_and_erased_when_it_is_deleted -q -rxX'
@@ -589,3 +718,31 @@ make test-backend PYTEST_ARGS='tests/test_meal_flows.py::test_meal_images_are_re
 No production fix, device run, live codec/transport test, or new real-storage test
 was performed in this follow-up. Logs are local files under
 `/tmp/veriwell-image-qa-followup-{backend,mobile,typecheck,backend-lint,mobile-lint}.log`.
+
+### Meal-image lifecycle verification (current implementation)
+
+Run on **2026-11-25**, Node **26.11.1**, after implementing the clarified per-meal
+display/deletion scope. Previous tables above describe earlier snapshots.
+
+| Command / stage | Result | Counts / diagnostics |
+| --- | --- | --- |
+| `make test-backend PYTEST_ARGS=-q` | PASS, exit 0 | **217 passed, 0 failed, 0 skipped, 0 xfailed**, 103.41 s. The former lifecycle xfail is a normal passing test. One existing Sentry deprecation warning. |
+| `cd mobile && npm test` | PASS, exit 0 | Locale checks, **18 script tests**, **33 design-system tests**, **781 unit tests**, and **10 screen-flow tests** passed. Four existing unit skips remain; 112 unit suites and 3 screen-flow suites passed. Unit duration 90.06 s; screen flows 17.166 s. |
+| `cd mobile && npx tsc --noEmit` | PASS, exit 0 | **0 errors**. |
+| `cd mobile && npm run lint` | PASS, exit 0 | **0 errors/warnings**. |
+| Backend `ruff check .` / `ruff format --check .` | PASS, exit 0 | All checks passed; **143 files already formatted**. |
+| Backend `python manage.py makemigrations --check --dry-run` / `python manage.py check` | PASS, exit 0 | No migration drift; no Django system-check issues. |
+| Real MinIO + disposable PostgreSQL smoke | PASS, exit 0 | Uploaded two images; saved them with separate meals; retrieved content; rejected another owner's deletion; deleted one meal; confirmed its S3 object was absent and both image endpoints returned 404; repeated DELETE returned 204; other meal/image remained available. No pending cleanup job remained. |
+| `cd mobile && npx expo export --platform all --output-dir /tmp/veriwell-meal-images-export` | PASS, exit 0 | Web, iOS, and Android bundles exported. Nonfatal Expo Router export-resolution fallbacks and existing Sentry native-configuration warnings were emitted. This is a bundle check, not a native build/device run. |
+
+The new migrations are
+`server/meals/migrations/0003_mealrevision_image_ids.py` and
+`server/images/migrations/0003_meal_attachments_and_deletion_jobs.py`. Run migrations
+and reapply runtime grants as in section 7 before exercising the feature.
+
+Remaining unverified boundaries: physical device/simulator camera and decoder
+behavior, native cache behavior on a real OS, live AWS/R2 deployment, production
+ingress/load, and physical erasure of old object versions in versioned buckets.
+No standalone image collection/gallery/delete endpoint was added. Analysis remains
+unimplemented. Local evidence logs are
+`/tmp/veriwell-meal-images-{backend-full,mobile-full,tsc,mobile-lint,backend-checks,storage-smoke,export}.log`.
