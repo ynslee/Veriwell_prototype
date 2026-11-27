@@ -210,15 +210,19 @@
       "settingsAction": "Öppna inställningar"
     },
     "upload": {
-      "notice": "Ladda upp fotot till ditt konto. Ingredienser läggs till manuellt; bildanalys är ännu inte tillgänglig.",
+      "notice": "Ladda upp fotot och spara sedan måltiden för att bifoga det. Ingredienser läggs till manuellt.",
       "action": "Ladda upp foto",
       "retry": "Försök ladda upp igen",
       "preparing": "Förbereder foto…",
       "progress": "Laddar upp foto: {{percent}} %",
       "finishing": "Kontrollerar och sparar foto…",
-      "success": "Fotot har laddats upp till ditt konto.",
+      "success": "Fotot har laddats upp. Spara måltiden för att behålla fotot med den.",
       "error": "Fotot kunde inte laddas upp. Kontrollera anslutningen och försök igen.",
       "invalid": "Använd en giltig JPEG-, PNG-, HEIC- eller WebP-bild på högst 10 MiB. Prova ett mindre foto."
+    },
+    "saved": {
+      "loading": "Laddar måltidsfoto…",
+      "error": "Måltidsfotot kunde inte laddas."
     }
   },
   "nutrition": {

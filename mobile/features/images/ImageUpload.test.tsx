@@ -47,14 +47,14 @@ it("shows transfer progress, waits for validation, and offers a retry with the s
   expect(screen.getByText("Uploading photo: 50%")).toBeTruthy();
   await act(() => options?.onProgress(1));
   expect(screen.getByText("Validating and saving photo…")).toBeTruthy();
-  expect(screen.queryByText("Photo uploaded to your account.")).toBeNull();
+  expect(screen.queryByText("Photo uploaded. Save the meal to keep it with this photo.")).toBeNull();
   await act(async () => { reject(new Error("Connection lost")); });
   const retry = await screen.findByRole("button", { name: "Retry upload" });
   await fireEvent.press(retry);
   await screen.findByText("Uploading photo: 0%");
   expect(upload.mock.calls[0][1]).toBe(upload.mock.calls[1][1]);
   await act(async () => { complete(result); });
-  expect(await screen.findByText("Photo uploaded to your account.")).toBeTruthy();
+  expect(await screen.findByText("Photo uploaded. Save the meal to keep it with this photo.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Retry upload" })).toBeNull();
 });
 
@@ -73,9 +73,23 @@ it("waits for preparation before sending and disables duplicate presses", async 
   expect(prepareImage).toHaveBeenCalledTimes(1);
   expect(upload).not.toHaveBeenCalled();
   await act(async () => { finish(prepared); });
-  expect(await screen.findByText("Photo uploaded to your account.")).toBeTruthy();
+  expect(await screen.findByText("Photo uploaded. Save the meal to keep it with this photo.")).toBeTruthy();
   expect(upload).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("button", { name: "Upload photo" })).toBeNull();
+});
+
+it("reports the uploaded ID to the meal draft once and preserves success after remount", async () => {
+  const upload = jest.fn<ReturnType<ImageApi["upload"]>, Parameters<ImageApi["upload"]>>().mockResolvedValue(result);
+  const onUploaded = jest.fn();
+  const tree = await render(<MealTestProvider><UploadControls photo={photo} accountId="owner" api={{ upload }} onUploaded={onUploaded} /></MealTestProvider>);
+  await fireEvent.press(screen.getByRole("button", { name: "Upload photo" }));
+  await screen.findByText("Photo uploaded. Save the meal to keep it with this photo.");
+  expect(onUploaded).toHaveBeenCalledTimes(1);
+  expect(onUploaded).toHaveBeenCalledWith(result.id);
+  await tree.unmount();
+  await render(<MealTestProvider><UploadControls photo={photo} accountId="owner" api={{ upload }} uploadedImageId={result.id} /></MealTestProvider>);
+  expect(screen.queryByRole("button", { name: "Upload photo" })).toBeNull();
+  expect(upload).toHaveBeenCalledTimes(1);
 });
 
 it.each([413, 422, 503])("shows the appropriate recovery guidance for HTTP %s", async status => {
@@ -88,7 +102,7 @@ it.each([413, 422, 503])("shows the appropriate recovery guidance for HTTP %s", 
   expect(await screen.findByRole("alert")).toHaveTextContent(guidance);
   expect(screen.getByRole("button", { name: "Retry upload" })).toBeTruthy();
   expect(upload).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText("Photo uploaded to your account.")).toBeNull();
+  expect(screen.queryByText("Photo uploaded. Save the meal to keep it with this photo.")).toBeNull();
 });
 
 it.each(["loading", "unauthenticated", "missing-profile"])("hides upload controls for %s", async state => {
@@ -131,7 +145,7 @@ it.each(["photo", "account", "sign-out"] as const)("aborts the previous upload o
     const nextPrepared = { ...prepared, uri: "file:///next-prepared.jpg" };
     jest.mocked(prepareImage).mockResolvedValueOnce(nextPrepared);
     await fireEvent.press(screen.getByRole("button", { name: "Upload photo" }));
-    expect(await screen.findByText("Photo uploaded to your account.")).toBeTruthy();
+    expect(await screen.findByText("Photo uploaded. Save the meal to keep it with this photo.")).toBeTruthy();
     expect(prepareImage).toHaveBeenLastCalledWith(nextPhoto);
     expect(upload.mock.calls[1][0]).toEqual(nextPrepared);
     expect(upload.mock.calls[1][1]).not.toBe(upload.mock.calls[0][1]);

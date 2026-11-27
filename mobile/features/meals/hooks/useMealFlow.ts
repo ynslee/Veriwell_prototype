@@ -60,6 +60,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const [analysing, setAnalysing] = useState(false);
   const photoActions = useMealPhoto(onPhotoSelected);
   const { photo } = photoActions;
+  const [uploadedPhotoId, setUploadedPhotoId] = useState<string | null>(null);
   const [retakeOpen, setRetakeOpen] = useState(false);
   const [photoReplacement, setPhotoReplacement] = useState<{ origin: "photo-confirm" | "analysis"; reanalyse: boolean } | null>(null);
   const [photoDescription, setPhotoDescription] = useState("");
@@ -190,6 +191,8 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   }
   function removeIngredient(id: string) { updateDraft({ ingredients: removeMealIngredient(sessionRef.current.draft.ingredients, id) }); }
   function onPhotoSelected() {
+    if (uploadedPhotoId) updateDraft({ imageIds: (sessionRef.current.draft.imageIds ?? []).filter(id => id !== uploadedPhotoId) });
+    setUploadedPhotoId(null);
     operation.current++; setAnalysing(false); setError(null);
     if (photoReplacement) {
       if (photoReplacement.reanalyse) {
@@ -208,6 +211,8 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     setPhotoDescription(""); setConfirmedPhotoDescription(""); setSuggestions([]);
   }
   function removePhoto() {
+    if (uploadedPhotoId) updateDraft({ imageIds: (sessionRef.current.draft.imageIds ?? []).filter(id => id !== uploadedPhotoId) });
+    setUploadedPhotoId(null);
     photoActions.remove(); operation.current++; setAnalysing(false);
     setPhotoDescription(""); setConfirmedPhotoDescription(""); setSuggestions([]);
   }
@@ -272,7 +277,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
         meal = await saveMutation.mutateAsync({ draft, idempotencyKey: pendingSave.current.key });
       }
       if (!mounted.current) return;
-      pendingSave.current = null; photoActions.remove();
+      pendingSave.current = null; photoActions.remove(); setUploadedPhotoId(null);
       const next = cancelMealEditor(current), draft = current.editor ? next.draft : newMeal();
       commit({ ...next, draft }); setSavedWasEdit(editing); setViewed(meal);
       setMetadata({ name: draft.name, ...getMeasurementDateTimeInputs(draft.measuredAt) });
@@ -350,7 +355,10 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     preparedFoods: preparationCurrent ? preparedFoods.data?.pages.flatMap(page => page.items) ?? [] : [],
     preparationLoading: preparedFoods.isFetching || !preparationCurrent, preparationError: preparationCurrent ? preparedFoods.error : null, retryPreparation: preparedFoods.refetch,
     morePreparedFoods: preparationCurrent && preparedFoods.hasNextPage, loadMorePreparedFoods: preparedFoods.fetchNextPage, partialPreparedFoods: preparedFoods.data?.pages.some(page => page.partial),
-    photo, takePhoto: () => photoActions.choose("camera"), choosePhoto: () => photoActions.choose("gallery"), removePhoto, photoPending: photoActions.pending, photoIssue: photoActions.issue, reportPhotoError: photoActions.reportPreviewError, openCameraSettings: photoActions.settings, continuePhoto: () => go("search"), photoDescription, setPhotoDescription, confirmedPhotoDescription, photoDescriptionValid: photoDescriptionSchema.safeParse(photoDescription).success, preparePhotoReview, requestRetakePhoto, retakePhoto, retakeOpen, closeRetake: () => setRetakeOpen(false), replacingPhotoOnly: !!photoReplacement && !photoReplacement.reanalyse, replacingPhoto: !!photoReplacement, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
+    photo, uploadedPhotoId, onPhotoUploaded: (id: string) => {
+      setUploadedPhotoId(id);
+      updateDraft({ imageIds: [...new Set([...(sessionRef.current.draft.imageIds ?? []), id])] });
+    }, takePhoto: () => photoActions.choose("camera"), choosePhoto: () => photoActions.choose("gallery"), removePhoto, photoPending: photoActions.pending, photoIssue: photoActions.issue, reportPhotoError: photoActions.reportPreviewError, openCameraSettings: photoActions.settings, continuePhoto: () => go("search"), photoDescription, setPhotoDescription, confirmedPhotoDescription, photoDescriptionValid: photoDescriptionSchema.safeParse(photoDescription).success, preparePhotoReview, requestRetakePhoto, retakePhoto, retakeOpen, closeRetake: () => setRetakeOpen(false), replacingPhotoOnly: !!photoReplacement && !photoReplacement.reanalyse, replacingPhoto: !!photoReplacement, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
     advanced, setAdvanced, giOpen, setGiOpen, caloriesOpen, setCaloriesOpen,
     preferencesSaving: preferencesMutation.isPending,
     toggleCalories: async (enabled = !session.showCalories) => {

@@ -66,7 +66,7 @@ export function mergeReviewedPhotoIngredients(ingredients: Ingredient[], suggest
 export function toggleMealSymptom(symptoms: string[], id: string) { return symptoms.includes(id) ? symptoms.filter(value => value !== id) : [...symptoms, id]; }
 export function draftFromSavedMeal(meal: Meal): EditorDraft {
   return { id: meal.id, name: meal.name, measuredAt: meal.loggedAt, timezone: meal.timezone, mealType: meal.mealType, notes: meal.notes ?? "", symptoms: meal.symptoms.map(row => row.symptomCode), symptomsAnswer: meal.symptomsAnswer,
-    ingredients: meal.ingredients.map(row => ({ id: row.entryId, original: copy(row), name: row.name, grams: row.portion.grams === null ? null : Number(row.portion.grams), portion: copy(row.portion.input), method: row.cookingMethod, source: "manual" })) };
+    imageIds: [...meal.imageIds], ingredients: meal.ingredients.map(row => ({ id: row.entryId, original: copy(row), name: row.name, grams: row.portion.grams === null ? null : Number(row.portion.grams), portion: copy(row.portion.input), method: row.cookingMethod, source: "manual" })) };
 }
 export function beginMealEditor(session: MealSession, meal: Meal, mode: "edit" | "reuse"): MealSession {
   const draft = draftFromSavedMeal(meal);
@@ -74,6 +74,8 @@ export function beginMealEditor(session: MealSession, meal: Meal, mode: "edit" |
     draft.id = mealId(); draft.measuredAt = new Date().toISOString(); draft.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     draft.ingredients = draft.ingredients.map(item => ({ ...item, id: mealId() }));
     draft.notes = ""; draft.symptoms = []; draft.symptomsAnswer = "unanswered";
+    // Reusing food/portions must not move another meal's private images.
+    draft.imageIds = [];
   }
   return { ...session, draft, editor: { mode, original: meal, previousDraft: session.editor?.previousDraft ?? session.draft } };
 }
@@ -98,7 +100,7 @@ export function unchangedSnapshot(row: Ingredient) {
 }
 export function confirmedDraft(draft: EditorDraft): MealDraft {
   const input: MealDraft = { name: draft.name.trim(), loggedAt: draft.measuredAt, timezone: draft.timezone, mealType: draft.mealType ?? "other", notes: draft.notes.trim() || null,
-    symptomsAnswer: draft.symptoms.length ? "reported" : draft.symptomsAnswer, symptoms: draft.symptoms.map(symptomCode => ({ symptomCode })), ingredients: draft.ingredients.map(ingredientInput), imageIds: [], analysisReviews: [] };
+    symptomsAnswer: draft.symptoms.length ? "reported" : draft.symptomsAnswer, symptoms: draft.symptoms.map(symptomCode => ({ symptomCode })), ingredients: draft.ingredients.map(ingredientInput), imageIds: [...(draft.imageIds ?? [])], analysisReviews: [] };
   if (Date.parse(input.loggedAt) > Date.now()) throw new Error("INVALID_MEAL");
   MealCreateSchema.parse(mealWrite(input));
   return input;
@@ -107,7 +109,8 @@ export function mealChanges(draft: EditorDraft): MealChanges {
   // A PATCH can preserve deleted-source snapshots without requiring live catalogue records.
   return { name: draft.name.trim(), loggedAt: draft.measuredAt, timezone: draft.timezone, mealType: draft.mealType ?? "other", notes: draft.notes.trim() || null,
     symptomsAnswer: draft.symptoms.length ? "reported" : draft.symptomsAnswer, symptoms: draft.symptoms.map(symptomCode => ({ symptomCode })),
-    ingredients: draft.ingredients.map(row => unchangedSnapshot(row) ? { entryId: row.id, reuseSnapshot: true } : ingredientInput(row)) };
+    ingredients: draft.ingredients.map(row => unchangedSnapshot(row) ? { entryId: row.id, reuseSnapshot: true } : ingredientInput(row)),
+    imageIds: [...(draft.imageIds ?? [])] };
 }
 /** Read the server's frozen values. Never calculate live nutrient totals in the editor. */
 export function nutritionDisplay(summary?: NutritionSummary) {

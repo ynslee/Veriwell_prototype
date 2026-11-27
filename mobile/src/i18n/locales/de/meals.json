@@ -210,15 +210,19 @@
       "settingsAction": "Einstellungen öffnen"
     },
     "upload": {
-      "notice": "Lade dieses Foto in dein Konto hoch. Zutaten werden manuell hinzugefügt; die Bildanalyse ist noch nicht verfügbar.",
+      "notice": "Lade das Foto hoch und speichere dann die Mahlzeit, um es anzuhängen. Zutaten werden manuell hinzugefügt.",
       "action": "Foto hochladen",
       "retry": "Upload erneut versuchen",
       "preparing": "Foto wird vorbereitet…",
       "progress": "Foto wird hochgeladen: {{percent}} %",
       "finishing": "Foto wird geprüft und gespeichert…",
-      "success": "Foto wurde in dein Konto hochgeladen.",
+      "success": "Foto hochgeladen. Speichere die Mahlzeit, um das Foto zuzuordnen.",
       "error": "Das Foto konnte nicht hochgeladen werden. Prüfe die Verbindung und versuche es erneut.",
       "invalid": "Verwende ein gültiges JPEG-, PNG-, HEIC- oder WebP-Bild mit maximal 10 MiB. Versuche ein kleineres Foto."
+    },
+    "saved": {
+      "loading": "Mahlzeitenfoto wird geladen…",
+      "error": "Das Mahlzeitenfoto konnte nicht geladen werden."
     }
   },
   "nutrition": {

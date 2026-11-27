@@ -210,15 +210,19 @@
       "settingsAction": "Open settings"
     },
     "upload": {
-      "notice": "Upload this photo to your account. Ingredients are added manually; image analysis is not available yet.",
+      "notice": "Upload this photo, then save the meal to attach it. Ingredients are added manually.",
       "action": "Upload photo",
       "retry": "Retry upload",
       "preparing": "Preparing photo…",
       "progress": "Uploading photo: {{percent}}%",
       "finishing": "Validating and saving photo…",
-      "success": "Photo uploaded to your account.",
+      "success": "Photo uploaded. Save the meal to keep it with this photo.",
       "error": "The photo could not be uploaded. Check your connection and retry.",
       "invalid": "Use a valid JPEG, PNG, HEIC or WebP image up to 10 MiB. Try a smaller photo."
+    },
+    "saved": {
+      "loading": "Loading meal photo…",
+      "error": "The meal photo could not be loaded."
     }
   },
   "nutrition": {

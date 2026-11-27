@@ -3,6 +3,18 @@ import { validateMealTimestamp } from "../schemas/mealEditor";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
 import { beginMealEditor, cancelMealEditor, confirmedDraft, defaultDefinition, draftFromSavedMeal, loadMealSession, mealChanges, mealMetadataPatch, newMeal, nutritionDisplay, portionFromFields, portionGrams, upsertMealIngredient } from "./meals";
 
+it("keeps uploaded image IDs in meal saves/edits but does not copy them when reusing a meal", () => {
+  const id = "916da53d-8017-4c77-a1f6-c0d80af4dbe9";
+  const ingredients = upsertMealIngredient([], demoFoods[0], { kind: "measured", quantity: "100", unit: "g" }, "raw");
+  const draft = { ...newMeal(), name: "Photo meal", ingredients, imageIds: [id] };
+  expect(confirmedDraft(draft).imageIds).toEqual([id]);
+  expect(mealChanges(draft).imageIds).toEqual([id]);
+  const meal = { ...createDemoMeals()[0], imageIds: [id] };
+  expect(draftFromSavedMeal(meal).imageIds).toEqual([id]);
+  expect(beginMealEditor(loadMealSession(), meal, "edit").draft.imageIds).toEqual([id]);
+  expect(beginMealEditor(loadMealSession(), meal, "reuse").draft.imageIds).toEqual([]);
+});
+
 it("starts with unfinished fields and confirms only a valid draft", () => {
   const draft = newMeal();
   expect(draft.name).toBe(""); expect(draft.symptomsAnswer).toBe("unanswered");
