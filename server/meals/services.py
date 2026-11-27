@@ -12,6 +12,13 @@ from django.utils import timezone
 
 from accounts.models import AccountProfile
 from common.log_dates import log_date_too_old
+from images.services import owner_transaction
+from images.services.meals import (
+    attach_images,
+    enqueue_meal_image_deletion,
+    purge_image_deletions,
+    validate_image_ids,
+)
 from meals.calculations import ingredient_snapshot, summary
 from meals.catalogue import food_data, number
 from meals.contract import validate
@@ -77,8 +84,11 @@ def prepare(
     profile: AccountProfile, data: dict[str, Any], *, previous: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     validate("MealPatch" if previous else "MealCreate", data)
-    if data.get("image_ids") or data.get("analysis_reviews"):
-        raise MealError("FEATURE_DEFERRED", "Photo and recognition entry are deferred.")
+    if data.get("analysis_reviews"):
+        raise MealError("FEATURE_DEFERRED", "Recognition entry is deferred.")
+    image_ids = validate_image_ids(
+        profile, data.get("image_ids", previous["image_ids"] if previous else [])
+    )
     keys = ("name", "logged_at", "timezone", "meal_type", "notes", "symptoms_answer")
     fields = {key: data[key] if key in data else (previous or {})[key] for key in keys}
     if previous and "logged_at" in data:
@@ -174,7 +184,7 @@ def prepare(
         "symptoms": observations,
         "ingredients": entries,
         "nutrition": nutrition,
-        "image_ids": [],
+        "image_ids": image_ids,
         "analysis_name_reviews": [],
         "suggestion_reviews": [],
     }
@@ -247,7 +257,7 @@ def read_meal(meal: Meal, number_: int | None = None) -> dict[str, Any]:
             for r in rev.mealsymptom_set.select_related("symptom").order_by("symptom__code")
         ],
         "ingredients": entries,
-        "image_ids": [],
+        "image_ids": list(rev.image_ids),
         "analysis_name_reviews": [],
         "suggestion_reviews": [],
         "nutrition": {
@@ -276,6 +286,7 @@ def append_revision(
 ) -> dict[str, Any]:
     previous = meal.current_revision if action != "created" else None
     number_ = 1 if action == "created" else meal.current_revision + 1
+    attach_images(meal, prepared["image_ids"])
     rev = MealRevision.objects.create(
         user=meal.user,
         meal=meal,
@@ -289,6 +300,7 @@ def append_revision(
         action=action,
         actor_id=meal.user_id,
         change_reason=reason,
+        image_ids=prepared["image_ids"],
     )
     components = {r.code: r for r in NutrientComponent.objects.all()}
     for position, frozen in enumerate(prepared["ingredients"]):
@@ -413,3 +425,18 @@ def create_meal(profile: AccountProfile, data: dict[str, Any], key: str | None) 
         expires_at=timezone.now() + timedelta(hours=24),
     )
     return result
+
+
+def delete_meal(profile, meal_id, revision_header):
+    # Commit access revocation and cleanup jobs before touching object storage.
+    with owner_transaction(profile):
+        meal = get_object_or_404(Meal.objects.select_for_update(), user=profile, pk=meal_id)
+        if meal.deleted_at is None:
+            check_revision(revision_header, meal.current_revision)
+            prepared = prepare(
+                profile, {"change_reason": "User deleted meal"}, previous=read_meal(meal)
+            )
+            append_revision(meal, prepared, action="deleted", changed_paths=["deleted_at"])
+        enqueue_meal_image_deletion(meal)
+    # If storage fails, return 503 with the jobs intact. Repeated DELETE retries them.
+    purge_image_deletions(profile, meal_id)

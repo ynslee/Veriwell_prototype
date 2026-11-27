@@ -267,7 +267,7 @@ export const MealCreateSchema = z.object({
   symptoms_answer: SymptomsAnswerSchema,
   symptoms: z.array(SymptomInputSchema).max(50).refine(values => new Set(values.map(value => JSON.stringify(value))).size === values.length),
   ingredients: z.array(IngredientInputSchema).min(1).max(100),
-  image_ids: z.array(UUIDSchema).max(0).refine(values => new Set(values.map(value => JSON.stringify(value))).size === values.length),
+  image_ids: z.array(UUIDSchema).max(10).refine(values => new Set(values.map(value => JSON.stringify(value))).size === values.length),
   analysis_reviews: z.array(AnalysisReviewSchema).max(0),
 }).strict().refine(value => { const record = value as Record<string, unknown>; return (z.enum(["reported"]).safeParse(record["symptoms_answer"]).success) ? (z.array(z.unknown()).min(1).safeParse(record["symptoms"]).success) : (z.array(z.unknown()).max(0).safeParse(record["symptoms"]).success); });
 
@@ -287,7 +287,7 @@ export const MealPatchSchema = z.object({
   symptoms_answer: SymptomsAnswerSchema.optional(),
   symptoms: z.array(SymptomInputSchema).max(50).refine(values => new Set(values.map(value => JSON.stringify(value))).size === values.length).optional(),
   ingredients: z.array(IngredientPatchInputSchema).min(1).max(100).optional(),
-  image_ids: z.array(UUIDSchema).max(0).refine(values => new Set(values.map(value => JSON.stringify(value))).size === values.length).optional(),
+  image_ids: z.array(UUIDSchema).max(10).refine(values => new Set(values.map(value => JSON.stringify(value))).size === values.length).optional(),
   analysis_reviews: z.array(AnalysisReviewSchema).max(0).optional(),
   change_reason: z.union([z.string().max(500), z.null()]).optional(),
 }).strict().refine(value => Object.keys(value).length >= 1);

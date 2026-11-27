@@ -15,15 +15,6 @@ pytestmark = [
 ]
 
 
-class MealImageAttachmentUnavailable(AssertionError):
-    """Only the known attachment rejection is an expected failure; setup errors are not."""
-
-
-@pytest.mark.xfail(
-    strict=True,
-    raises=MealImageAttachmentUnavailable,
-    reason="Meal writes reject image_ids; meal association and object cleanup are missing",
-)
 def test_meal_images_are_retrieved_with_their_meal_and_erased_when_it_is_deleted(objects):
     owner, _ = account("owner")
     other, _ = account("other")
@@ -36,8 +27,6 @@ def test_meal_images_are_retrieved_with_their_meal_and_erased_when_it_is_deleted
     created = owner.post(
         "/api/v1/meals", payload, format="json", HTTP_IDEMPOTENCY_KEY="meal-with-photo"
     )
-    if created.status_code == 422 and created.data["error"]["code"] == "VALIDATION_ERROR":
-        raise MealImageAttachmentUnavailable(created.data)
     assert created.status_code == 201, created.data
     path = created["Location"]
     other_meal = save(

@@ -31,9 +31,16 @@ it("sends revision preconditions and reports conflicts without replay", async ()
 
 it("rejects invalid and deferred inputs before transport", async () => {
   const fetchImpl = transport();
-  await expect(api(fetchImpl).save({ ...wireDraft, image_ids: [ids.food] },"key")).rejects.toBeDefined();
+  await expect(api(fetchImpl).save({ ...wireDraft, image_ids: Array(11).fill(ids.food) },"key")).rejects.toBeDefined();
   await expect(api(fetchImpl).save({ ...wireDraft, ingredients: [{ ...wireDraft.ingredients[0], portion: { kind: "measured", quantity: "0", unit: "g" } }] },"key")).rejects.toBeDefined();
   expect(fetchImpl).not.toHaveBeenCalled();
+});
+
+it("sends uploaded image IDs in the meal payload and validates them on retrieval", async () => {
+  const response = { ...wireMeal, image_ids: [ids.food] };
+  const fetchImpl = transport().mockResolvedValue(json(response, 201));
+  expect((await api(fetchImpl).save({ ...wireDraft, image_ids: [ids.food] }, "with-photo")).image_ids).toEqual([ids.food]);
+  expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body)).image_ids).toEqual([ids.food]);
 });
 
 it("rejects a response that replaces unavailable GI with zero/moderate", async () => {

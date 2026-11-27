@@ -27,6 +27,8 @@ def owner_transaction(owner):
 
 def previous_upload(owner, upload_id: UUID, validated: ValidatedImage):
     image = Image.objects.filter(owner=owner, upload_id=upload_id).first()
+    if image and image.deleted_at is not None:
+        raise ApiConflict("RESOURCE_DELETED", "The uploaded image has been deleted.")
     if image and image.sha256 != validated.sha256:
         raise ApiConflict("IDEMPOTENCY_MISMATCH", "Use a new upload ID for a different image.")
     return image
