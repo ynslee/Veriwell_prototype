@@ -27,7 +27,7 @@ Lists return `items` and `next_cursor`. Limits range from 1 to 100. Meal lists o
 
 ## Drafts, preview and creation
 
-A meal draft contains name, logging instant/timezone, meal type, notes, symptom answer/selection and at least one ingredient. Each ingredient supplies a stable client `entry_id`, pinned `source_record_id`, portion, cooking metadata and origin (`manual_search`, `custom` or a supported barcode match). Custom origin must match a private custom food. Empty image/review arrays are accepted; photo/recognition input is unsupported.
+A meal draft contains name, logging instant/timezone, meal type, notes, symptom answer/selection and at least one ingredient. Each ingredient supplies a stable client `entry_id`, pinned `source_record_id`, portion, cooking metadata and origin (`manual_search`, `custom` or a supported barcode match). Custom origin must match a private custom food. The `image_ids` array accepts up to 10 unique owned live images; each image belongs to one meal. Analysis-review arrays must remain empty. Meal deletion erases current and historical image attachments; storage failure returns 503 with cleanup work retained for retry.
 
 Preview returns ingredients and nutrition without writing a meal. Save requires an `Idempotency-Key` of 1–128 letters, digits or `. _ : -`. The transaction creates the meal, sealed revision, snapshots, derivation, audit event and replay response together. Success is 201 with Location and a quoted integer ETag.
 

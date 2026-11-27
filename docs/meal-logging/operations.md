@@ -50,7 +50,7 @@ That command accepts an object or 1–500 objects and imports the batch atomical
 
 `python manage.py prune_meal_state` removes expired search sessions and 24-hour replay responses using a trusted maintenance role. Unscoped ordinary runtime connections remain subject to RLS. Retention scheduling is outside request handling.
 
-Ordinary meal/custom-food deletion is soft deletion. History, source payloads, notes and symptoms remain stored; no account export/erasure or physical purge workflow is implemented. Database backup/restore follows the [backend operations](../../server/README.md). Independent [image uploads](../image-uploads.md) use private object storage and create pending analysis jobs; no analysis processor is implemented. Meal deletion does not delete those independent image resources.
+Ordinary meal/custom-food deletion is soft deletion. History, source payloads, notes and symptoms remain stored; no account export/erasure or physical purge workflow is implemented. Database backup/restore follows the [backend operations](../../server/README.md). [Image uploads](../image-uploads.md) use private object storage and create pending analysis jobs. Meal deletion hides all attached images and erases their storage objects, retaining cleanup jobs on storage failure. Retry DELETE or use `purge_image_deletions --owner ACCOUNT_PUBLIC_UUID`; no analysis processor is implemented.
 
 ## Verification
 
