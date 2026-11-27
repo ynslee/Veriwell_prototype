@@ -3,9 +3,11 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -37,6 +39,7 @@ from meals.services import (
     append_revision,
     check_revision,
     create_meal,
+    delete_meal,
     preferences,
     prepare,
     read_meal,
@@ -424,8 +427,16 @@ class MealCollectionView(MealAPIView):
         return self.answer(result, 201, location=f"/api/v1/meals/{result['id']}")
 
 
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class MealDetailView(MealAPIView):
     throttle_scope = "meal_write"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.method == "DELETE":
+            return super().dispatch(request, *args, **kwargs)
+        # Preserve transactional RLS/auth behavior for detail reads and edits.
+        with transaction.atomic():
+            return super().dispatch(request, *args, **kwargs)
 
     def get(self, request: Request, meal_id: UUID) -> Response:
         return self.answer(read_meal(self.owned_meal(meal_id)))
@@ -445,12 +456,7 @@ class MealDetailView(MealAPIView):
         )
 
     def delete(self, request: Request, meal_id: UUID) -> Response:
-        meal = self.owned_meal(meal_id, deleted=True, lock=True)
-        if not meal.deleted_at:
-            check_revision(request.headers.get("If-Match"), meal.current_revision)
-            old = read_meal(meal)
-            prepared = prepare(self.profile, {"change_reason": "User deleted meal"}, previous=old)
-            append_revision(meal, prepared, action="deleted", changed_paths=["deleted_at"])
+        delete_meal(self.profile, meal_id, request.headers.get("If-Match"))
         return Response(status=204)
 
 

@@ -2742,7 +2742,7 @@
             "items": {
               "$ref": "#/components/schemas/UUID"
             },
-            "maxItems": 0,
+            "maxItems": 10,
             "uniqueItems": true
           },
           "analysis_reviews": {
@@ -2848,7 +2848,7 @@
             "items": {
               "$ref": "#/components/schemas/UUID"
             },
-            "maxItems": 0,
+            "maxItems": 10,
             "uniqueItems": true
           },
           "analysis_reviews": {

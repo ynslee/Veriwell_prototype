@@ -218,7 +218,7 @@ def test_simple_symptoms_preferences_and_invalid_units_or_deferred_images():
     assert client.post("/api/v1/meal-previews", request, format="json").status_code == 422
     request["symptoms"] = [{"symptom_code": "bloating"}]
     request["image_ids"] = [str(uuid4())]
-    assert client.post("/api/v1/meal-previews", request, format="json").status_code == 422
+    assert client.post("/api/v1/meal-previews", request, format="json").status_code == 404
     assert client.post("/api/v1/meal-analyses", {}, format="json").status_code == 404
 
 
@@ -458,7 +458,7 @@ def test_published_openapi_uses_runtime_contract_and_excludes_deferred_endpoints
         document["components"]["schemas"]["MealContractMealCreate"]["properties"]["image_ids"][
             "maxItems"
         ]
-        == 0
+        == 10
     )
     assert (
         "denominator_grams"

@@ -63,7 +63,9 @@ class ImageDetailView(UserScopedAPIView):
     serializer_class = ImageSerializer
 
     def get(self, request, image_id):
-        image = get_object_or_404(Image, id=image_id, owner=request.user.profile)
+        image = get_object_or_404(
+            Image, id=image_id, owner=request.user.profile, deleted_at__isnull=True
+        )
         response = Response(ImageSerializer(image).data)
         response["Cache-Control"] = "private, no-store"
         return response
@@ -74,7 +76,9 @@ class ImageContentView(UserScopedAPIView):
 
     @extend_schema(responses={(200, "application/octet-stream"): bytes})
     def get(self, request, image_id):
-        image = get_object_or_404(Image, id=image_id, owner=request.user.profile)
+        image = get_object_or_404(
+            Image, id=image_id, owner=request.user.profile, deleted_at__isnull=True
+        )
         response = FileResponse(
             ImageStorage().get(image.storage_key), content_type=image.content_type
         )
