@@ -33,3 +33,8 @@ django_settings_module = "config.settings"
 [[tool.mypy.overrides]]
 module = ["rest_framework.*", "rest_framework_simplejwt.*"]
 ignore_missing_imports = true
+
+# These SDK packages do not ship typing metadata; keep application checks enabled.
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*"]
+ignore_missing_imports = true

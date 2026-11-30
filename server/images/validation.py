@@ -33,7 +33,7 @@ def validate_image(upload) -> ValidatedImage:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(BytesIO(data)) as image:
-                content_type = FORMATS.get(image.format)
+                content_type = FORMATS.get(image.format or "")
                 if content_type is None:
                     raise ValidationError({"file": "Use JPEG, PNG, HEIC or WebP."})
                 if image.width * image.height > settings.IMAGE_MAX_PIXELS:
