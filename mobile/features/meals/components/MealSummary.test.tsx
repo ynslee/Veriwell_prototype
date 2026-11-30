@@ -5,13 +5,15 @@ import { createDemoMeals } from "../../../fixtures/meals";
 import { useMealFlow, type MealFlow } from "../hooks/useMealFlow";
 import { MealEditor } from "./MealEditor";
 import { MealSummary } from "./MealSummary";
+import { MealImages } from "../../images/components/MealImages";
 import { MealTestProvider, settleMeals, resetMockMeals } from "../__fixtures__/render";
 
 jest.mock("../../../constants/appConfig", () => ({ appConfig: { useMocks: true } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("../../images/components/MealImages", () => ({ MealImages: jest.fn(() => null) }));
 let renderer: ReactTestRenderer, model: MealFlow;
-function Body({ editor = false }: { editor?: boolean }) { const current = useMealFlow("summary-test", jest.fn()); useEffect(() => { model = current; }); return editor ? <MealEditor model={current} /> : <MealSummary model={current} />; }
-function Harness({ editor = false }: { editor?: boolean }) { return <MealTestProvider><Body editor={editor} /></MealTestProvider>; }
+function Body({ editor = false, real = false }: { editor?: boolean; real?: boolean }) { const current = useMealFlow("summary-test", jest.fn()); useEffect(() => { model = current; }); return editor ? <MealEditor model={current} /> : <MealSummary model={real ? { ...current, isMockMode: false } : current} />; }
+function Harness({ editor = false, real = false }: { editor?: boolean; real?: boolean }) { return <MealTestProvider><Body editor={editor} real={real} /></MealTestProvider>; }
 const text = () => renderer.root.findAllByType(NativeText).map(node => node.props.children);
 async function mount(editor = false) { await act(async () => { renderer = create(<Harness editor={editor} />); }); await settleMeals(); }
 beforeEach(() => resetMockMeals());
@@ -62,4 +64,19 @@ it("keeps zero-denominator macro percentages unavailable instead of displaying z
   meal.nutrition.macroSplit.denominatorGrams = "0";
   act(() => model.viewSaved(meal));
   expect(text()).toContain("—"); expect(text()).not.toContain("0.0%");
+});
+
+it("passes only the displayed meal's images to protected rendering and omits them in mock mode", async () => {
+  await mount();
+  const [first, second] = createDemoMeals();
+  first.imageIds = ["first-photo", "second-photo"];
+  second.imageIds = ["another-meal-photo"];
+  act(() => model.viewSaved(first));
+  expect(renderer.root.findAllByType(MealImages)).toHaveLength(0);
+  act(() => renderer.update(<Harness real />));
+  expect(renderer.root.findByType(MealImages).props.imageIds).toEqual(first.imageIds);
+  act(() => model.viewSaved(second));
+  expect(renderer.root.findByType(MealImages).props.imageIds).toEqual(second.imageIds);
+  act(() => model.viewSaved({ ...second, imageIds: [] }));
+  expect(renderer.root.findAllByType(MealImages)).toHaveLength(0);
 });
