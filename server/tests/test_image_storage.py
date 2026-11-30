@@ -2,9 +2,7 @@ from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
-
-# Use real SDK exceptions without adding typing-only dependencies to the test suite.
-from botocore.exceptions import BotoCoreError, ClientError  # type: ignore[import-untyped]
+from botocore.exceptions import BotoCoreError, ClientError
 
 from images.storage import ImageStorage, StorageUnavailable
 
