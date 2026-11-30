@@ -1,3 +1,4 @@
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -178,3 +179,169 @@ def test_database_rejects_cross_owner_meal_image_association(objects):
             Image.objects.filter(pk=image.data["id"]).update(meal_id=foreign_meal.data["id"])
             with connection.cursor() as cursor:
                 cursor.execute("SET CONSTRAINTS images_owner_meal_fk IMMEDIATE")
+
+
+def test_meal_lists_keep_ordered_images_with_their_meal_and_owner(objects):
+    owner, _ = account("owner")
+    other, _ = account("other")
+    photos = [upload(owner) for _ in range(3)]
+    foreign_photo = upload(other)
+    payload = meal_request(custom(owner))
+    first = save(owner, {**payload, "image_ids": [p.data["id"] for p in photos[:2]][::-1]})
+    second = save(owner, {**payload, "name": "Another meal", "image_ids": [photos[2].data["id"]]})
+    foreign = save(other, {**meal_request(custom(other)), "image_ids": [foreign_photo.data["id"]]})
+    response = owner.get("/api/v1/meals")
+    assert response.status_code == 200
+    assert response["Cache-Control"] == "private, no-store"
+    assert {meal["id"]: meal["image_ids"] for meal in response.data["items"]} == {
+        first.data["id"]: [photos[1].data["id"], photos[0].data["id"]],
+        second.data["id"]: [photos[2].data["id"]],
+    }
+    assert foreign.data["image_ids"] == [foreign_photo.data["id"]]
+    assert other.get("/api/v1/meals").data["items"] == [foreign.data]
+    assert other.get(first["Location"]).status_code == 404
+    assert owner.delete(first["Location"], HTTP_IF_MATCH=first["ETag"]).status_code == 204
+    assert owner.get("/api/v1/meals").data["items"] == [second.data]
+    assert other.get("/api/v1/meals").data["items"] == [foreign.data]
+    assert len(objects) == 2
+
+
+@pytest.mark.parametrize(
+    ("invalid", "status"),
+    [("missing", 404), ("foreign", 404), ("attached", 409), ("duplicate", 422), ("limit", 422)],
+)
+def test_rejected_attachment_edit_leaves_revision_and_unclaimed_images_unchanged(
+    objects, invalid, status
+):
+    owner, profile = account("owner")
+    other, _ = account("other")
+    old, candidate = upload(owner), upload(owner)
+    foreign = upload(other)
+    payload = meal_request(custom(owner))
+    created = save(owner, {**payload, "image_ids": [old.data["id"]]})
+    identifier = {
+        "missing": str(uuid4()),
+        "foreign": foreign.data["id"],
+        "attached": old.data["id"],
+    }
+    target = save(owner, payload) if invalid == "attached" else created
+    ids = [candidate.data["id"], identifier.get(invalid, candidate.data["id"])]
+    if invalid == "limit":
+        ids = [candidate.data["id"], *[str(uuid4()) for _ in range(10)]]
+    response = owner.patch(
+        target["Location"], {"image_ids": ids}, format="json", HTTP_IF_MATCH=target["ETag"]
+    )
+    assert response.status_code == status, response.data
+    assert owner.get(target["Location"]).data == target.data
+    with owner_transaction(profile):
+        assert Image.objects.get(pk=candidate.data["id"]).meal_id is None
+        assert str(Image.objects.get(pk=old.data["id"]).meal_id) == created.data["id"]
+        assert MealRevision.objects.filter(meal_id=target.data["id"]).count() == 1
+        assert not ImageDeletionJob.objects.exists()
+    assert len(objects) == 3
+
+
+def test_ten_attachments_are_accepted_and_omitted_patch_preserves_them(objects):
+    owner, _ = account()
+    identifiers = [upload(owner).data["id"] for _ in range(10)]
+    created = save(owner, {**meal_request(custom(owner)), "image_ids": identifiers})
+    assert created.data["image_ids"] == identifiers
+    edited = owner.patch(
+        created["Location"],
+        {"notes": "Keep all photos"},
+        format="json",
+        HTTP_IF_MATCH=created["ETag"],
+    )
+    assert edited.status_code == 200, edited.data
+    assert edited.data["image_ids"] == identifiers
+    assert owner.delete(created["Location"], HTTP_IF_MATCH=edited["ETag"]).status_code == 204
+    assert not objects
+
+
+def test_deletion_enqueue_failure_rolls_back_access_revocation_and_never_touches_storage(
+    objects, monkeypatch
+):
+    from images.services import ImageStorage
+
+    owner, profile = account()
+    photo = upload(owner)
+    created = save(owner, {**meal_request(custom(owner)), "image_ids": [photo.data["id"]]})
+    delete = Mock(side_effect=AssertionError("Uncommitted deletion must not reach storage"))
+    monkeypatch.setattr(ImageStorage, "delete", delete)
+    monkeypatch.setattr(
+        "images.services.meals.ImageDeletionJob.objects.get_or_create",
+        Mock(side_effect=RuntimeError("Queue unavailable")),
+    )
+    with pytest.raises(RuntimeError, match="Queue unavailable"):
+        owner.delete(created["Location"], HTTP_IF_MATCH=created["ETag"])
+    assert owner.get(created["Location"]).data == created.data
+    assert owner.get(photo["Location"]).status_code == 200
+    with owner_transaction(profile):
+        assert Image.objects.get().deleted_at is None
+        assert MealRevision.objects.count() == AnalysisJob.objects.count() == 1
+        assert not ImageDeletionJob.objects.exists()
+    delete.assert_not_called()
+    assert len(objects) == 1
+
+
+def test_access_revocation_and_cleanup_job_are_committed_before_storage_delete(
+    objects, monkeypatch
+):
+    from images.services import ImageStorage
+
+    owner, profile = account()
+    photo = upload(owner)
+    created = save(owner, {**meal_request(custom(owner)), "image_ids": [photo.data["id"]]})
+    original = ImageStorage.delete
+    checked = []
+
+    def check_before_erasure(self, key):
+        assert not connection.in_atomic_block
+        assert key in objects
+        assert owner.get(created["Location"]).status_code == 404
+        assert owner.get(photo["Location"]).status_code == 404
+        assert owner.get(f"{photo['Location']}/content").status_code == 404
+        assert owner.get(f"{created['Location']}/revisions/1").status_code == 404
+        with owner_transaction(profile):
+            assert Meal.objects.get().deleted_at is not None
+            assert Image.objects.get().deleted_at is not None
+            assert ImageDeletionJob.objects.count() == 1
+            assert not AnalysisJob.objects.exists()
+        checked.append(key)
+        original(self, key)
+
+    monkeypatch.setattr(ImageStorage, "delete", check_before_erasure)
+    assert owner.delete(created["Location"], HTTP_IF_MATCH=created["ETag"]).status_code == 204
+    assert len(checked) == 1
+    assert not objects
+
+
+@pytest.mark.concurrency
+def test_edit_racing_meal_deletion_cannot_attach_an_image_to_a_deleted_meal(objects):
+    owner, profile = account()
+    old, candidate = upload(owner), upload(owner)
+    created = save(owner, {**meal_request(custom(owner)), "image_ids": [old.data["id"]]})
+    access = owner._credentials["HTTP_AUTHORIZATION"].split()[1]
+    edited, deleted = race_requests(
+        access,
+        [
+            (
+                "patch",
+                created["Location"],
+                {"image_ids": [candidate.data["id"]]},
+                {"HTTP_IF_MATCH": created["ETag"]},
+            ),
+            ("delete", created["Location"], None, {"HTTP_IF_MATCH": created["ETag"]}),
+        ],
+    )
+    assert (edited.status_code, deleted.status_code) in {(200, 412), (404, 204)}
+    with owner_transaction(profile):
+        assert not ImageDeletionJob.objects.exists()
+        if deleted.status_code == 204:
+            assert Image.objects.get(pk=candidate.data["id"]).meal_id is None
+            assert Image.objects.get(pk=old.data["id"]).purged_at is not None
+            assert len(objects) == 1
+        else:
+            assert Meal.objects.get().deleted_at is None
+            assert str(Image.objects.get(pk=candidate.data["id"]).meal_id) == created.data["id"]
+            assert len(objects) == 2
