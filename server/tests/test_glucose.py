@@ -1,11 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from threading import Barrier
 from uuid import UUID
 
 import pytest
 from django.db import IntegrityError, close_old_connections, connection, transaction
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from glucose.models import GlucoseEntry
@@ -43,7 +44,8 @@ def test_tag_usage_counts_cover_owned_history_and_follow_association_changes(
     client, _ = create_account(client, "tag-ranking@example.test")
     unused_tag = create_tag(client, "Unused")
     used_tag = create_tag(client, "Frequently used")
-    old_entry = create_entry(client, measured_at="2020-01-01T00:00:00Z", tag_ids=[used_tag])
+    older = (timezone.now() - timedelta(days=30)).isoformat()
+    old_entry = create_entry(client, measured_at=older, tag_ids=[used_tag])
     recent_entry = create_entry(client, tag_ids=[used_tag])
     other, _ = create_account(APIClient(), "other-tag-ranking@example.test")
     other_tag = create_tag(other, "Other user's tag")
@@ -66,6 +68,31 @@ def test_tag_usage_counts_cover_owned_history_and_follow_association_changes(
     assert counts == {unused_tag: 0, used_tag: 1}
     assert client.delete(f"{ENTRIES_URL}/{old_entry['id']}").status_code == 204
     assert client.get(TAGS_URL, {"search": "Frequently"}).data["items"][0]["usage_count"] == 0
+
+
+@pytest.mark.django_db
+def test_glucose_rejects_older_log_dates_but_preserves_existing_timestamps(
+    client: APIClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _ = create_account(client, "glucose-date-limit@example.test")
+    now = datetime(2026, 11, 23, 12, tzinfo=UTC)
+    monkeypatch.setattr("common.log_dates.timezone.now", lambda: now)
+    old = "2021-11-22T23:59:59Z"
+    response = client.post(
+        ENTRIES_URL,
+        {"value": 112, "unit": "mg/dL", "context": "fasting", "measured_at": old},
+        format="json",
+    )
+    assert response.status_code == 422, response.data
+    cutoff = "2021-11-23T00:00:00Z"
+    entry = create_entry(client, measured_at=cutoff)
+    url = f"{ENTRIES_URL}/{entry['id']}"
+    assert client.patch(url, {"measured_at": old}, format="json").status_code == 422
+
+    now += timedelta(days=1)
+    edited = client.patch(url, {"measured_at": cutoff, "note": "Updated"}, format="json")
+    assert edited.status_code == 200, edited.data
+    assert edited.data["measured_at"] == cutoff
 
 
 @pytest.mark.django_db

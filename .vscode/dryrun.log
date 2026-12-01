@@ -1,0 +1,5 @@
+make --dry-run --always-make --keep-going --print-directory
+make: Entering directory `/Users/yoonseonlee/Veriwell_prototype'
+docker compose --project-name veriwell-tests --env-file .env.test.example -f compose.yaml -f compose.test.yaml run --build --rm web pytest 
+make: Leaving directory `/Users/yoonseonlee/Veriwell_prototype'
+ 

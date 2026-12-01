@@ -31,6 +31,10 @@ A meal draft contains name, logging instant/timezone, meal type, notes, symptom 
 
 Preview returns ingredients and nutrition without writing a meal. Save requires an `Idempotency-Key` of 1–128 letters, digits or `. _ : -`. The transaction creates the meal, sealed revision, snapshots, derivation, audit event and replay response together. Success is 201 with Location and a quoted integer ETag.
 
+New meals and changes to `logged_at` must fall on or after the UTC calendar date
+five years ago. The cutoff day is inclusive. On February 29 it falls on February
+28 if the earlier year has no leap day. An edit may retain a saved older timestamp.
+
 The same account/key and exact payload replay the original 201 response for 24 hours, including after an edit. Reusing that key with a different payload returns `409 IDEMPOTENCY_MISMATCH`. Replaying after deletion returns `409 RESOURCE_DELETED`. A caller retrying an uncertain save retains the original payload and key.
 
 ## Updates and deletion

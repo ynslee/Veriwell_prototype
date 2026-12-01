@@ -1,5 +1,5 @@
 import re
-from datetime import UTC
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID
@@ -9,6 +9,7 @@ from rest_framework import serializers
 
 from accounts.models import AccountProfile
 from common.api_errors import ApiConflict
+from common.log_dates import log_date_too_old
 from glucose.models import GlucoseEntry, GlucoseEntryTag, Tag
 
 MG_DL = "mg/dL"
@@ -115,7 +116,7 @@ class GlucoseEntryWriteSerializer(serializers.ModelSerializer):
         fields["unit"].required = self.instance is None and not self.partial
         return fields
 
-    def validate_measured_at(self, value: Any) -> Any:
+    def validate_measured_at(self, value: datetime) -> datetime:
         raw_value = self.initial_data.get("measured_at")
         if isinstance(raw_value, str) and not re.search(
             r"(?:Z|[+-]\d{2}:\d{2})$",
@@ -123,6 +124,11 @@ class GlucoseEntryWriteSerializer(serializers.ModelSerializer):
             flags=re.IGNORECASE,
         ):
             raise serializers.ValidationError("Timestamp must include a timezone offset.")
+        is_new_timestamp = not isinstance(self.instance, GlucoseEntry) or (
+            value != self.instance.measured_at
+        )
+        if is_new_timestamp and log_date_too_old(value):
+            raise serializers.ValidationError("Choose a date within the past five years.")
         return value
 
     def validate_source(self, value: str) -> str:

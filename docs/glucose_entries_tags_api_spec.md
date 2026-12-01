@@ -243,6 +243,11 @@ Permanent tag deletion is not exposed in the initial API.
 
 ## 5. Glucose entries API
 
+New manual readings and changes to `measured_at` must fall on or after the UTC
+calendar date five years ago. The cutoff day is inclusive. On February 29 it
+falls on February 28 if the earlier year has no leap day. Existing readings can
+still be edited with their original timestamp.
+
 ### `POST /api/v1/glucose-entries`
 
 Creates a manual measurement and its tag associations atomically.

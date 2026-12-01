@@ -1,4 +1,5 @@
 from copy import deepcopy
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -50,6 +51,38 @@ def test_preview_and_save_use_weight_percentages_and_editable_provider_default()
         assert trace["provider_food_id"]
         assert trace["retrieved_at"] and trace["licence_id"]
     assert saved.data["nutrition"]["gi"]["status"] == "unavailable"
+
+
+def test_meal_log_date_cutoff_applies_to_creates_and_changed_timestamps(monkeypatch):
+    client, _ = account()
+    food = custom(client)
+    now = datetime(2028, 2, 29, 23, 59, tzinfo=UTC)
+    monkeypatch.setattr("common.log_dates.timezone.now", lambda: now)
+    old = "2023-02-27T23:59:59Z"
+    cutoff = "2023-02-28T00:00:00Z"
+    request = meal_request(food)
+    rejected = client.post(
+        "/api/v1/meals",
+        {**request, "logged_at": old},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    assert rejected.status_code == 422, rejected.data
+
+    request["logged_at"] = cutoff
+    key = str(uuid4())
+    saved = save(client, request, key=key)
+    url = f"/api/v1/meals/{saved.data['id']}"
+    updated = client.patch(url, {"logged_at": old}, format="json", HTTP_IF_MATCH='"1"')
+    assert updated.status_code == 422, updated.data
+
+    now += timedelta(minutes=1)
+    assert save(client, request, key=key).data["id"] == saved.data["id"]
+    edited = client.patch(
+        url, {"logged_at": cutoff, "notes": "Updated"}, format="json", HTTP_IF_MATCH='"1"'
+    )
+    assert edited.status_code == 200, edited.data
+    assert edited.data["logged_at"] == cutoff
     assert saved.data["nutrition"]["gi"]["value"] is None
 
 

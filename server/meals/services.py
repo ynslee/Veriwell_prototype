@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from accounts.models import AccountProfile
+from common.log_dates import log_date_too_old
 from meals.calculations import ingredient_snapshot, summary
 from meals.catalogue import food_data, number
 from meals.contract import validate
@@ -31,7 +32,7 @@ from meals.models import (
     Symptom,
 )
 from meals.providers.base import fingerprint, iso
-from meals.validation import gtin, timezone_name, uuid
+from meals.validation import gtin, timestamp, timezone_name, uuid
 
 DEFAULT_CHOICES = {
     "component_codes": ["ENERC", "CHOAVL", "PROT", "FAT"],
@@ -80,6 +81,10 @@ def prepare(
         raise MealError("FEATURE_DEFERRED", "Photo and recognition entry are deferred.")
     keys = ("name", "logged_at", "timezone", "meal_type", "notes", "symptoms_answer")
     fields = {key: data[key] if key in data else (previous or {})[key] for key in keys}
+    if previous and "logged_at" in data:
+        logged_at = timestamp(fields["logged_at"])
+        if logged_at != timestamp(previous["logged_at"]) and log_date_too_old(logged_at):
+            raise MealError("VALIDATION_ERROR", "Choose a date within the past five years.")
     fields["name"] = fields["name"].strip()
     if not fields["name"]:
         raise MealError("VALIDATION_ERROR", "Meal name cannot be blank.")
@@ -394,6 +399,8 @@ def create_meal(profile: AccountProfile, data: dict[str, Any], key: str | None) 
         return existing.response_body
     if existing:
         existing.delete()
+    if log_date_too_old(timestamp(data["logged_at"])):
+        raise MealError("VALIDATION_ERROR", "Choose a date within the past five years.")
     prepared = prepare(profile, data)
     meal = Meal.objects.create(user=profile, logged_at=data["logged_at"])
     result = append_revision(meal, prepared, action="created", changed_paths=list(data))
