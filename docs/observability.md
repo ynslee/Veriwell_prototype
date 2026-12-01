@@ -22,6 +22,20 @@ it is a development/testing tool, not the production hosting plan. Data lives
 in the `observability_data` volume. Do not remove volumes to restart services.
 No Docker socket mount or log-file scraping is required.
 
+If LGTM restarts with `Pyroscope exited before becoming ready`, enable its
+otherwise-suppressed component logs and recreate only that service:
+
+```bash
+ENABLE_LOGS_PYROSCOPE=true docker compose -f compose.yaml -f compose.observability.yaml up -d --no-deps --force-recreate lgtm
+docker compose -f compose.yaml -f compose.observability.yaml logs --tail=100 lgtm
+```
+
+Include the same additional overrides used at startup, such as
+`-f .env.phone.compose.yaml`, in both commands. Recreation preserves the
+`observability_data` volume. Use the detailed error to diagnose any remaining
+failure. To return to quiet component logs, rerun the `up` command without
+`ENABLE_LOGS_PYROSCOPE=true`; the setting defaults to `false`.
+
 **App health** is the default landing page. Its summary cards cover the selected
 time range; graphs show traffic and response/query times with readable legends
 and millisecond units. API timing cards and graphs show the average alongside
