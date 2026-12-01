@@ -33,6 +33,19 @@ const texts = () => renderer.root.findAllByType(NativeText).map(node => node.pro
 beforeEach(() => resetMockMeals());
 afterEach(async () => { act(() => renderer?.unmount()); await i18n.changeLanguage("en"); });
 
+it("opens new meals with no meal type selected", async () => {
+  await act(async () => { renderer = create(<Harness startAtLog />); }); await settleMeals();
+  const selectedTypes = () => renderer.root.findAll(node => node.props.accessibilityRole === "radio"
+    && typeof node.props.onPress === "function" && node.props.accessibilityState?.checked);
+
+  expect(selectedTypes()).toHaveLength(0);
+  press("Lunch");
+  expect(selectedTypes().map(node => node.props.accessibilityLabel)).toContain("Lunch");
+
+  act(() => model.startNew());
+  expect(selectedTypes()).toHaveLength(0);
+});
+
 it.each([
   ["Log manually", "search"],
   ["Add a photo", "photo"]
@@ -64,6 +77,12 @@ it("saves the date and time selected in Log Meal", async () => {
   await settleMeals();
   const input = (label: string) => renderer.root.findAllByType(TextInput).find(node => node.props.accessibilityLabel === label)!;
   act(() => input("Meal name").props.onChangeText("Rice lunch"));
+  act(() => input("Date").props.onChangeText("31-02-2000"));
+  expect(texts()).toContain("Enter a valid date (DD-MM-YYYY) and time, no later than now.");
+  act(() => input("Date").props.onChangeText("12-06-2000"));
+  expect(texts()).toContain("To log a meal from more than five years ago, please contact our support team");
+  press("Log manually");
+  expect(model.step).toBe("log");
   act(() => input("Date").props.onChangeText("12-06-2025"));
 
   press("Choose date");
@@ -128,6 +147,36 @@ it("adds servings, changes preparation, edits a portion and reviews without muta
   expect(model.step).toBe("summary");
   expect(texts()).toContain("Brown rice, raw");
   expect(JSON.stringify(demoFoods)).toBe(original);
+});
+
+it("applies cooking methods to custom ingredients without replacing the food or portion", async () => {
+  await act(async () => { renderer = create(<Harness />); }); await settleMeals();
+  act(() => { model.changeMetadata("name", "Lunch"); model.setCustomName("My ingredient"); });
+  await act(async () => { await model.addCustom(); });
+  const sourceRecordId = model.food?.sourceRecordId;
+  expect(sourceRecordId).toBeTruthy();
+  act(() => model.setAmount("125"));
+
+  press("Change cooking method");
+  press("Grilled");
+  expect(model.preparationMethod).toBeNull();
+  expect(texts()).toContain("Grilled");
+  expect(renderer.root.findAll(node => node.props.accessibilityLabel === "Grilled" && node.props.accessibilityRole === "radio")).toHaveLength(0);
+  press("Add to meal");
+  expect(model.session.draft.ingredients[0]).toMatchObject({ method: "grilled", grams: 125 });
+  await act(async () => { await model.save(); });
+  const saved = model.viewed!;
+  expect(saved.ingredients[0]).toMatchObject({ cookingMethod: "grilled", sourceRecordId, origin: "custom" });
+
+  act(() => model.editSaved(saved));
+  await act(async () => { await model.openIngredient(model.session.draft.ingredients[0]); });
+  press("Change cooking method");
+  press("Baked");
+  expect(model.preparationMethod).toBeNull();
+  press("Update ingredient");
+  expect(model.session.draft.ingredients[0]).toMatchObject({ method: "baked", grams: 125 });
+  await act(async () => { await model.save(); });
+  expect(model.viewed!.ingredients[0]).toMatchObject({ cookingMethod: "baked", sourceRecordId, origin: "custom" });
 });
 
 it("blocks invalid portions and cancels without adding an ingredient", async () => {

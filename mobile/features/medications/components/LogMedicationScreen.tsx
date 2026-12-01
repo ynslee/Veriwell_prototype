@@ -4,6 +4,7 @@ import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "../../../components/ui/Text";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
+import { parseClockTime } from "../../../utils/time";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { colors, fontScaling, sizing, spacing, typography } from "../../../constants/tokens";
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -39,6 +40,7 @@ export function LogMedicationScreen() {
   const medication = getMedicationById(medicationId);
   const { markDoseTaken, markMedicationTaken, todayDoses } = useMedication();
   const [status, setStatus] = useState("Taken");
+  const [attempted, setAttempted] = useState(false);
   const [actualTime, setActualTime] = useState("21:24");
   const [notes, setNotes] = useState("");
   const [symptoms, setSymptoms] = useState("");
@@ -69,7 +71,10 @@ export function LogMedicationScreen() {
   const scheduledTime = scheduledDose?.time ?? medication.nextDose.time;
   const doseAmount = scheduledDose?.dose ?? medication.nextDose.amount;
 
+  const invalidTime = !parseClockTime(actualTime);
   const saveLog = () => {
+    setAttempted(true);
+    if (invalidTime) return;
     if (scheduledDose) {
       markDoseTaken(scheduledDose.id);
     } else {
@@ -102,6 +107,7 @@ export function LogMedicationScreen() {
             <FormField
               time
               label={t("medications:log.actualTimeLabel")}
+              error={attempted && invalidTime ? t("medications:form.invalidTime") : undefined}
               onChangeText={setActualTime}
               value={actualTime}
             />

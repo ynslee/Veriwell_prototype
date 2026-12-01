@@ -1,6 +1,7 @@
+import { FormTextInput } from "./FormTextInput";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { Pressable, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, View, type TextInputProps } from "react-native";
 import { colors, fontScaling, sizing, typography } from "../constants/tokens";
 import { useTimePreferences } from "../hooks/useTimePreferences";
 import { canonicalClockTime, clockInputParts, parseClockTime } from "../utils/time";
@@ -23,7 +24,9 @@ export function TimeInput({ value = "", onChangeText, editable = true, className
     onChangeText?.(next);
   };
   return <View className="min-w-context-tile flex-1 flex-row flex-wrap items-center gap-xs">
-    <TextInput {...props} value={draft.text} editable={editable} onChangeText={(text) => change(text, draft.period)}
+    <FormTextInput {...props} value={draft.text} editable={editable} onChangeText={(text) => {
+      if (/^[\d:]*$/.test(text)) change(text, draft.period);
+    }}
       accessibilityHint={timeFormat === "12h" ? t("common:clock.twelveHourHint") : t("common:clock.twentyFourHourHint")}
       placeholder={props.placeholder ?? (timeFormat === "12h" ? t("common:clock.twelveHourPlaceholder") : t("common:clock.twentyFourHourPlaceholder"))}
       keyboardType="numbers-and-punctuation" autoCorrect={false}

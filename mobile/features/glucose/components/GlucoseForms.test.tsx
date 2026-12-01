@@ -223,7 +223,9 @@ describe("glucose forms", () => {
       button("Toggle glucose notes").props.onPress();
     });
     act(() => {
-      input("Glucose notes").props.onChangeText("  Walked after lunch  ");
+      const notes = input("Glucose notes");
+      expect(notes.props.maxLength).toBe(128);
+      notes.props.onChangeText("  Walked after lunch  ");
       button("Tag Stressed").props.onPress();
     });
     await act(async () => button("Save glucose measurement").props.onPress());

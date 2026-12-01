@@ -1,5 +1,6 @@
 import { getGlucoseFormErrors, validateNewGlucoseForm } from "./glucoseForm";
 import type { GlucoseFormDraft } from "../types";
+import { getMeasurementDateTimeInputs } from "../../../utils/date";
 
 const now = new Date(2026, 9, 19, 12, 0);
 const draft: GlucoseFormDraft = {
@@ -56,6 +57,21 @@ describe("add glucose validation", () => {
     expect(validateNewGlucoseForm({ ...draft, dateInput: "29-02-2024" }, now).success).toBe(true);
     expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, dateInput: "01-01-2027" }, now)).dateInput).toContain("current year");
     expect(getGlucoseFormErrors(validateNewGlucoseForm({ ...draft, dateInput: "20-10-2026" }, now)).dateInput).toContain("future");
+  });
+
+  it("allows the cutoff and preserves the date of an existing older reading", () => {
+    const now = new Date("2026-10-19T12:00:00Z");
+    const inputs = (instant: string) => {
+      const { date, time } = getMeasurementDateTimeInputs(instant);
+      return { dateInput: date, timeInput: time };
+    };
+    const original = inputs("2021-10-18T23:59:00Z");
+    const older = { ...draft, ...original };
+    expect(validateNewGlucoseForm({ ...draft, ...inputs("2021-10-19T00:00:00Z") }, now).success).toBe(true);
+    expect(getGlucoseFormErrors(validateNewGlucoseForm(older, now)).dateInput)
+      .toBe("To log a value from more than five years ago, please contact our support team");
+    expect(validateNewGlucoseForm(older, now, original).success).toBe(true);
+    expect(validateNewGlucoseForm({ ...older, ...inputs("2021-10-17T12:00:00Z") }, now, original).success).toBe(false);
   });
 
   it("reports value, date, time, and context errors together", () => {

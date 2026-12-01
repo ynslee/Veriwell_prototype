@@ -1,6 +1,7 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { Text } from "../../../components/ui/Text";
 import { fontScaling, typography } from "../../../constants/tokens";
 
@@ -91,11 +92,11 @@ export function GlucoseTargetScreen() {
         <View className="flex-row flex-wrap items-end gap-md">
           <View className="mb-lg min-w-0 flex-1 gap-sm">
             <Text variant="body" weight="bold">{t("glucose:target.lowerLabel", { unit })}</Text>
-            <TextInput accessibilityLabel={t("glucose:target.lowerInputLabel")} editable={!saving} inputMode="decimal" keyboardType="decimal-pad" allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} className="min-h-input rounded-md border border-border bg-surface px-md py-sm text-text" style={targetInputStyle} value={lowInput} onChangeText={(text) => { setLowInput(text); setError(null); }} />
+            <FormTextInput accessibilityLabel={t("glucose:target.lowerInputLabel")} editable={!saving} inputMode="decimal" keyboardType="decimal-pad" allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} className="min-h-input rounded-md border border-border bg-surface px-md py-sm text-text" style={targetInputStyle} value={lowInput} onChangeText={(text) => { setLowInput(text); setError(null); }} />
           </View>
           <View className="mb-lg min-w-0 flex-1 gap-sm">
             <Text variant="body" weight="bold">{t("glucose:target.upperLabel", { unit })}</Text>
-            <TextInput accessibilityLabel={t("glucose:target.upperInputLabel")} editable={!saving} inputMode="decimal" keyboardType="decimal-pad" allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} className="min-h-input rounded-md border border-border bg-surface px-md py-sm text-text" style={targetInputStyle} value={highInput} onChangeText={(text) => { setHighInput(text); setError(null); }} />
+            <FormTextInput accessibilityLabel={t("glucose:target.upperInputLabel")} editable={!saving} inputMode="decimal" keyboardType="decimal-pad" allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} className="min-h-input rounded-md border border-border bg-surface px-md py-sm text-text" style={targetInputStyle} value={highInput} onChangeText={(text) => { setHighInput(text); setError(null); }} />
           </View>
         </View>
         {error ? <Text accessibilityLiveRegion="polite" variant="body" tone="danger" className="mb-lg">{error}</Text> : null}

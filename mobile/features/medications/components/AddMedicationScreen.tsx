@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { Text } from "../../../components/ui/Text";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
+import { useMedicationFormValidation } from "../hooks/useMedicationFormValidation";
 import { CalendarGlyph, SearchGlyph } from "./MedicationGlyphs";
 import {
   FormField,
@@ -35,15 +36,18 @@ export function AddMedicationScreen() {
   const [endDate, setEndDate] = useState("");
   const [remindersEnabled, setRemindersEnabled] = useState(true);
 
+  const validation = useMedicationFormValidation(strengthAmount, startDate, endDate);
+
   const openSearch = () => {
     const query = name ? `?query=${encodeURIComponent(name)}` : "";
     router.push(`/medications/search${query}`);
   };
 
   const goToSchedule = () => {
+    if (!validation.validate()) return;
     const medicationName = name || t("medications:form.newName");
     router.push(
-      `/medications/schedule?mode=add&name=${encodeURIComponent(medicationName)}&type=${encodeURIComponent(type)}&strength=${encodeURIComponent(strengthAmount || "500")}&unit=${encodeURIComponent(strengthUnit)}`
+      `/medications/schedule?mode=add&name=${encodeURIComponent(medicationName)}&type=${encodeURIComponent(type)}&strength=${encodeURIComponent(strengthAmount.trim() || "500")}&unit=${encodeURIComponent(strengthUnit)}`
     );
   };
 
@@ -79,6 +83,8 @@ export function AddMedicationScreen() {
           <View className="min-w-0 flex-1 basis-1/3">
             <FormField
               label={t("medications:form.strengthAmountLabel")}
+              error={validation.strengthError}
+              keyboardType="decimal-pad"
               onChangeText={setStrengthAmount}
               placeholder={t("medications:form.strengthAmountPlaceholder")}
               value={strengthAmount}
@@ -112,6 +118,7 @@ export function AddMedicationScreen() {
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField
             label={t("medications:form.startDateLabel")}
+            error={validation.startDateError}
             onChangeText={setStartDate}
             trailing={<CalendarGlyph />}
             value={startDate}
@@ -120,6 +127,7 @@ export function AddMedicationScreen() {
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField
             label={t("medications:form.endDateLabel")}
+            error={validation.endDateError}
             onChangeText={setEndDate}
             placeholder={t("medications:form.datePlaceholder")}
             trailing={<CalendarGlyph />}

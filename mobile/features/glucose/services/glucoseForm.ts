@@ -29,7 +29,7 @@ export function toggleGlucoseFormTag(tags: string[], tag: string): string[] {
 
 export function getGlucoseDraftReading(draft: GlucoseFormDraft, initial: GlucoseFormDraft, measurement?: GlucoseMeasurement) {
   const unchangedValue = measurement && draft.unit === initial.unit && draft.valueInput === initial.valueInput;
-  const unchangedTime = measurement && draft.dateInput === initial.dateInput && draft.timeInput === initial.timeInput;
+  const unchangedTime = measurement && draft.dateInput.trim() === initial.dateInput && draft.timeInput.trim() === initial.timeInput;
   return {
     value: unchangedValue ? measurement.value : parseGlucoseValue(draft.valueInput),
     unit: unchangedValue ? measurement.unit : draft.unit,
@@ -54,7 +54,7 @@ export function prepareNewGlucoseMeasurement(draft: GlucoseFormDraft, tags: stri
 }
 
 export function prepareGlucoseMeasurementChanges(measurement: GlucoseMeasurement, draft: GlucoseFormDraft, initial: GlucoseFormDraft, tags: string[], trend?: GlucoseTrend, trendSource?: GlucoseMeasurement["trendSource"]): GlucoseMeasurementChanges {
-  const result = validateNewGlucoseForm(draft);
+  const result = validateNewGlucoseForm(draft, new Date(), initial);
   if (!result.success) throw new Error(result.error.issues[0].message);
   const value = parseGlucoseValue(draft.valueInput);
   if (value === null) throw new Error(t("glucose:errors.positiveEditValue"));

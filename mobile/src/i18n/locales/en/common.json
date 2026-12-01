@@ -61,6 +61,7 @@
     "sundayLabel": "Sun"
   },
   "dateValidation": {
+    "tooOld": "Choose a date within the past five years.",
     "invalidDate": "Enter a valid date.",
     "futureDate": "Future dates are not allowed.",
     "reversedRange": "End date must be on or after start date.",

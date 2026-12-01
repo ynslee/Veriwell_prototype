@@ -27,7 +27,7 @@
     },
     "photo": {
       "title": "Log with a photo",
-      "description": "Take or choose a meal photo, then add ingredients manually.",
+      "description": "Take or choose a meal photo, then let us analyse your meal",
       "action": "Add a photo"
     },
     "recent": {
@@ -54,6 +54,7 @@
       }
     },
     "date": {
+      "tooOld": "To log a meal from more than five years ago, please contact our support team",
       "label": "Date",
       "invalid": "Enter a valid date (DD-MM-YYYY) and time, no later than now."
     },
@@ -298,6 +299,8 @@
   },
   "saved": {
     "title": "Meal saved",
+    "goHome": "Go to home",
+    "viewSavedMeals": "View saved meals",
     "demoNotice": "Your meal is saved for this app session. It will reset when the app reloads.",
     "notice": "Your meal has been saved to your account.",
     "updatedTitle": "Meal updated",

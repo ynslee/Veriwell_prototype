@@ -5,6 +5,7 @@ import { glucoseTagKey } from "../services/glucoseTags";
 import type { GlucoseContext, GlucoseFormDraft } from "../types";
 import { getGlucoseContextLabels, glucoseContextOptions, normalizeGlucoseTags } from "../services/glucose";
 import { toggleGlucoseFormTag } from "../services/glucoseForm";
+import { earliestLogDate } from "../../../utils/date";
 
 const QUICK_TAG_LIMIT = 7;
 
@@ -21,7 +22,7 @@ export function useGlucoseFormFields(initialize: () => GlucoseFormDraft) {
     setError(null);
   };
   return {
-    initial, draft, setDraft, error, setError, canManageTags: !isRemote,
+    initial, draft, setDraft, error, setError, canManageTags: !isRemote, minimumDate: earliestLogDate(),
     tagsLoading, tagsError, refreshTags,
     contextOptions: glucoseContextOptions.map((value) => ({ value, label: getGlucoseContextLabels()[value], selected: draft.context === value })),
     tagOptions: tags.filter((tag, index) => index < QUICK_TAG_LIMIT || draft.tags.some((name) => glucoseTagKey(name) === glucoseTagKey(tag.name))).map((tag) => ({

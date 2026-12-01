@@ -25,7 +25,7 @@ export function useEditGlucoseForm(measurementId?: string, reviewFirst = false) 
   const fields = useGlucoseFormFields(() => createGlucoseFormDraft(preferredUnit, measurement));
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<keyof GlucoseFormDraft, boolean>>>({});
-  const errors = getGlucoseFormErrors(validateNewGlucoseForm(fields.draft));
+  const errors = getGlucoseFormErrors(validateNewGlucoseForm(fields.draft, new Date(), fields.initial));
   const fieldErrors: GlucoseFormErrors = {};
   for (const field of Object.keys(errors) as (keyof GlucoseFormDraft)[]) {
     if (submitted || touched[field]) fieldErrors[field] = errors[field];
@@ -70,7 +70,7 @@ export function useEditGlucoseForm(measurementId?: string, reviewFirst = false) 
       if (!measurement || saving || deleting) return;
       setSubmitted(true);
       fields.setError(null);
-      const validation = validateNewGlucoseForm(fields.draft);
+      const validation = validateNewGlucoseForm(fields.draft, new Date(), fields.initial);
       if (!validation.success) {
         validationScroll.revealErrors(getGlucoseFormErrors(validation));
         return;

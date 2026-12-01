@@ -1,5 +1,6 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { CalendarBlankIcon, CaretDownIcon, CheckIcon } from "phosphor-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "../../../components/ui/Text";
@@ -36,7 +37,7 @@ export function TrendsDateFilter({ filters }: { filters: TrendsView }) {
                 {(["start", "end"] as const).map((field) => <View key={field} className="mb-lg">
                   <Text variant="body-lg" weight="bold" className="mb-sm">{field === "start" ? t("trends:filters.startLabel") : t("trends:filters.endLabel")}</Text>
                   <View className="flex-row items-center rounded-md border border-border bg-surface">
-                    <TextInput accessibilityLabel={field === "start" ? t("trends:filters.startInputLabel") : t("trends:filters.endInputLabel")} accessibilityHint={t("trends:filters.dateHint")} placeholder={t("trends:filters.datePlaceholder")} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} style={{ fontSize: typography["body-lg"].size, lineHeight: typography["body-lg"].lineHeight }} value={filters.draft[field]} onChangeText={(value) => filters.changeDate(field, value)} className="min-h-input min-w-0 flex-1 px-md py-sm text-text" />
+                    <FormTextInput accessibilityLabel={field === "start" ? t("trends:filters.startInputLabel") : t("trends:filters.endInputLabel")} accessibilityHint={t("trends:filters.dateHint")} placeholder={t("trends:filters.datePlaceholder")} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} style={{ fontSize: typography["body-lg"].size, lineHeight: typography["body-lg"].lineHeight }} value={filters.draft[field]} onChangeText={(value) => filters.changeDate(field, value)} className="min-h-input min-w-0 flex-1 px-md py-sm text-text" />
                     <Pressable accessibilityRole="button" accessibilityLabel={field === "start" ? t("trends:filters.startCalendarLabel") : t("trends:filters.endCalendarLabel")} onPress={() => filters.openCalendar(field)} className="size-touch shrink-0 items-center justify-center"><CalendarBlankIcon size={sizing["icon-md"]} color={colors.primary} /></Pressable>
                   </View>
                   <Text variant="caption" tone="muted" className="mt-xs">{t("trends:filters.datePlaceholder")}</Text>

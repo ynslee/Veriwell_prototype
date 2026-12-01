@@ -14,7 +14,7 @@ export function getPickerDate(dateInput: string, timeInput = "12:00"): Date {
   return isoDate ? new Date(isoDate) : new Date();
 }
 
-export function getCalendarMonth(year: number, month: number, now = new Date()) {
+export function getCalendarMonth(year: number, month: number, now = new Date(), minimumDate?: Date) {
   const first = new Date(year, month, 1);
   const offset = (first.getDay() + 6) % 7;
   const count = new Date(year, month + 1, 0).getDate();
@@ -26,7 +26,9 @@ export function getCalendarMonth(year: number, month: number, now = new Date()) 
       if (day < 1 || day > count) return null;
       const calendarDate = new Date(year, month, day, 12);
       const date = getMeasurementDateTimeInputs(calendarDate.toISOString()).date;
-      return { day, date, future: calendarDate.getTime() > today.getTime() };
+      const future = calendarDate.getTime() > today.getTime();
+      const beforeMinimum = !!minimumDate && new Date(year, month, day + 1) <= minimumDate;
+      return { day, date, future, disabled: future || beforeMinimum };
     })
   };
 }

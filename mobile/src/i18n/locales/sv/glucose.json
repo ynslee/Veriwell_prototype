@@ -202,6 +202,7 @@
     "activityCategory": "Fysisk aktivitet"
   },
   "errors": {
+    "oldMeasurement": "Kontakta vårt supportteam om du vill logga ett glukosvärde från mer än fem år tillbaka.",
     "saveFailed": "Det gick inte att spara den här mätningen.",
     "deleteFailed": "Det gick inte att ta bort den här mätningen.",
     "missingReading": "Den här mätningen är inte längre tillgänglig. Uppdatera historiken och försök igen.",

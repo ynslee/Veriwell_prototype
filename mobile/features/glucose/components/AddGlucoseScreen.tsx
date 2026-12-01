@@ -1,5 +1,6 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { Text } from "../../../components/ui/Text";
 
 import { GlucoseUnitDropdown } from "./GlucoseUnitDropdown";
@@ -28,7 +29,7 @@ export function AddGlucoseScreen() {
           <Text variant="small" weight="bold" className="mb-sm">{t("glucose:entry.valueLabel")}</Text>
           <View className="flex-row flex-wrap items-start gap-md">
             <View className="min-w-0 flex-1 basis-1/2">
-              <TextInput
+              <FormTextInput
                 accessibilityLabel={t("glucose:entry.valueLabel")}
                 inputMode={fields.draft.unit === "mg/dL" ? "numeric" : "decimal"}
                 keyboardType={fields.draft.unit === "mg/dL" ? "number-pad" : "decimal-pad"}

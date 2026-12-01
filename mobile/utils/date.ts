@@ -3,6 +3,14 @@ import { getFormattingLanguage } from "../src/i18n/format";
 
 export { formatTime } from "./time";
 
+/** Earliest accepted log day, based on the same UTC calendar used by the API. */
+export function earliestLogDate(now = new Date()): Date {
+  const year = now.getUTCFullYear() - 5;
+  const month = now.getUTCMonth();
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(now.getUTCDate(), lastDay)));
+}
+
 function startOfDay(date: Date): Date {
   const copy = new Date(date);
   copy.setHours(0, 0, 0, 0);

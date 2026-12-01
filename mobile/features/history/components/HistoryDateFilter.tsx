@@ -1,5 +1,6 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CalendarBlankIcon, CaretDownIcon, CheckIcon } from "phosphor-react-native";
 import { Text } from "../../../components/ui/Text";
@@ -35,7 +36,7 @@ export function HistoryDateFilter({ filters }: { filters: HistoryFiltersView }) 
                 {(["start", "end"] as const).map((field) => <View key={field} className="mb-lg">
                   <Text variant="small" weight="bold" className="mb-sm">{field === "start" ? t("history:filters.startLabel") : t("history:filters.endLabel")}</Text>
                   <View className="flex-row items-center rounded-md border border-border bg-surface">
-                    <TextInput accessibilityLabel={field === "start" ? t("history:filters.startInputLabel") : t("history:filters.endInputLabel")} accessibilityHint={t("history:filters.dateHint")} placeholder={t("history:filters.datePlaceholder")} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} value={filters.draft[field]} onChangeText={(value) => filters.changeDate(field, value)} className="min-h-input min-w-0 flex-1 px-md py-sm text-text" style={{ fontSize: typography.small.size, lineHeight: typography.small.lineHeight }} />
+                    <FormTextInput accessibilityLabel={field === "start" ? t("history:filters.startInputLabel") : t("history:filters.endInputLabel")} accessibilityHint={t("history:filters.dateHint")} placeholder={t("history:filters.datePlaceholder")} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} value={filters.draft[field]} onChangeText={(value) => filters.changeDate(field, value)} className="min-h-input min-w-0 flex-1 px-md py-sm text-text" style={{ fontSize: typography.small.size, lineHeight: typography.small.lineHeight }} />
                     <Pressable accessibilityRole="button" accessibilityLabel={field === "start" ? t("history:filters.startCalendarLabel") : t("history:filters.endCalendarLabel")} onPress={() => filters.openCalendar(field)} className="size-touch shrink-0 items-center justify-center"><CalendarBlankIcon size={sizing["icon-md"]} color={colors.primary} /></Pressable>
                   </View>
                   <Text variant="caption" tone="muted" className="mt-xs">{t("history:filters.datePlaceholder")}</Text>

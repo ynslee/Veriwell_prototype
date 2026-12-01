@@ -31,6 +31,8 @@ it("renders an editable 12h draft but emits canonical times, including midnight/
   expect(change).toHaveBeenLastCalledWith("20:15");
   act(() => renderer.update(<Field format="24h" />));
   expect(input().props.value).toBe("20:15");
+  act(() => input().props.onChangeText("08:15 PM"));
+  expect(input().props.value).toBe("20:15");
   expect(change).toHaveBeenCalledTimes(2);
   act(() => renderer.update(<Field format="12h" />));
   expect(input().props.value).toBe("08:15");

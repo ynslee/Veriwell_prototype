@@ -15,7 +15,12 @@ export function ManualMeal({ model: m }: { model: MealFlow }) {
     {m.searchNeedsQuery ? <Text variant="small" tone="muted">{t("meals:search.minimum")}</Text> : null}
     {m.searchLoading ? <ActivityIndicator color={colors.primary} accessibilityLabel={t("meals:search.loading")} /> : null}
     {m.searchError ? <MealAction secondary label={t("meals:actions.retry")} onPress={m.retrySearch} /> : null}
-    {!m.searchLoading && !m.results.length && !m.searchNeedsQuery && !m.searchError ? <Text variant="body" tone="muted">{t("meals:search.empty")}</Text> : null}
+    {m.searchHasNoMatches ? <>
+      <Text variant="body" tone="muted">{t("meals:search.empty")}</Text>
+      <Text variant="body" weight="semibold">{t("meals:search.missingIngredient")}</Text>
+      <MealAction secondary label={t("meals:customFood.add")} onPress={m.openCustom} />
+      <Text variant="caption" tone="muted">{t("meals:customFood.notice")}</Text>
+    </> : null}
     {m.results.length ? <View className="gap-sm rounded-xl border border-border bg-surface p-lg">{m.results.map((food, index) => <Pressable key={food.id} accessibilityRole="button" accessibilityLabel={t("meals:ingredients.addLabel", { name: food.name })}
       onPress={() => m.openFood(food)} className={`min-h-touch flex-row items-center gap-sm py-sm ${index < m.results.length - 1 ? "border-b border-border" : ""}`}>
       <View className="min-w-0 flex-1 gap-xs"><Text variant="body" weight="semibold">{food.name}</Text><Text variant="caption" tone="muted">{t("meals:search.choosePortion")}</Text></View>
@@ -23,9 +28,6 @@ export function ManualMeal({ model: m }: { model: MealFlow }) {
     </Pressable>)}</View> : null}
     {m.partialFoods ? <Text variant="small" tone="muted">{t("meals:search.partial")}</Text> : null}
     {m.moreFoods ? <MealAction secondary label={t("meals:actions.loadMore")} onPress={() => { void m.loadMoreFoods(); }} disabled={m.searchLoading} /> : null}
-    <Text variant="body" weight="semibold">{t("meals:search.missingIngredient")}</Text>
-    <MealAction secondary label={t("meals:customFood.add")} onPress={() => m.setCustomOpen(true)} />
-    <Text variant="caption" tone="muted">{t("meals:customFood.notice")}</Text>
     <MealCard>
       <Text variant="section-title">{t("meals:ingredients.count", { count: m.session.draft.ingredients.length })}</Text>
       {!m.session.draft.ingredients.length ? <Text variant="body" tone="muted">{t("meals:ingredients.empty")}</Text> : null}
@@ -33,8 +35,8 @@ export function ManualMeal({ model: m }: { model: MealFlow }) {
     </MealCard>
     <MealAdvanced model={m} />
     <MealAction label={m.session.editor ? t("meals:actions.done") : t("meals:actions.review")} onPress={m.finishIngredients} disabled={!m.session.draft.ingredients.length} />
-    <MealDialog title={t("meals:customFood.add")} open={m.customOpen} close={() => m.setCustomOpen(false)}>
-      <MealField label={t("meals:customFood.nameLabel")} value={m.customName} onChangeText={m.setCustomName} maxLength={100} />
+    <MealDialog title={t("meals:customFood.add")} open={m.customOpen} close={m.closeCustom}>
+      <MealField label={t("meals:customFood.nameLabel")} value={m.customName} onChangeText={m.setCustomName} maxLength={Math.max(100, m.customName.length)} />
       <Text variant="small" tone="muted">{t("meals:customFood.notice")}</Text>
       <MealAction label={t("meals:customFood.choosePortion")} onPress={m.addCustom} disabled={!m.customValid} />
     </MealDialog>

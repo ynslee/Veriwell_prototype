@@ -1,5 +1,5 @@
 import { uuid } from "expo";
-import { mealNameSchema, portionSchema, validMealTimestamp } from "../schemas/mealEditor";
+import { mealNameSchema, portionSchema, validateMealTimestamp } from "../schemas/mealEditor";
 import { MealCreateSchema, PositiveDecimalSchema } from "../schemas/mealApi";
 import { mealWrite } from "./mealMapping";
 import { foodPreparation } from "./foodPreparation";
@@ -9,14 +9,16 @@ import type { CookingMethod, Food, IngredientInput, Meal, MealChanges, MealDraft
 export const mealId = () => uuid.v4();
 const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 export function newMeal(): EditorDraft {
-  return { id: mealId(), name: "", measuredAt: new Date().toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", mealType: "other", ingredients: [], notes: "", symptoms: [], symptomsAnswer: "unanswered" };
+  return { id: mealId(), name: "", measuredAt: new Date().toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", ingredients: [], notes: "", symptoms: [], symptomsAnswer: "unanswered" };
 }
-export function mealMetadataPatch(metadata: { name: string; date: string; time: string }, field: "name" | "date" | "time"): Partial<EditorDraft> {
+export function mealMetadataPatch(metadata: { name: string; date: string; time: string }, field: "name" | "date" | "time", originalTimestamp?: string): Partial<EditorDraft> {
   const patch: Partial<EditorDraft> = {};
   const name = mealNameSchema.safeParse(metadata.name);
   if (name.success) patch.name = name.data;
-  const measuredAt = validMealTimestamp(metadata.date, metadata.time);
-  if (measuredAt && field !== "name") patch.measuredAt = measuredAt;
+  if (field !== "name") {
+    const { timestamp } = validateMealTimestamp(metadata.date, metadata.time, new Date(), originalTimestamp);
+    if (timestamp) patch.measuredAt = timestamp;
+  }
   return patch;
 }
 export function defaultDefinition(food: Food) {

@@ -27,7 +27,7 @@
     },
     "photo": {
       "title": "Mahlzeit mit Foto erfassen",
-      "description": "Nimm ein Foto auf oder wähle eines aus und füge die Zutaten anschließend manuell hinzu.",
+      "description": "Mach ein Foto deiner Mahlzeit oder wähle eines aus und lass uns deine Mahlzeit analysieren",
       "action": "Foto hinzufügen"
     },
     "recent": {
@@ -54,6 +54,7 @@
       }
     },
     "date": {
+      "tooOld": "Wenn du eine Mahlzeit erfassen möchtest, die mehr als fünf Jahre zurückliegt, wende dich bitte an unser Supportteam.",
       "label": "Datum",
       "invalid": "Gib ein gültiges Datum (TT-MM-JJJJ) und eine Uhrzeit ein, die nicht in der Zukunft liegen."
     },
@@ -298,6 +299,8 @@
   },
   "saved": {
     "title": "Mahlzeit gespeichert",
+    "goHome": "Zur Startseite",
+    "viewSavedMeals": "Gespeicherte Mahlzeiten ansehen",
     "demoNotice": "Deine Mahlzeit ist für diese App-Sitzung gespeichert. Sie wird beim Neuladen der App zurückgesetzt.",
     "notice": "Deine Mahlzeit wurde in deinem Konto gespeichert.",
     "updatedTitle": "Mahlzeit aktualisiert",

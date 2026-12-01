@@ -8,6 +8,7 @@ import { colors, sizing } from "../../../constants/tokens";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { useMedicationCatalog, useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
+import { useMedicationFormValidation } from "../hooks/useMedicationFormValidation";
 import { CalendarGlyph } from "./MedicationGlyphs";
 import {
   FormField,
@@ -36,6 +37,8 @@ export function EditMedicationScreen() {
     medication?.remindersEnabled ?? true
   );
 
+  const validation = useMedicationFormValidation(strengthAmount, startDate, endDate);
+
   if (!medication) {
     return (
       <ScreenContainer maxWidth="form">
@@ -48,6 +51,7 @@ export function EditMedicationScreen() {
   const typeLabel = medication.type === "pill" ? t("medications:types.tabletLabel") : t("medications:types.insulinLabel");
 
   const goToSchedule = () => {
+    if (!validation.validate()) return;
     router.push(`/medications/schedule?mode=edit&id=${medication.id}`);
   };
 
@@ -71,6 +75,8 @@ export function EditMedicationScreen() {
           <View className="min-w-0 flex-1 basis-1/3">
             <FormField
               label={t("medications:form.strengthAmountLabel")}
+              error={validation.strengthError}
+              keyboardType="decimal-pad"
               onChangeText={setStrengthAmount}
               placeholder={t("medications:form.strengthAmountPlaceholder")}
               value={strengthAmount}
@@ -99,6 +105,7 @@ export function EditMedicationScreen() {
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField
             label={t("medications:form.startDateLabel")}
+            error={validation.startDateError}
             onChangeText={setStartDate}
             trailing={<CalendarGlyph />}
             value={startDate}
@@ -107,6 +114,7 @@ export function EditMedicationScreen() {
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField
             label={t("medications:form.endDateLabel")}
+            error={validation.endDateError}
             onChangeText={setEndDate}
             placeholder={t("medications:form.datePlaceholder")}
             trailing={<CalendarGlyph />}

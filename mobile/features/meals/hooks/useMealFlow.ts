@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { appConfig } from "../../../constants/appConfig";
 import { useTimePreferences } from "../../../hooks/useTimePreferences";
-import { getMeasurementDateTimeInputs } from "../../../utils/date";
-import { customFoodNameSchema, mealNameSchema, photoDescriptionSchema, validMealTimestamp } from "../schemas/mealEditor";
+import { earliestLogDate, getMeasurementDateTimeInputs } from "../../../utils/date";
+import { customFoodNameSchema, mealNameSchema, photoDescriptionSchema, validateMealTimestamp } from "../schemas/mealEditor";
 import { analyseDemoPhoto } from "../services/mealDemo";
 import { beginMealEditor, cancelMealEditor, cookingMethod, confirmedDraft, defaultDefinition, draftFromSavedMeal, filterSavedMeals, loadMealSession, mealChanges, mealId, mealMetadataPatch, mergeReviewedPhotoIngredients, newMeal, nutritionDisplay, photoMealIngredients, portionFromFields, portionGrams, removeMealIngredient, toggleMealSymptom, unchangedSnapshot, upsertMealIngredient } from "../services/meals";
 import { useMealPhoto } from "./useMealPhoto";
@@ -41,6 +41,12 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const searchQuery = useMealDebounce(query);
   const searchCurrent = query === searchQuery;
   const search = useFoodSearch(backend, { q: searchQuery, locale: i18n.language });
+  const searchNeedsQuery = query.trim().length < 2;
+  const searchLoading = search.isFetching || (!searchCurrent && !searchNeedsQuery);
+  const results = searchCurrent ? search.data?.pages.flatMap(page => page.items) ?? [] : [];
+  const moreFoods = searchCurrent && search.hasNextPage;
+  const searchHasNoMatches = searchCurrent && search.isSuccess && !searchLoading
+    && !searchNeedsQuery && !moreFoods && results.length === 0;
   const [selectedFood, setFood] = useState<Food | null>(null), [ingredientId, setIngredientId] = useState<string | null>(null);
   const food = useMemo(() => selectedFood ? localizeFood(selectedFood, i18n.language) : null, [selectedFood, i18n.language]);
   const [editingSuggestion, setEditingSuggestion] = useState(false), [amount, setAmountText] = useState("100");
@@ -70,6 +76,11 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   function updateDraft(patch: Partial<MealSession["draft"]>) { const current = sessionRef.current; commit({ ...current, draft: { ...current.draft, ...patch } }); }
   useEffect(() => { scrollViewRef.current?.scrollTo({ y: 0, animated: false }); }, [step]);
   function go(next: MealStep) { photoActions.cancelPending(); operation.current++; setAnalysing(false); Keyboard.dismiss(); if (next === "summary") setAdvanced(true); setPendingDelete(null); setRetakeOpen(false); setTrail(value => [...value, step]); setStep(next); setError(null); }
+  function goHome() {
+    if (savingRef.current) return;
+    Keyboard.dismiss();
+    router.dismissTo("/today");
+  }
   function back() {
     if (savingRef.current) return;
     if (retakeOpen) { setRetakeOpen(false); return; }
@@ -86,12 +97,15 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     setStep(trail[trail.length - 1]); setTrail(trail.slice(0, -1));
   }
   useEffect(() => { const listener = BackHandler.addEventListener("hardwareBackPress", () => { if (giOpen) setGiOpen(false); else if (caloriesOpen) setCaloriesOpen(false); else if (customOpen) setCustomOpen(false); else back(); return true; }); return () => listener.remove(); });
-  const timestamp = validMealTimestamp(metadata.date, metadata.time), nameValid = mealNameSchema.safeParse(metadata.name).success, metadataValid = nameValid && !!timestamp;
+  const originalTimestamp = session.editor?.mode === "edit" ? session.editor.original.loggedAt : undefined;
+  const { timestamp, error: timestampError } = validateMealTimestamp(metadata.date, metadata.time, new Date(), originalTimestamp);
+  const nameValid = mealNameSchema.safeParse(metadata.name).success, metadataValid = nameValid && !!timestamp;
   function beginLogging(next: "photo" | "search") {
     if (!nameValid) { setNameAttempted(true); scrollViewRef.current?.scrollTo({ y: 0, animated: true }); mealNameRef.current?.focus(); return; }
+    if (!timestamp) return;
     setNameAttempted(false); go(next);
   }
-  function changeMetadata(field: "name" | "date" | "time", value: string) { const next = { ...metadata, [field]: value }; setMetadata(next); updateDraft(mealMetadataPatch(next, field)); }
+  function changeMetadata(field: "name" | "date" | "time", value: string) { const next = { ...metadata, [field]: value }; setMetadata(next); updateDraft(mealMetadataPatch(next, field, originalTimestamp)); }
   function openFood(nextFood: Food, ingredient?: Ingredient) {
     setPreparationMethod(null);
     setEditingSuggestion(step === "analysis"); setFood(nextFood); setIngredientId(ingredient?.id ?? null);
@@ -150,7 +164,11 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   }
   function beginPreparation(next: CookingMethod) {
     if (!food) return false;
-    if (next === cookingMethod(food)) { setMethod(next); setPreparationMethod(null); return true; }
+    if (food.source.providerSlug === "user-entered" || next === cookingMethod(food)) {
+      setMethod(next);
+      setPreparationMethod(null);
+      return true;
+    }
     setPreparationMethod(next); setPreparationQuery(food.name.split(",")[0].trim().slice(0, 200));
     return false;
   }
@@ -221,6 +239,10 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     finally { if (mounted.current && operation.current === current) setAnalysing(false); }
   }
   function acceptPhoto(next: "summary" | "search" = "summary") { updateDraft({ ingredients: mergeReviewedPhotoIngredients(sessionRef.current.draft.ingredients, suggestions) }); setViewed(null); go(next); }
+  function openCustom() {
+    setCustomName(query);
+    setCustomOpen(true);
+  }
   async function addCustom() {
     const parsed = customFoodNameSchema.safeParse(customName);
     if (!parsed.success || !backend || savingRef.current) return;
@@ -236,7 +258,9 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   function toggleSymptom(id: string) { const symptoms = toggleMealSymptom(sessionRef.current.draft.symptoms, id); updateDraft({ symptoms, symptomsAnswer: symptoms.length ? "reported" : "none" }); }
   async function save() {
     if (savingRef.current || !backend) return;
-    if (!metadataValid) { go(sessionRef.current.editor ? "editor" : "log"); return; }
+    if (!nameValid || !validateMealTimestamp(metadata.date, metadata.time, new Date(), originalTimestamp).timestamp) {
+      go(sessionRef.current.editor ? "editor" : "log"); return;
+    }
     savingRef.current = true; setSaving(true); Keyboard.dismiss();
     try {
       const current = sessionRef.current, editing = current.editor?.mode === "edit";
@@ -317,10 +341,10 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     joint_pain: t("meals:symptoms.labels.joint_pain"), good_mood: t("meals:symptoms.labels.good_mood"), sluggish: t("meals:symptoms.labels.sluggish")
   };
   return {
-    t, step, go, back, showGi: preferences.data?.showGi ?? false, showMacroSplit: preferences.data?.showMacroSplit ?? true, scrollViewRef, mealNameRef, nameError: nameAttempted && !nameValid, beginLogging, session, metadata, metadataValid, nameValid, timestamp, changeMetadata,
+    t, step, go, back, goHome, showGi: preferences.data?.showGi ?? false, showMacroSplit: preferences.data?.showMacroSplit ?? true, scrollViewRef, mealNameRef, nameError: nameAttempted && !nameValid, beginLogging, session, metadata, metadataValid, nameValid, timestampError, minimumDate: earliestLogDate(), changeMetadata,
     savedQuery, setSavedQuery, filteredSavedMeals: filterSavedMeals(session.saved, savedQuery), pendingDelete, requestDelete, cancelDelete, confirmDelete,
     historyLoading: history.isPending && !!backend, historyError: history.isFetching ? null : history.error, historyHasData: history.data !== undefined, retryHistory: history.refetch, moreHistory: history.hasNextPage, loadMoreHistory: history.fetchNextPage,
-    query, setQuery: updateQuery, results: searchCurrent ? search.data?.pages.flatMap(page => page.items) ?? [] : [], searchLoading: search.isFetching || (!searchCurrent && query.trim().length >= 2), searchNeedsQuery: query.trim().length < 2, retrySearch: search.refetch, searchError: searchCurrent ? search.error : null, moreFoods: searchCurrent && search.hasNextPage, loadMoreFoods: search.fetchNextPage, partialFoods: search.data?.pages.some(page => page.partial), error,
+    query, setQuery: updateQuery, results, searchLoading, searchNeedsQuery, searchHasNoMatches, retrySearch: search.refetch, searchError: searchCurrent ? search.error : null, moreFoods, loadMoreFoods: search.fetchNextPage, partialFoods: search.data?.pages.some(page => page.partial), error,
     food, amount, setAmount, unit, changeUnit, definition, chooseDefinition, method, grams, portionValid: !!portion, openFood, openIngredient, addPortion, ingredientId, removeIngredient,
     preparationMethod, preparationQuery, setPreparationQuery, beginPreparation, cancelPreparation: () => setPreparationMethod(null), selectPreparedFood,
     preparedFoods: preparationCurrent ? preparedFoods.data?.pages.flatMap(page => page.items) ?? [] : [],
@@ -340,7 +364,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
       catch { if (mounted.current) setError("preferences"); }
       finally { preferencesSavingRef.current = false; }
     },
-    customName, setCustomName, customOpen, setCustomOpen, addCustom, customValid: !!backend && customFoodNameSchema.safeParse(customName).success,
+    customName, setCustomName, customOpen, openCustom, closeCustom: () => setCustomOpen(false), addCustom, customValid: !!backend && customFoodNameSchema.safeParse(customName).success,
     updateDraft, toggleSymptom, setNoSymptoms: () => updateDraft({ symptoms: [], symptomsAnswer: "none" }),
     symptomOptions: symptomOptions.map(row => ({ id: row.code, label: row.localizedLabels[language] ?? symptomLabels[row.code] ?? row.localizedLabels.en ?? row.code, retired: row.retiredAt !== null })), vocabularyError: vocabulary.error,
     save, savedWasEdit, isMockMode: appConfig.useMocks, connected: !!backend, canManageMeals: !!backend && !saving, canSave: !!backend && !saving && metadataValid && activeMeal.ingredients.length > 0, saving, startNew, reuse: (meal: Meal) => openEditor(meal, "reuse"), editSaved: (meal: Meal) => openEditor(meal, "edit"), viewed, activeMeal, finishIngredients,

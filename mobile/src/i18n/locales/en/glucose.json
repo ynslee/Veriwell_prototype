@@ -202,6 +202,7 @@
     "activityCategory": "Activity"
   },
   "errors": {
+    "oldMeasurement": "To log a value from more than five years ago, please contact our support team",
     "saveFailed": "Could not save this reading.",
     "deleteFailed": "Could not delete this reading.",
     "missingReading": "This reading is no longer available. Refresh history and try again.",

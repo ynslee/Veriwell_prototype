@@ -30,6 +30,8 @@ interface ScheduleDoseCardProps {
   onTagChange: (value: string) => void;
   onTimeChange: (value: string) => void;
   strengthHint: string;
+  timeError?: string;
+  quantityError?: string;
 }
 
 export function ScheduleDoseCard({
@@ -39,7 +41,9 @@ export function ScheduleDoseCard({
   onReminderToggle,
   onTagChange,
   onTimeChange,
-  strengthHint
+  strengthHint,
+  timeError,
+  quantityError
 }: ScheduleDoseCardProps) {
   const { t } = useTranslation(["medications"]);
   return (
@@ -56,13 +60,14 @@ export function ScheduleDoseCard({
 
       <View className="flex-row flex-wrap items-end gap-md">
         <View className="min-w-0 flex-1 basis-1/3">
-          <FormField time label={t("medications:schedule.timeLabel")} onChangeText={onTimeChange} value={dose.time} />
+          <FormField time error={timeError} label={t("medications:schedule.timeLabel")} onChangeText={onTimeChange} value={dose.time} />
         </View>
         <View className="min-w-0 flex-1 basis-1/3">
           <FormField label={t("medications:schedule.tagLabel")} onChangeText={onTagChange} value={dose.tag} />
         </View>
       </View>
       <FormField
+        error={quantityError}
         helper={strengthHint}
         label={t("medications:schedule.quantityLabel")}
         onChangeText={onQuantityChange}

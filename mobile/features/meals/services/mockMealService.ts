@@ -1,4 +1,5 @@
 import { uuid } from "expo";
+import { earliestLogDate } from "../../../utils/date";
 import { mockComponents, mockFood, mockMealId, mockMealSymptoms } from "../../../fixtures/meals";
 import { copyMock as copy, mockMealStore } from "../api/mockMeals";
 import { mockIngredient, mockNutrition } from "../api/mockMealCalculations";
@@ -114,6 +115,7 @@ export function createMockMealService(accountId: string): MealDataService {
         if (saved.payload !== payload) fail(409, "IDEMPOTENCY_PAYLOAD_MISMATCH");
         meal(saved.meal.id); return copy(saved.meal);
       }
+      if (new Date(input.loggedAt) < earliestLogDate()) fail(422, "VALIDATION_ERROR");
       const rows = ingredients(input.ingredients), now = new Date().toISOString();
       const value: Meal = { ...copy(input), loggedAt: new Date(input.loggedAt).toISOString(), id: uuid.v4(), revision: 1, symptoms: observations(input.symptoms), ingredients: rows, analysisNameReviews: [], suggestionReviews: [], nutrition: mockNutrition(rows, store().preferences.energyUnit), createdAt: now, updatedAt: now, deletedAt: null };
       record(value, "created"); store().saves.set(key, { payload, meal: copy(value) }); return copy(value);
@@ -122,6 +124,9 @@ export function createMockMealService(accountId: string): MealDataService {
     async getMeal(id, options) { check(options); return copy(meal(id)); },
     async updateMeal(id, changes, revision, options) {
       check(options); MealPatchSchema.parse(map.mealChanges(changes)); const old = meal(id); version(old.revision, revision);
+      if (changes.loggedAt && Date.parse(changes.loggedAt) !== Date.parse(old.loggedAt) && new Date(changes.loggedAt) < earliestLogDate()) {
+        fail(422, "VALIDATION_ERROR");
+      }
       semantics({ ...old, ...changes });
       const requested = changes.ingredients ?? old.ingredients.map(row => ({ entryId: row.entryId, reuseSnapshot: true as const }));
       const rows = ingredients(requested, old);

@@ -1,5 +1,6 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CheckSquareIcon, MagnifyingGlassIcon, SquareIcon, PencilSimpleIcon, PlusIcon, TrashIcon, TagIcon, XIcon } from "phosphor-react-native";
 
@@ -29,7 +30,7 @@ export function GlucoseTagPicker(props: GlucoseTagPickerProps & { allowManagemen
               <Text variant="small" tone="muted" className="mb-lg">{allowManagement ? t("glucose:tags.managementHint") : t("glucose:tags.selectionHint")}</Text>
               <View className="mb-md min-h-touch flex-row items-center gap-sm rounded-md border border-border bg-surface px-md">
                 <MagnifyingGlassIcon size={sizing["icon-sm"]} color={colors.textMuted} />
-                <TextInput accessibilityLabel={t("glucose:tags.searchLabel")} autoCapitalize="none" autoCorrect={false} placeholder={t("glucose:tags.searchPlaceholder")} placeholderTextColor={colors.disabled} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} onChangeText={picker.changeQuery} className="min-h-touch min-w-0 flex-1 py-sm text-text" style={{ fontSize: typography.small.size, lineHeight: typography.small.lineHeight }} value={picker.query} />
+                <FormTextInput accessibilityLabel={t("glucose:tags.searchLabel")} autoCapitalize="none" autoCorrect={false} placeholder={t("glucose:tags.searchPlaceholder")} placeholderTextColor={colors.disabled} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} onChangeText={picker.changeQuery} className="min-h-touch min-w-0 flex-1 py-sm text-text" style={{ fontSize: typography.small.size, lineHeight: typography.small.lineHeight }} value={picker.query} />
                 {picker.query ? <Pressable accessibilityRole="button" accessibilityLabel={t("glucose:tags.clearSearchLabel")} onPress={picker.clearQuery} className="size-touch-compact shrink-0 items-center justify-center"><XIcon size={sizing["icon-sm"]} color={colors.textMuted} /></Pressable> : null}
               </View>
               <Text accessibilityLiveRegion="polite" variant="caption" tone="muted" className="mb-sm">{picker.resultsLabel}</Text>

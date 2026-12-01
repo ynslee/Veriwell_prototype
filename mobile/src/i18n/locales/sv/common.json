@@ -61,6 +61,7 @@
     "sundayLabel": "sön"
   },
   "dateValidation": {
+    "tooOld": "Välj ett datum inom de senaste fem åren.",
     "invalidDate": "Ange ett giltigt datum.",
     "futureDate": "Framtida datum är inte tillåtna.",
     "reversedRange": "Slutdatumet måste vara samma som startdatumet eller senare.",

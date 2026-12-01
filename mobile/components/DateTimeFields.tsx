@@ -1,6 +1,7 @@
+import { FormTextInput } from "./FormTextInput";
 import { useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, TextInput, View, type ViewInstance } from "react-native";
+import { Pressable, View, type ViewInstance } from "react-native";
 import { CalendarBlankIcon, ClockIcon } from "phosphor-react-native";
 import { colors, sizing } from "../constants/tokens";
 import { CalendarPicker } from "./CalendarPicker";
@@ -19,7 +20,7 @@ interface Field {
 }
 
 export function DateTimeFields({ date, time, dateRef, timeRef, readOnly = false }: {
-  date: Field & { placeholder?: string; hint?: string };
+  date: Field & { placeholder?: string; hint?: string; minimum?: Date };
   time: Field;
   dateRef?: Ref<ViewInstance>;
   timeRef?: Ref<ViewInstance>;
@@ -35,7 +36,7 @@ export function DateTimeFields({ date, time, dateRef, timeRef, readOnly = false 
       <View ref={dateRef} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
         <Text variant="small" tone="muted" className="mb-sm">{date.label}</Text>
         <View className="min-h-input flex-row items-center rounded-md border border-border bg-surface">
-          <TextInput
+          <FormTextInput
             editable={!readOnly} accessibilityLabel={date.inputLabel ?? date.label} accessibilityHint={date.hint ?? datePlaceholder}
             placeholder={datePlaceholder} value={date.value} onChangeText={readOnly ? undefined : date.onChange} onBlur={date.onBlur}
             className="min-h-input min-w-0 grow shrink pl-md text-small text-text"
@@ -63,7 +64,7 @@ export function DateTimeFields({ date, time, dateRef, timeRef, readOnly = false 
         </View>
         {time.error ? <Text variant="caption" weight="bold" tone="danger" accessibilityLiveRegion="polite" className="mt-xs">{time.error}</Text> : null}
       </View>
-      {!readOnly && picker === "date" ? <CalendarPicker value={date.value} onSelect={date.onChange} onClose={closePicker} /> : null}
+      {!readOnly && picker === "date" ? <CalendarPicker value={date.value} onSelect={date.onChange} onClose={closePicker} minimumDate={date.minimum} /> : null}
       {!readOnly && picker === "time" ? <ClockPicker value={time.value} onSelect={time.onChange} onClose={closePicker} /> : null}
     </View>
   );

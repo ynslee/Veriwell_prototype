@@ -32,7 +32,7 @@ it("runs the actual start:mock meal UI without login or HTTP, including save, ed
   const service = createMockMealService(accountId), meal = (await service.listMeals()).items.find(row => row.name === "Mock dinner")!;
   expect(meal.ingredients[0].portion).toMatchObject({ grams: "200", input: { kind: "defined", quantity: "1", measuredOverride: { quantity: "200", unit: "g" } }, definitionSnapshot: { grams: "150" } });
   expect(meal.ingredients[0].sourceRecordId).toBeTruthy(); expect(meal.nutrition.gi.status).toBe("unavailable");
-  await action("Saved meals");
+  await action("View saved meals");
   const edit = renderer.root.findAll(node => node.props.accessibilityLabel === "Edit Mock dinner" && typeof node.props.onPress === "function")[0];
   act(() => edit.props.onPress()); act(() => input("Meal name").props.onChangeText("Updated mock dinner")); await action("Save changes");
   expect((await service.getMeal(meal.id)).revision).toBe(2);

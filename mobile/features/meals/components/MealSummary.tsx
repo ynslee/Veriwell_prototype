@@ -103,7 +103,14 @@ export function SavedMeals({ model: m }: { model: MealFlow }) {
     <Text variant="page-title">{m.savedWasEdit ? t("meals:saved.updatedTitle") : t("meals:saved.title")}</Text>
     <Text variant="title">{m.viewed?.name}</Text>
     <Text variant="body" tone="muted">{m.isMockMode ? (m.savedWasEdit ? t("meals:saved.updatedDemoNotice") : t("meals:saved.demoNotice")) : t("meals:saved.notice")}</Text>
-    <MealAction label={t("meals:history.title")} onPress={() => m.go("history")} />
+    <View className="flex-row flex-wrap gap-md">
+      <View className="min-w-0 flex-1 basis-1/3">
+        <MealAction secondary label={t("meals:saved.goHome")} onPress={m.goHome} />
+      </View>
+      <View className="min-w-0 flex-1 basis-1/3">
+        <MealAction label={t("meals:saved.viewSavedMeals")} onPress={() => m.go("history")} />
+      </View>
+    </View>
   </>;
   return <>
       <Text variant="page-title">{t("meals:history.title")}</Text>

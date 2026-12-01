@@ -1,6 +1,7 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps, type TextInputInstance } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, type TextInputProps, type TextInputInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "../../../components/ui/Text";
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -19,7 +20,7 @@ export function MealField({ label, inset = false, error, inputRef, ...props }: T
       <Text variant="caption" tone="muted">{label}</Text>
       {error ? <Text variant="caption" tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>
-    <TextInput ref={inputRef} aria-invalid={!!error} accessibilityLabel={label} {...props} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax}
+    <FormTextInput ref={inputRef} aria-invalid={!!error} accessibilityLabel={label} {...props} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax}
       placeholderTextColor={colors.disabled}
       className={`bg-surface text-text ${inset ? "min-h-touch-compact" : "min-h-input rounded-md border border-border px-md py-sm"} ${props.multiline ? "min-h-notes-min" : ""}`}
       style={{ fontSize: inset ? typography["section-title"].size : typography.body.size, lineHeight: inset ? typography["section-title"].lineHeight : typography.body.lineHeight }} />

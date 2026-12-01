@@ -1,6 +1,7 @@
 import { t } from "i18next";
 import { useRef, useState } from "react";
 import { useAuth } from "./AuthProvider";
+import { registrationRequestSchema, signInRequestSchema } from "../schemas/authApi";
 import { AuthApiError } from "../types";
 
 export function useAuthForm(mode: "login" | "register") {
@@ -19,12 +20,18 @@ export function useAuthForm(mode: "login" | "register") {
 
   async function submit() {
     if (pending.current) return;
+    const errors: Record<string, string[]> = {};
+    if (!signInRequestSchema.shape.email.safeParse(email.trim()).success) {
+      errors.email = [t("auth:errors.invalidEmail")];
+    }
     if (isRegister) {
-      const errors: Record<string, string[]> = {};
+      if (!registrationRequestSchema.shape.displayName.safeParse(displayName).success) {
+        errors.displayName = [t("auth:errors.invalidName")];
+      }
       if (email.trim() !== emailConfirmation.trim()) errors.emailConfirmation = [t("auth:errors.emailMismatch")];
       if (password !== passwordConfirmation) errors.passwordConfirmation = [t("auth:errors.passwordMismatch")];
-      if (Object.keys(errors).length) { setFieldErrors(errors); setMessage(""); return; }
     }
+    if (Object.keys(errors).length) { setFieldErrors(errors); setMessage(""); return; }
     pending.current = true;
     setSubmitting(true);
     setMessage("");

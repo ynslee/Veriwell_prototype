@@ -1,3 +1,4 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import { useTranslation } from "react-i18next";
 import { medicationStatusKeys } from "../constants";
 import { useState } from "react";
@@ -8,7 +9,6 @@ import type { ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
-  TextInput,
   View,
   type TextInputProps
 } from "react-native";
@@ -44,15 +44,16 @@ export function MedicationScreenHeader({ onBack, title }: MedicationScreenHeader
 interface FormFieldProps extends TextInputProps {
   time?: boolean;
   helper?: string;
+  error?: string;
   label: string;
   trailing?: ReactNode;
 }
 
-export function FormField({ helper, label, time = false, multiline, style, trailing,
+export function FormField({ helper, error, label, time = false, multiline, style, trailing,
   allowFontScaling = true, maxFontSizeMultiplier = fontScaling.constrainedMax, ...props }: FormFieldProps) {
   const { t } = useTranslation(["medications"]);
   const [clockOpen, setClockOpen] = useState(false);
-  const Input = time ? TimeInput : TextInput;
+  const Input = time ? TimeInput : FormTextInput;
   return (
     <View className="mb-lg gap-sm">
       <Text variant="body" weight="extrabold">{label}</Text>
@@ -60,6 +61,7 @@ export function FormField({ helper, label, time = false, multiline, style, trail
       <View className={`flex-row rounded-md border border-border bg-surface-muted ${time ? "px-sm" : "px-md"} ${multiline ? "items-start" : "items-center"}`} style={{ borderWidth: StyleSheet.hairlineWidth }}>
         <Input
           accessibilityLabel={label}
+          aria-invalid={Boolean(error)}
           allowFontScaling={allowFontScaling}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           className={`min-w-0 flex-1 px-0 py-sm text-text ${multiline ? "min-h-notes-min" : "min-h-input"}`}
@@ -71,6 +73,7 @@ export function FormField({ helper, label, time = false, multiline, style, trail
         {time && props.editable !== false ? <Pressable accessibilityRole="button" accessibilityLabel={t("medications:form.openClockLabel", { label })} onPress={() => setClockOpen(true)} className="size-touch-compact shrink-0 items-center justify-center"><ClockIcon size={sizing["icon-sm"]} color={colors.primary} /></Pressable> : null}
         {trailing ? <View className="ml-sm shrink-0">{trailing}</View> : null}
       </View>
+      {error ? <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">{error}</Text> : null}
       {clockOpen ? <ClockPicker value={props.value ?? ""} onSelect={(value) => props.onChangeText?.(value)} onClose={() => setClockOpen(false)} /> : null}
     </View>
   );

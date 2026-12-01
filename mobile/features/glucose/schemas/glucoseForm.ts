@@ -2,11 +2,11 @@ import { t } from "i18next";
 import { z } from "zod";
 
 import type { GlucoseContext, GlucoseFormDraft, GlucoseFormErrors } from "../types";
-import { buildMeasuredAt, getMeasurementDateTimeInputs } from "../../../utils/date";
+import { buildMeasuredAt, earliestLogDate, getMeasurementDateTimeInputs } from "../../../utils/date";
 import { convertGlucose, getGlucoseContextLabels, parseGlucoseValue } from "../services/glucose";
 
 /** Validate local form inputs together so Save can report every invalid field. */
-export function createNewGlucoseFormSchema(now = new Date()) {
+export function createNewGlucoseFormSchema(now = new Date(), original?: Pick<GlucoseFormDraft, "dateInput" | "timeInput">) {
   return z.object({
     valueInput: z.string(),
     unit: z.enum(["mg/dL", "mmol/L"]),
@@ -58,13 +58,16 @@ export function createNewGlucoseFormSchema(now = new Date()) {
       } else if (new Date(measuredAt).getTime() > now.getTime()) {
         const today = getMeasurementDateTimeInputs(now.toISOString()).date;
         issue(date === today ? "timeInput" : "dateInput", t("glucose:errors.futureMeasurement"));
+      } else if (new Date(measuredAt) < earliestLogDate(now)
+        && (date !== original?.dateInput || data.timeInput.trim() !== original.timeInput)) {
+        issue("dateInput", t("glucose:errors.oldMeasurement"));
       }
     }
   });
 }
 
-export function validateNewGlucoseForm(draft: GlucoseFormDraft, now = new Date()) {
-  return createNewGlucoseFormSchema(now).safeParse(draft);
+export function validateNewGlucoseForm(draft: GlucoseFormDraft, now = new Date(), original?: Pick<GlucoseFormDraft, "dateInput" | "timeInput">) {
+  return createNewGlucoseFormSchema(now, original).safeParse(draft);
 }
 
 export function getGlucoseFormErrors(result: ReturnType<typeof validateNewGlucoseForm>): GlucoseFormErrors {

@@ -202,6 +202,7 @@
     "activityCategory": "Aktivität"
   },
   "errors": {
+    "oldMeasurement": "Wenn du einen Glukosewert erfassen möchtest, der mehr als fünf Jahre zurückliegt, wende dich bitte an unser Supportteam.",
     "saveFailed": "Dieser Messwert konnte nicht gespeichert werden.",
     "deleteFailed": "Dieser Messwert konnte nicht gelöscht werden.",
     "missingReading": "Dieser Messwert ist nicht mehr verfügbar. Aktualisieren Sie den Verlauf und versuchen Sie es erneut.",

@@ -10,6 +10,7 @@ import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
 import { SectionCard } from "../../../components/SectionCard";
 import { useMedicationCatalog, useMedicationNavigation, useMedicationRouteParams } from "../hooks/useMedicationView";
+import { useMedicationScheduleValidation } from "../hooks/useMedicationFormValidation";
 import {
   MedicationScreenHeader,
   ToggleRow
@@ -51,6 +52,7 @@ export function MedicationScheduleScreen() {
   const [remindersEnabled, setRemindersEnabled] = useState(
     medication?.remindersEnabled ?? true
   );
+  const validation = useMedicationScheduleValidation(doses);
 
   const updateDose = (
     id: string,
@@ -75,6 +77,7 @@ export function MedicationScheduleScreen() {
   };
 
   const goToSummary = () => {
+    if (!validation.validate()) return;
     router.push(
       `/medications/summary?mode=${isEdit ? "edit" : "add"}&id=${encodeURIComponent(medication?.id ?? "")}&name=${encodeURIComponent(name)}&frequency=${encodeURIComponent(frequency)}`
     );
@@ -106,6 +109,7 @@ export function MedicationScheduleScreen() {
         {doses.map((dose, index) => (
           <ScheduleDoseCard
             dose={dose}
+            {...validation.errors[index]}
             index={index}
             key={dose.id}
             onQuantityChange={(value) =>

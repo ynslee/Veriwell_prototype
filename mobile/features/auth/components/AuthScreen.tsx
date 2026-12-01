@@ -1,6 +1,7 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import { Trans, useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, TextInput, View, type TextInputProps } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, View, type TextInputProps } from "react-native";
 import { Link } from "expo-router";
 import { PrimaryButton } from "../../../components/PrimaryButton";
 import { ScreenContainer } from "../../../components/ScreenContainer";
@@ -75,7 +76,7 @@ function Field({ label, error, style, allowFontScaling = true,
   return (
     <View className="mb-lg">
       <Text variant="caption" weight="bold" className="mb-xs">{label}</Text>
-      <TextInput {...props} accessibilityLabel={label}
+      <FormTextInput {...props} accessibilityLabel={label}
         allowFontScaling={allowFontScaling} maxFontSizeMultiplier={maxFontSizeMultiplier}
         style={[{ fontSize: typography.small.size, lineHeight: typography.small.lineHeight }, style]}
         className="min-h-input rounded-md border border-border bg-surface px-lg py-sm text-text" />

@@ -1,5 +1,6 @@
 import { createDemoMeals, demoFoods } from "../../../fixtures/meals";
-import { validMealTimestamp } from "../schemas/mealEditor";
+import { validateMealTimestamp } from "../schemas/mealEditor";
+import { getMeasurementDateTimeInputs } from "../../../utils/date";
 import { beginMealEditor, cancelMealEditor, confirmedDraft, defaultDefinition, draftFromSavedMeal, loadMealSession, mealChanges, mealMetadataPatch, newMeal, nutritionDisplay, portionFromFields, portionGrams, upsertMealIngredient } from "./meals";
 
 it("starts with unfinished fields and confirms only a valid draft", () => {
@@ -65,9 +66,19 @@ it("reads nutrient values from the canonical summary without calculating substit
 it("validates metadata without changing timestamps on a name edit", () => {
   const metadata = { name: "  Lunch  ", date: "05-11-2020", time: "12:30" };
   expect(mealMetadataPatch(metadata, "name")).toEqual({ name: "Lunch" });
-  expect(validMealTimestamp("31-02-2026", "12:30")).toBeNull();
-  expect(validMealTimestamp("06-11-2099", "12:30")).toBeNull();
-  expect(validMealTimestamp("05-11-2020", "99:99")).toBeNull();
+  expect(validateMealTimestamp("31-02-2026", "12:30").error).toBe("invalid");
+  expect(validateMealTimestamp("06-11-2099", "12:30").error).toBe("invalid");
+  expect(validateMealTimestamp("05-11-2020", "99:99").error).toBe("invalid");
+});
+it("accepts meals from the cutoff and only preserves older timestamps on existing meals", () => {
+  const now = new Date("2028-02-29T12:00:00Z");
+  const cutoff = "2023-02-28T00:00:00.000Z";
+  const original = "2023-02-27T23:59:28.123Z";
+  const allowed = getMeasurementDateTimeInputs(cutoff);
+  const older = getMeasurementDateTimeInputs(original);
+  expect(validateMealTimestamp(allowed.date, allowed.time, now).timestamp).toBe(cutoff);
+  expect(validateMealTimestamp(older.date, older.time, now).error).toBe("tooOld");
+  expect(validateMealTimestamp(older.date, older.time, now, original).timestamp).toBe(original);
 });
 it("retains accepted decimal text instead of rounding it through a binary number", () => {
   expect(portionFromFields("0001.12345678", "g")).toEqual({ kind: "measured", quantity: "1.12345678", unit: "g" });

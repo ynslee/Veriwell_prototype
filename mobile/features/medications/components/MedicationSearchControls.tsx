@@ -1,5 +1,6 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import { useTranslation } from "react-i18next";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Text } from "../../../components/ui/Text";
 import { colors, fontScaling, fontWeights, opacity, typography } from "../../../constants/tokens";
@@ -21,7 +22,7 @@ export function SearchInput({ onChangeText, placeholder, value }: SearchInputPro
   const { t } = useTranslation(["medications"]);
   return (
     <View className="min-h-input w-full flex-row items-center gap-sm rounded-full border border-border bg-surface-muted px-lg">
-      <TextInput
+      <FormTextInput
         accessibilityLabel={t("medications:search.inputLabel")}
         allowFontScaling
         maxFontSizeMultiplier={fontScaling.constrainedMax}

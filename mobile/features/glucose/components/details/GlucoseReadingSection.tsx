@@ -1,6 +1,7 @@
+import { FormTextInput } from "../../../../components/FormTextInput";
 import { useTranslation } from "react-i18next";
 import type { Ref } from "react";
-import { TextInput, View, type ViewInstance } from "react-native";
+import { View, type ViewInstance } from "react-native";
 
 import { Text } from "../../../../components/ui/Text";
 import { colors, fontScaling, fontWeights, typography } from "../../../../constants/tokens";
@@ -26,7 +27,7 @@ export function GlucoseReadingSection({ readOnly = false, value, unit, equivalen
   return (
     <View ref={fieldRef} collapsable={false} className="z-20 mb-lg rounded-dialog border border-border bg-surface px-lg py-xl">
       <Text variant="caption" weight="bold" tone="muted" className="text-center">{t("glucose:entry.valueLabel")}</Text>
-      <TextInput
+      <FormTextInput
         ref={inputRef}
         autoFocus={!readOnly}
         editable={!readOnly}

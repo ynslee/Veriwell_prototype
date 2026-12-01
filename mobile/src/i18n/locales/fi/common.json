@@ -61,6 +61,7 @@
     "sundayLabel": "su"
   },
   "dateValidation": {
+    "tooOld": "Valitse päivämäärä viimeisten viiden vuoden ajalta.",
     "invalidDate": "Anna kelvollinen päivämäärä.",
     "futureDate": "Päivämäärä ei voi olla tulevaisuudessa.",
     "reversedRange": "Loppupäivän on oltava sama kuin alkupäivä tai sitä myöhempi.",

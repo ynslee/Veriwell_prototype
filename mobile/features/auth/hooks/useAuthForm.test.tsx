@@ -36,17 +36,28 @@ it("submits registration through the provider and clears the password", async ()
 });
 
 it("exposes server validation errors and keeps the user on the form", async () => {
-  mockSignIn.mockRejectedValue(new AuthApiError(400, "Invalid request", { email: ["Enter a valid email."] }));
+  mockSignIn.mockRejectedValue(new AuthApiError(400, "Invalid request", { email: ["Use a different email address."] }));
   await act(async () => { renderer = create(<Probe mode="login" />); });
+  await act(async () => { form.setEmail("person@example.test"); form.setPassword("Password1!"); });
   await act(async () => { await form.submit(); });
-  expect(form.fieldErrors.email).toEqual(["Enter a valid email."]);
+  expect(mockSignIn).toHaveBeenCalled();
+  expect(form.fieldErrors.email).toEqual(["Use a different email address."]);
   expect(form.submitting).toBe(false);
+});
+
+it("reports malformed email locally before contacting the provider", async () => {
+  await act(async () => { renderer = create(<Probe mode="login" />); });
+  await act(async () => { form.setEmail("not-an-email"); form.setPassword("Password1!"); });
+  await act(async () => { await form.submit(); });
+  expect(form.fieldErrors.email).toEqual(["Enter a valid email address."]);
+  expect(mockSignIn).not.toHaveBeenCalled();
 });
 
 it("exposes pending state until sign-in completes", async () => {
   let complete!: () => void;
   mockSignIn.mockReturnValue(new Promise<void>((resolve) => { complete = resolve; }));
   await act(async () => { renderer = create(<Probe mode="login" />); });
+  await act(async () => { form.setEmail("person@example.test"); form.setPassword("Password1!"); });
   let submission!: Promise<void>;
   await act(async () => { submission = form.submit(); });
   expect(form.submitting).toBe(true);
@@ -72,6 +83,7 @@ it("rejects mismatched confirmation fields before registration", async () => {
 it("toggles password visibility and hides it after submission", async () => {
   mockSignIn.mockResolvedValue(undefined);
   await act(async () => { renderer = create(<Probe mode="login" />); });
+  await act(async () => { form.setEmail("person@example.test"); form.setPassword("Password1!"); });
   expect(form.passwordVisible).toBe(false);
   await act(async () => { form.togglePasswordVisibility(); });
   expect(form.passwordVisible).toBe(true);

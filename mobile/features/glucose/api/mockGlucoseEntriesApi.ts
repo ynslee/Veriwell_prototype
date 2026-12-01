@@ -1,5 +1,6 @@
 import { t } from "i18next";
 import { mockGlucoseStore } from "../../../fixtures/mockGlucoseStore";
+import { earliestLogDate } from "../../../utils/date";
 import { GlucoseApiError, type GlucoseEntriesApi } from "./glucoseEntriesApi";
 import { glucoseEntryCreateRequestSchema, type GlucoseEntryCreateRequest, type GlucoseEntryResponse } from "../schemas/glucoseApi";
 
@@ -21,6 +22,10 @@ function findEntry(id: string) {
 }
 function save(input: GlucoseEntryCreateRequest, previous?: GlucoseEntryResponse): GlucoseEntryResponse {
   const request = glucoseEntryCreateRequestSchema.parse(input);
+  const measuredAt = new Date(request.measured_at);
+  if (measuredAt.getTime() !== Date.parse(previous?.measured_at ?? "") && measuredAt < earliestLogDate()) {
+    throw new GlucoseApiError("http", t("common:dateValidation.tooOld"), { status: 422 });
+  }
   if (request.tag_ids?.some(id => !tags.some(tag => tag.id === id && tag.archived_at === null))) {
     throw new GlucoseApiError("http", t("glucose:errors.mockUnknownTag"), { status: 400 });
   }
@@ -28,7 +33,7 @@ function save(input: GlucoseEntryCreateRequest, previous?: GlucoseEntryResponse)
   return {
     id: previous?.id ?? nextId(),
     value: request.unit === "mmol/L" ? Math.round(request.value * 18 * 1000) / 1000 : request.value,
-    unit: "mg/dL", measured_at: new Date(request.measured_at).toISOString(),
+    unit: "mg/dL", measured_at: measuredAt.toISOString(),
     context: request.context, note: request.note ?? null, source: "manual",
     tag_ids: request.tag_ids ?? [], created_at: previous?.created_at ?? now, updated_at: now
   };

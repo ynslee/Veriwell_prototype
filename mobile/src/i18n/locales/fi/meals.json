@@ -27,7 +27,7 @@
     },
     "photo": {
       "title": "Kirjaa ateria kuvalla",
-      "description": "Ota tai valitse ateriakuva ja lisää sitten ainesosat käsin.",
+      "description": "Ota tai valitse ateriakuva ja anna meidän analysoida ateriasi",
       "action": "Lisää kuva"
     },
     "recent": {
@@ -54,6 +54,7 @@
       }
     },
     "date": {
+      "tooOld": "Jos haluat kirjata yli viisi vuotta sitten syödyn aterian, ota yhteyttä tukitiimiimme.",
       "label": "Päivämäärä",
       "invalid": "Anna kelvollinen päivämäärä (PP-KK-VVVV) ja kellonaika, joka ei ole tulevaisuudessa."
     },
@@ -298,6 +299,8 @@
   },
   "saved": {
     "title": "Ateria tallennettu",
+    "goHome": "Siirry etusivulle",
+    "viewSavedMeals": "Näytä tallennetut ateriat",
     "demoNotice": "Ateriasi on tallennettu tähän istuntoon. Se poistuu, kun sovellus ladataan uudelleen.",
     "notice": "Ateriasi on tallennettu tilillesi.",
     "updatedTitle": "Ateria päivitetty",

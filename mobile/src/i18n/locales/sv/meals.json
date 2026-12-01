@@ -27,7 +27,7 @@
     },
     "photo": {
       "title": "Registrera med ett foto",
-      "description": "Ta eller välj ett måltidsfoto och lägg sedan till ingredienser manuellt.",
+      "description": "Ta eller välj ett foto av din måltid och låt oss analysera den",
       "action": "Lägg till foto"
     },
     "recent": {
@@ -54,6 +54,7 @@
       }
     },
     "date": {
+      "tooOld": "Kontakta vårt supportteam om du vill logga en måltid från mer än fem år tillbaka.",
       "label": "Datum",
       "invalid": "Ange ett giltigt datum (DD-MM-ÅÅÅÅ) och en tid som inte ligger i framtiden."
     },
@@ -298,6 +299,8 @@
   },
   "saved": {
     "title": "Måltiden sparad",
+    "goHome": "Gå till startsidan",
+    "viewSavedMeals": "Visa sparade måltider",
     "demoNotice": "Måltiden är sparad för denna appsession. Den återställs när appen laddas om.",
     "notice": "Måltiden har sparats på ditt konto.",
     "updatedTitle": "Måltiden uppdaterad",

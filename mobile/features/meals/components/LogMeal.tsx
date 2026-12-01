@@ -69,10 +69,16 @@ export function MealDetails({ model: m, hint }: { model: MealFlow; hint?: string
         </ScrollView>
       </View>
       <DateTimeFields
-        date={{ label: t("meals:form.date.label"), value: m.metadata.date, onChange: value => m.changeMetadata("date", value) }}
+        date={{
+          label: t("meals:form.date.label"),
+          value: m.metadata.date,
+          minimum: m.minimumDate,
+          error: m.timestampError === "tooOld" ? t("meals:form.date.tooOld") : undefined,
+          onChange: value => m.changeMetadata("date", value)
+        }}
         time={{ label: t("meals:form.time.label"), value: m.metadata.time, onChange: value => m.changeMetadata("time", value) }}
       />
-      {!m.timestamp ? <Text variant="caption" tone="danger">{t("meals:form.date.invalid")}</Text> : null}
+      {m.timestampError === "invalid" ? <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">{t("meals:form.date.invalid")}</Text> : null}
       <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">{!m.metadataValid ? t("meals:form.hints.incomplete") : hint ?? t("meals:form.hints.unsaved")}</Text>
     </MealCard>;
 }

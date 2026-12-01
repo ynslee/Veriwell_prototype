@@ -1,6 +1,7 @@
 import { t } from "i18next";
 import type { GlucoseContext, GlucoseTrend, GlucoseMeasurement, GlucoseTarget, GlucoseUnit, NewGlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
 import { createGlucoseMeasurementSchema } from "../schemas/glucoseMeasurement";
+import { earliestLogDate } from "../../../utils/date";
 import { convertGlucose } from "./glucoseConversion";
 
 export { convertGlucose } from "./glucoseConversion";
@@ -132,6 +133,7 @@ export function validateGlucoseMeasurement(input: NewGlucoseMeasurement, now = n
 
 export function createGlucoseMeasurement(input: NewGlucoseMeasurement, id: string, now = new Date()): GlucoseMeasurement {
   validateGlucoseMeasurement(input, now);
+  if (new Date(input.measuredAt) < earliestLogDate(now)) throw new Error(t("common:dateValidation.tooOld"));
   const timestamp = now.toISOString();
   return { ...input, id, note: input.note?.trim() || undefined, tags: input.tags ? normalizeGlucoseTags(input.tags) : undefined, createdAt: timestamp, updatedAt: timestamp };
 }
@@ -150,6 +152,9 @@ export function editGlucoseMeasurement(record: GlucoseMeasurement, changes: Gluc
     tags: "tags" in changes ? changes.tags : record.tags
   };
   validateGlucoseMeasurement(next, now);
+  if (Date.parse(next.measuredAt) !== Date.parse(record.measuredAt) && new Date(next.measuredAt) < earliestLogDate(now)) {
+    throw new Error(t("common:dateValidation.tooOld"));
+  }
   return { ...next, note: next.note?.trim() || undefined, tags: next.tags ? normalizeGlucoseTags(next.tags) : undefined, updatedAt: now.toISOString() };
 }
 

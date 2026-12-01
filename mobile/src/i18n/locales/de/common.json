@@ -61,6 +61,7 @@
     "sundayLabel": "So"
   },
   "dateValidation": {
+    "tooOld": "Wähle ein Datum innerhalb der letzten fünf Jahre.",
     "invalidDate": "Geben Sie ein gültiges Datum ein.",
     "futureDate": "Zukünftige Daten sind nicht zulässig.",
     "reversedRange": "Das Enddatum muss am selben Tag oder nach dem Startdatum liegen.",

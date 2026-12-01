@@ -202,6 +202,7 @@
     "activityCategory": "Liikunta"
   },
   "errors": {
+    "oldMeasurement": "Jos haluat kirjata yli viisi vuotta vanhan glukoosiarvon, ota yhteyttä tukitiimiimme.",
     "saveFailed": "Tätä mittausta ei voitu tallentaa.",
     "deleteFailed": "Tätä mittausta ei voitu poistaa.",
     "missingReading": "Tämä mittaus ei ole enää saatavilla. Päivitä historia ja yritä uudelleen.",

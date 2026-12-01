@@ -138,4 +138,17 @@ describe("responsive date/time pickers", () => {
     act(() => renderer.update(<CalendarPicker key="future" value="12-06-2099" onSelect={select} onClose={close} />));
     expect(button("Choose date 14-06-2099").props.disabled).toBe(true);
   });
+
+  it("opens at the first allowed month for an older date and disables days before the cutoff", () => {
+    const select = jest.fn();
+    act(() => {
+      renderer = create(<CalendarPicker value="15-01-2020" minimumDate={new Date(2021, 9, 19)}
+        onSelect={select} onClose={jest.fn()} />);
+    });
+    expect(button("Previous month").props.disabled).toBe(true);
+    expect(button("Choose date 18-10-2021").props.disabled).toBe(true);
+    expect(button("Choose date 19-10-2021").props.disabled).toBe(false);
+    act(() => button("Choose date 19-10-2021").props.onPress());
+    expect(select).toHaveBeenCalledWith("19-10-2021");
+  });
 });

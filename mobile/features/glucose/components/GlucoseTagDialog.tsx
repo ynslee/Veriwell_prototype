@@ -1,5 +1,6 @@
+import { FormTextInput } from "../../../components/FormTextInput";
 import { useTranslation } from "react-i18next";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { LockSimpleIcon, PencilSimpleIcon, PlusCircleIcon, TrashIcon, WarningCircleIcon, XIcon } from "phosphor-react-native";
 
 import { Text } from "../../../components/ui/Text";
@@ -27,7 +28,7 @@ export function GlucoseTagDialog({ picker }: { picker: GlucoseTagPickerView }) {
       {dialog.kind === "edit" ? <>
         <Text variant="small" tone="muted" className="mb-lg">{t("glucose:tags.currentNameLabel", { name: dialogTag?.name ?? "" })}</Text>
         <Text variant="small" tone="muted" className="mb-sm">{t("glucose:tags.nameLabel")}</Text>
-        <TextInput accessibilityLabel={t("glucose:tags.nameInputLabel")} autoFocus maxLength={40} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} onChangeText={picker.changeName} onSubmitEditing={picker.reviewRename} className="mb-lg min-h-input rounded-md border border-border bg-surface px-md py-sm text-text" style={{ fontSize: typography.small.size, lineHeight: typography.small.lineHeight }} value={dialog.name} />
+        <FormTextInput accessibilityLabel={t("glucose:tags.nameInputLabel")} autoFocus maxLength={40} allowFontScaling maxFontSizeMultiplier={fontScaling.constrainedMax} onChangeText={picker.changeName} onSubmitEditing={picker.reviewRename} className="mb-lg min-h-input rounded-md border border-border bg-surface px-md py-sm text-text" style={{ fontSize: typography.small.size, lineHeight: typography.small.lineHeight }} value={dialog.name} />
       </> : null}
       {dialog.kind === "rename" ? <>
         <View className="mb-lg rounded-md border border-border bg-surface-muted p-md"><Text variant="small">{t("glucose:tags.renamePreview", { previous: dialogTag?.name ?? "", name: dialog.name })}</Text></View>

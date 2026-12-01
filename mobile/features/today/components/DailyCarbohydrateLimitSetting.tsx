@@ -1,4 +1,5 @@
-import { View, TextInput, Pressable, ActivityIndicator } from "react-native";
+import { FormTextInput } from "../../../components/FormTextInput";
+import { View, Pressable, ActivityIndicator } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "../../../components/ui/Text";
 import { PrimaryButton } from "../../../components/PrimaryButton";
@@ -18,7 +19,7 @@ export function DailyCarbohydrateLimitSetting() {
       <Pressable accessibilityRole="button" onPress={form.retry} className="min-h-touch-compact justify-center"><Text variant="small" tone="primary">{t("common:actions.retry")}</Text></Pressable>
     </View> : <>
       <Text variant="small" weight="bold">{t("today:preferences.limitLabel")}</Text>
-      <TextInput accessibilityLabel={t("today:preferences.limitLabel")} value={form.input} onChangeText={form.change}
+      <FormTextInput accessibilityLabel={t("today:preferences.limitLabel")} value={form.input} onChangeText={form.change}
         editable={!form.loading && !form.saving} keyboardType="decimal-pad" maxLength={9}
         placeholder={t("today:preferences.unsetPlaceholder")} className="min-h-touch rounded-md border border-border px-md py-sm text-text"
         style={{ fontSize: typography.body.size, lineHeight: typography.body.lineHeight }} maxFontSizeMultiplier={fontScaling.constrainedMax} />

@@ -73,6 +73,7 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
               pickerLabel: t("glucose:entry.calendarLabel"),
               placeholder: t("glucose:entry.datePlaceholder"),
               hint: t("glucose:entry.dateHint"),
+              minimum: form.minimumDate,
               value: form.draft.dateInput,
               onChange: form.changeDate,
               onBlur: onDateBlur,
@@ -116,7 +117,18 @@ export function GlucoseFormFields({ form, requiredContext = false, fieldErrors =
             <Text className="flex-1 text-caption font-bold uppercase tracking-widest text-text-muted">{form.hasNote ? t("glucose:entry.notesAddedHeading") : t("glucose:entry.notesOptionalHeading")}</Text>
             {form.notesOpen ? <CaretUpIcon size={sizing["icon-sm"]} color={colors.textMuted} /> : <CaretDownIcon size={sizing["icon-sm"]} color={colors.textMuted} />}
           </Pressable>
-          {form.notesOpen ? <TextInput editable={!readOnly} accessibilityLabel={t("glucose:entry.notesInputLabel")} multiline onChangeText={readOnly ? undefined : form.changeNote} placeholder={t("glucose:entry.notesPlaceholder")} className="mt-md min-h-notes-min rounded-md border border-border bg-surface p-lg text-small text-text" value={form.draft.noteInput} /> : null}
+          {form.notesOpen ? (
+            <TextInput
+              editable={!readOnly}
+              accessibilityLabel={t("glucose:entry.notesInputLabel")}
+              multiline
+              maxLength={128}
+              onChangeText={readOnly ? undefined : form.changeNote}
+              placeholder={t("glucose:entry.notesPlaceholder")}
+              className="mt-md min-h-notes-min rounded-md border border-border bg-surface p-lg text-small text-text"
+              value={form.draft.noteInput}
+            />
+          ) : null}
         </View>
 
     </>
