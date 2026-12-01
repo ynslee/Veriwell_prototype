@@ -424,3 +424,26 @@ Temporary local evidence: `/tmp/veriwell-image-followup-backend.log`,
 `/tmp/veriwell-image-followup-mobile.log`, `/tmp/veriwell-image-followup-tsc.log`,
 `/tmp/veriwell-image-followup-mobile-lint.log`, and
 `/tmp/veriwell-image-followup-checks.log`. These are not repository artifacts.
+
+## Device-test setup finding: 2026-12-01
+
+The reported `POST /api/v1/images` returned 500 because PostgreSQL had no `images`
+table. Inspection of the running local `veriwell` project confirmed that all three
+image migrations and `meals.0003_mealrevision_image_ids` were unapplied. This was a
+database setup failure, not evidence of a device picker/codec failure.
+
+Applied those four migrations using the database administrator, then reapplied
+`server/postgres/grant-local-app-privileges.sql`. Verified:
+
+- `migrate --check` passes with no pending migrations.
+- The runtime role remains `veriwell_app`, without superuser or RLS bypass.
+- Runtime queries against images, analysis jobs, deletion jobs, and meal revision
+  image IDs succeed. These unscoped queries do not verify owner-specific results.
+- The configured storage bucket answers `HeadBucket` successfully; object
+  upload/read/delete operations were not exercised in this repair.
+
+Restarting containers does not apply migrations. Existing local databases need
+the migration and grant steps in [backend setup](../../server/README.md#migrations-and-checks).
+No application code or existing migration changed; automated suites were not
+rerun for this environment repair. The phone upload must be retried, and its
+end-to-end outcome is still unverified here.
