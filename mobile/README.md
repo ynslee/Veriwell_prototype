@@ -19,6 +19,19 @@ npm install
 npx expo start
 ```
 
+Metro excludes generated `artifacts/` directories, Android build/Gradle/CMake
+outputs, and iOS build/Pods directories from its file map and watchers, including
+native outputs inside dependencies. Stop Expo and run `npm start -- --clear`
+after changing these exclusions to rebuild its cache.
+
+On Linux, `ENOSPC` from `watch` means the per-user inotify watcher limit was
+reached; editors and other dev servers share that limit. If it persists after
+restarting Metro, check `cat /proc/sys/fs/inotify/max_user_watches`. On a local
+development machine, raise the limit with `sudo sysctl -w
+fs.inotify.max_user_watches=524288`. To keep it across reboots, add
+`fs.inotify.max_user_watches=524288` to `/etc/sysctl.d/99-inotify.conf` and run
+`sudo sysctl --system`.
+
 ## Frontend mock and real modes
 
 ```bash
