@@ -13,6 +13,24 @@ it("preserves opaque metadata keys, decimal strings and unavailable states", () 
   expect(meal.nutrition.gi.value).toBeNull();
 });
 
+it("maps stored current/outdated results and preserves opaque analyzer payload keys", async () => {
+  const current = { id: ids.entry, image_id: ids.food, image_sha256: "a".repeat(64), backend: "qa-fixture", payload: { provider_field: { food_name: "Rice", score: "0.987654321" } }, status: "current" as const, copied_from_id: ids.source, created_at: wireMeal.created_at };
+  const outdated = { ...current, id: ids.source, image_id: null, status: "outdated" as const, copied_from_id: null };
+  const response = { ...wireMeal, image_ids: [ids.food], image_analysis_results: [current, outdated] };
+  const fetchImpl = jest.fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>().mockResolvedValue({ ok: true, status: 201, json: async () => response } as Response);
+  const service = createMealService(createMealApi({ baseUrl: "https://api.veriwell.test", getAccessToken: async () => "token", fetchImpl }));
+  const changes = { imageIds: [ids.food], ingredients: [{ entryId: ids.entry, reuseSnapshot: true as const }] };
+  const before = JSON.stringify(changes);
+  const meal = await service.copyMeal(ids.meal, changes, 2, "copy-key");
+  expect(meal.imageAnalysisResults).toEqual([
+    { id: current.id, imageId: ids.food, imageSha256: current.image_sha256, backend: current.backend, payload: current.payload, status: "current", copiedFromId: ids.source, createdAt: current.created_at },
+    { id: outdated.id, imageId: null, imageSha256: current.image_sha256, backend: current.backend, payload: current.payload, status: "outdated", copiedFromId: null, createdAt: current.created_at },
+  ]);
+  expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body))).toEqual({ image_ids: [ids.food], ingredients: [{ entry_id: ids.entry, reuse_snapshot: true }] });
+  expect(JSON.stringify(changes)).toBe(before);
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+});
+
 it("keeps the selected default and explicit total override separate", () => {
   const wire = { kind: "defined" as const, definition_id: ids.definition, quantity: "2", measured_override: { kind: "measured" as const, quantity: "200", unit: "g" as const } };
   expect(mapping.portionWrite(mapping.portionInput(wire))).toEqual(wire);

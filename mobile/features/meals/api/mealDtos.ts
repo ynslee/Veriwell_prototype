@@ -471,6 +471,16 @@ export type MealDto = {
   symptoms: (SymptomObservationDto)[];
   ingredients: (IngredientSnapshotDto)[];
   image_ids: (UUIDDto)[];
+  image_analysis_results?: {
+    id: UUIDDto;
+    image_id: UUIDDto | null;
+    image_sha256: Sha256Dto;
+    backend: string;
+    payload: Record<string, unknown>;
+    status: "current" | "outdated";
+    copied_from_id: UUIDDto | null;
+    created_at: TimestampDto;
+  }[];
   analysis_name_reviews: (AnalysisNameReviewDto)[];
   suggestion_reviews: (SuggestionReviewDto)[];
   nutrition: NutritionSummaryDto;

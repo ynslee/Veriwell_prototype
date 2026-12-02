@@ -103,6 +103,10 @@ export function createMealApi(options: MealApiOptions) {
     },
     listMeals: async (range: ApiMealRange = {}, config?: ApiRequestOptions): Promise<Dto.MealPageDto> => request("GET", `/meals${query({ ...range })}`, schemas.MealPageSchema, undefined, {}, config),
     getMeal: async (mealId: string, config?: ApiRequestOptions): Promise<Dto.MealDto> => request("GET", `/meals/${id(mealId)}`, schemas.MealSchema, undefined, {}, config),
+    copyMeal: async (mealId: string, input: Dto.MealPatchDto, version: number, key: string, config?: ApiRequestOptions): Promise<Dto.MealDto> => {
+      if (!/^[A-Za-z0-9._:-]{1,128}$/.test(key)) throw new TypeError("Invalid idempotency key.");
+      return request("POST", `/meals/${id(mealId)}/copy`, schemas.MealSchema, schemas.MealPatchSchema.parse(input), { ...revision(version), "Idempotency-Key": key }, config);
+    },
     updateMeal: async (mealId: string, input: Dto.MealPatchDto, version: number, config?: ApiRequestOptions): Promise<Dto.MealDto> => request("PATCH", `/meals/${id(mealId)}`, schemas.MealSchema, schemas.MealPatchSchema.parse(input), revision(version), config),
     deleteMeal: async (mealId: string, version: number, config?: ApiRequestOptions): Promise<void> => request("DELETE", `/meals/${id(mealId)}`, z.undefined(), undefined, revision(version), config),
     listRevisions: async (mealId: string, page: ApiPage = {}, config?: ApiRequestOptions): Promise<Dto.MealRevisionPageDto> => request("GET", `/meals/${id(mealId)}/revisions${query({ ...page })}`, schemas.MealRevisionPageSchema, undefined, {}, config),

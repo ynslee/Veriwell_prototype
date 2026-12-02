@@ -19,6 +19,7 @@ export function createMealService(api: MealApi): MealDataService {
     deleteCustomFood: api.deleteCustomFood,
     async preview(input, options) { const p = await api.preview(map.mealWrite(input), options); return { inputHash: p.input_hash, calculatedAt: p.calculated_at, ingredients: p.ingredients.map(map.ingredient), nutrition: map.nutrition(p.nutrition) }; },
     async save(input, key, options) { return map.meal(await api.save(map.mealWrite(input), key, options)); },
+    async copyMeal(id, changes, revision, key, options) { return map.meal(await api.copyMeal(id, map.mealChanges(changes), revision, key, options)); },
     async listMeals(range, options) { const p = await api.listMeals(range, options); return { items: p.items.map(map.meal), nextCursor: p.next_cursor }; },
     async getMeal(id, options) { return map.meal(await api.getMeal(id, options)); },
     async updateMeal(id, changes, version, options) { return map.meal(await api.updateMeal(id, map.mealChanges(changes), version, options)); },
