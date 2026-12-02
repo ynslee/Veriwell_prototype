@@ -13,6 +13,38 @@ it("sends stable save keys and does not retry uncertain writes", async () => {
   expect(fetchImpl).toHaveBeenCalledTimes(2);
 });
 
+it("copies with source revision and stable key, preserving frozen ingredients through token refresh", async () => {
+  const fetchImpl = transport().mockResolvedValueOnce(json({}, 401)).mockResolvedValueOnce(json(wireMeal, 201));
+  const changes = { image_ids: [ids.food], ingredients: [{ entry_id: ids.entry, reuse_snapshot: true as const }] };
+  await expect(api(fetchImpl, { refreshAccessToken: jest.fn(async () => "renewed") }).copyMeal(ids.meal, changes, 3, "copy-key")).resolves.toEqual(wireMeal);
+  expect(fetchImpl).toHaveBeenCalledTimes(2);
+  for (const [url, config] of fetchImpl.mock.calls) {
+    expect(url).toBe(`https://api.veriwell.test/api/v1/meals/${ids.meal}/copy`);
+    expect(config?.method).toBe("POST");
+    expect(config?.headers).toMatchObject({ "If-Match": '"3"', "Idempotency-Key": "copy-key" });
+    expect(JSON.parse(String(config?.body))).toEqual(changes);
+  }
+  expect(fetchImpl.mock.calls[1][1]?.headers).toMatchObject({ Authorization: "Bearer renewed" });
+});
+
+it.each(["network", "timeout", "conflict"])("does not automatically retry a copy after %s", async failure => {
+  const fetchImpl = transport();
+  if (failure === "network") fetchImpl.mockRejectedValue(new TypeError("Offline"));
+  else if (failure === "timeout") fetchImpl.mockImplementation((_url, config) => new Promise((_resolve, reject) => config?.signal?.addEventListener("abort", () => reject(new Error("Aborted")))));
+  else fetchImpl.mockResolvedValue(json({ error: { code: "REVISION_CONFLICT", message: "Reload", details: {} } }, 412));
+  await expect(api(fetchImpl, { timeoutMs: 5 }).copyMeal(ids.meal, { image_ids: [] }, 1, "copy-key")).rejects.toMatchObject({ kind: failure === "conflict" ? "http" : failure, ...(failure === "conflict" ? { status: 412 } : {}) });
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+});
+
+it("validates copy keys, revisions and attachment limits before transport", async () => {
+  const fetchImpl = transport();
+  const client = api(fetchImpl);
+  await expect(client.copyMeal(ids.meal, { name: "Copy" }, 1, "bad key")).rejects.toThrow();
+  await expect(client.copyMeal(ids.meal, { name: "Copy" }, 0, "key")).rejects.toThrow();
+  await expect(client.copyMeal(ids.meal, { image_ids: Array(11).fill(ids.food) }, 1, "key")).rejects.toThrow();
+  expect(fetchImpl).not.toHaveBeenCalled();
+});
+
 it("preserves the key and body through one explicit 401 refresh replay", async () => {
   const fetchImpl = transport().mockResolvedValueOnce(json({},401)).mockResolvedValueOnce(json(wireMeal,201));
   const refreshAccessToken = jest.fn(async () => "renewed");

@@ -18,6 +18,7 @@ export interface MealService {
   deleteCustomFood(id: string, revision: number, options?: RequestOptions): Promise<void>;
   preview(input: MealDraft, options?: RequestOptions): Promise<MealPreview>;
   save(input: MealDraft, idempotencyKey: string, options?: RequestOptions): Promise<Meal>;
+  copyMeal(id: string, changes: MealChanges, revision: number, idempotencyKey: string, options?: RequestOptions): Promise<Meal>;
   listMeals(range?: MealRange, options?: RequestOptions): Promise<Page<Meal>>;
   getMeal(id: string, options?: RequestOptions): Promise<Meal>;
   updateMeal(id: string, changes: MealChanges, revision: number, options?: RequestOptions): Promise<Meal>;

@@ -263,6 +263,7 @@ export interface Meal {
   symptoms: (SymptomInput & { labelSnapshot: Record<string, string>; vocabularyVersion: string })[];
   ingredients: IngredientSnapshot[];
   imageIds: string[];
+  imageAnalysisResults?: StoredImageAnalysisResult[];
   analysisNameReviews: {
     analysisId: string; decision: ReviewDecision; originalName: string | null;
     confirmedName: string; actorId: string; reviewedAt: Instant;
@@ -275,6 +276,18 @@ export interface Meal {
   createdAt: Instant;
   updatedAt: Instant;
   deletedAt: Instant | null;
+}
+
+/** Persisted outputs are independent of the user's editable ingredient snapshots. */
+export interface StoredImageAnalysisResult {
+  id: string;
+  imageId: string | null;
+  imageSha256: string;
+  backend: string;
+  payload: Record<string, unknown>;
+  status: "current" | "outdated";
+  copiedFromId: string | null;
+  createdAt: Instant;
 }
 
 export interface MealPreview {

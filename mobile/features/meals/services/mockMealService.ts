@@ -123,6 +123,40 @@ export function createMockMealService(accountId: string): MealDataService {
       const value: Meal = { ...copy(input), loggedAt: new Date(input.loggedAt).toISOString(), id: uuid.v4(), revision: 1, symptoms: observations(input.symptoms), ingredients: rows, analysisNameReviews: [], suggestionReviews: [], nutrition: mockNutrition(rows, store().preferences.energyUnit), createdAt: now, updatedAt: now, deletedAt: null };
       record(value, "created"); store().saves.set(key, { payload, meal: copy(value) }); return copy(value);
     },
+    async copyMeal(id, changes, revision, key, options) {
+      check(options); MealPatchSchema.parse(map.mealChanges(changes));
+      if (!/^[A-Za-z0-9._:-]{1,128}$/.test(key)) fail(422, "INVALID_IDEMPOTENCY_KEY");
+      const payload = JSON.stringify({ id, revision, changes }), cacheKey = `copy:${id}:${key}`;
+      const saved = store().saves.get(cacheKey);
+      if (saved) {
+        if (saved.payload !== payload) fail(409, "IDEMPOTENCY_PAYLOAD_MISMATCH");
+        meal(saved.meal.id); return copy(saved.meal);
+      }
+      const old = meal(id); version(old.revision, revision);
+      if (changes.analysisReviews?.length) fail(422, "FEATURE_DEFERRED");
+      const requested = changes.ingredients ?? old.ingredients.map(row => ({ entryId: row.entryId, reuseSnapshot: true as const }));
+      const rows = ingredients(requested, old);
+      const nutrition = rows.length === old.ingredients.length && requested.every(row => "reuseSnapshot" in row)
+        ? copy(old.nutrition) : mockNutrition(rows, store().preferences.energyUnit);
+      const ids = new Map(rows.map(row => [row.entryId, uuid.v4()]));
+      for (const row of rows) row.entryId = ids.get(row.entryId)!;
+      for (const total of nutrition.nutrients) total.missingEntryIds = total.missingEntryIds.map(value => ids.get(value)!);
+      if (nutrition.gi.status === "unavailable") nutrition.gi.missingEntryIds = nutrition.gi.missingEntryIds.map(value => ids.get(value)!);
+      else nutrition.gi.evidenceEntryIds = nutrition.gi.evidenceEntryIds.map(value => ids.get(value)!);
+      nutrition.derivation.inputSnapshotIds = rows.flatMap(row => row.nutrients.map(value => value.id));
+      const imageIds = changes.imageIds ?? old.imageIds;
+      const images = new Map(imageIds.map(value => [value, old.imageIds.includes(value) ? uuid.v4() : value]));
+      const now = new Date().toISOString();
+      const { ingredients: _ingredients, symptoms: _symptoms, changeReason: _reason, analysisReviews: _reviews, ...metadata } = changes;
+      const value: Meal = { ...copy(old), ...metadata, id: uuid.v4(), revision: 1,
+        loggedAt: new Date(changes.loggedAt ?? now).toISOString(), ingredients: rows, nutrition,
+        symptoms: changes.symptoms ? observations(changes.symptoms, old) : copy(old.symptoms),
+        imageIds: imageIds.map(value => images.get(value)!),
+        imageAnalysisResults: old.imageAnalysisResults?.map(result => ({ ...copy(result), id: uuid.v4(), imageId: result.imageId ? images.get(result.imageId) ?? null : null, status: result.imageId && images.has(result.imageId) ? result.status : "outdated", copiedFromId: result.id, createdAt: now })),
+        createdAt: now, updatedAt: now, deletedAt: null };
+      if ((value.symptomsAnswer === "reported") !== !!value.symptoms.length) fail(422, "INVALID_SYMPTOMS");
+      record(value, "created"); store().saves.set(cacheKey, { payload, meal: copy(value) }); return copy(value);
+    },
     async listMeals(range = {}, options) { check(options); return page(store().meals.filter(row => row.deletedAt === null && (!range.from || Date.parse(row.loggedAt) >= Date.parse(range.from)) && (!range.to || Date.parse(row.loggedAt) < Date.parse(range.to))).sort((a, b) => Date.parse(b.loggedAt) - Date.parse(a.loggedAt) || b.id.localeCompare(a.id)), range); },
     async getMeal(id, options) { check(options); return copy(meal(id)); },
     async updateMeal(id, changes, revision, options) {
@@ -137,6 +171,7 @@ export function createMockMealService(accountId: string): MealDataService {
       const nutrition = allReused ? { ...copy(old.nutrition), derivation: { ...copy(old.nutrition.derivation), inputSnapshotIds: rows.map(row => row.id) } } : mockNutrition(rows, store().preferences.energyUnit);
       const { ingredients: _ingredients, symptoms: _symptoms, changeReason: _reason, analysisReviews: _reviews, ...metadata } = changes;
       const value: Meal = { ...copy(old), ...metadata, loggedAt: new Date(changes.loggedAt ?? old.loggedAt).toISOString(), ingredients: rows, symptoms: changes.symptoms ? observations(changes.symptoms, old) : copy(old.symptoms), revision: old.revision + 1, updatedAt: new Date().toISOString(), nutrition };
+      value.imageAnalysisResults = value.imageAnalysisResults?.map(result => ({ ...result, status: result.imageId && value.imageIds.includes(result.imageId) ? result.status : "outdated" }));
       record(value, "edited"); return copy(value);
     },
     async deleteMeal(id, revision, options) { check(options); const old = meal(id); version(old.revision, revision); record({ ...copy(old), deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), revision: old.revision + 1 }, "deleted"); },
