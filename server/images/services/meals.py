@@ -35,6 +35,17 @@ def attach_images(meal, identifiers):
 def enqueue_meal_image_deletion(meal):
     """Called inside the meal deletion transaction; historical attachments are included."""
     images = list(Image.objects.select_for_update().filter(meal=meal).order_by("id"))
+    enqueue_image_deletion(images)
+
+
+def enqueue_image_deletion(images):
+    """Revoke access and retain cleanup work within the caller's transaction."""
+    if any(
+        image.deleted_at is None and image.status == Image.Status.PROCESSING for image in images
+    ):
+        raise ApiConflict(
+            "ANALYSIS_IN_PROGRESS", "An image cannot be changed while analysis is in progress."
+        )
     now = timezone.now()
     Image.objects.filter(pk__in=[image.pk for image in images], deleted_at__isnull=True).update(
         deleted_at=now

@@ -331,7 +331,8 @@ def test_provider_mapping_is_keyed_and_retains_carb_semantics_and_gtin(monkeypat
     monkeypatch.setattr(provider, "search", search)
     assert provider.get_by_barcode("00077034085228", locale="en") == [normalized]
     assert queries == ["077034085228"]
-    assert len(SPEC["paths"]) == 14
+    assert len(SPEC["paths"]) == 15
+    assert set(SPEC["paths"]["/meals/{meal_id}/copy"]) == {"parameters", "post"}
 
 
 def test_volume_basis_uses_explicit_density_and_freezes_conversion_evidence():

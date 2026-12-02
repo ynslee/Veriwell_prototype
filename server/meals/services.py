@@ -12,13 +12,16 @@ from django.utils import timezone
 
 from accounts.models import AccountProfile
 from common.log_dates import log_date_too_old
+from images.models import Image
 from images.services import owner_transaction
 from images.services.meals import (
     attach_images,
+    enqueue_image_deletion,
     enqueue_meal_image_deletion,
     purge_image_deletions,
     validate_image_ids,
 )
+from images.services.results import meal_results
 from meals.calculations import ingredient_snapshot, summary
 from meals.catalogue import food_data, number
 from meals.contract import validate
@@ -258,6 +261,7 @@ def read_meal(meal: Meal, number_: int | None = None) -> dict[str, Any]:
         ],
         "ingredients": entries,
         "image_ids": list(rev.image_ids),
+        "image_analysis_results": meal_results(meal, rev.image_ids),
         "analysis_name_reviews": [],
         "suggestion_reviews": [],
         "nutrition": {
@@ -286,7 +290,15 @@ def append_revision(
 ) -> dict[str, Any]:
     previous = meal.current_revision if action != "created" else None
     number_ = 1 if action == "created" else meal.current_revision + 1
+    previous_images = (
+        MealRevision.objects.get(meal=meal, number=previous).image_ids if previous else []
+    )
     attach_images(meal, prepared["image_ids"])
+    if action == "edited":
+        removed = set(previous_images) - set(prepared["image_ids"])
+        enqueue_image_deletion(
+            list(Image.objects.select_for_update().filter(meal=meal, pk__in=removed).order_by("id"))
+        )
     rev = MealRevision.objects.create(
         user=meal.user,
         meal=meal,

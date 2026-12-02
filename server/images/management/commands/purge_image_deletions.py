@@ -4,6 +4,7 @@ from django.core.management.base import BaseCommand
 
 from accounts.models import AccountProfile
 from images.services.meals import purge_image_deletions
+from meals.copying import purge_abandoned_copies
 
 
 class Command(BaseCommand):
@@ -15,4 +16,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         owner = AccountProfile.objects.get(public_id=options["owner"])
         count = purge_image_deletions(owner)
-        self.stdout.write(f"Purged {count} pending image objects.")
+        copies = purge_abandoned_copies(owner)
+        self.stdout.write(
+            f"Purged {count} pending image objects; reconciled {copies} abandoned copies."
+        )
