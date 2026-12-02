@@ -36,6 +36,9 @@ class Image(models.Model):
         db_table = "images"
         constraints = [
             models.UniqueConstraint(
+                fields=("owner", "meal", "id"), name="image_owner_meal_id_unique"
+            ),
+            models.UniqueConstraint(
                 fields=("owner", "upload_id"), name="image_owner_upload_unique"
             ),
             models.CheckConstraint(condition=models.Q(size__gt=0), name="image_size_positive"),
@@ -68,3 +71,38 @@ class ImageDeletionJob(models.Model):
 
     class Meta:
         db_table = "image_deletion_jobs"
+
+
+class ImageAnalysisResult(models.Model):
+    """Frozen output, independent of editable ingredients and image retention.
+
+    A null image denotes an outdated result copied without its original attachment.
+    This is persistence for the analyzer interface, not an analysis execution path.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(AccountProfile, to_field="public_id", on_delete=models.CASCADE)
+    meal = models.ForeignKey("meals.Meal", on_delete=models.CASCADE, related_name="image_results")
+    image = models.ForeignKey(Image, null=True, on_delete=models.SET_NULL, related_name="results")
+    image_sha256 = models.CharField(max_length=64)
+    backend = models.CharField(max_length=120)
+    payload = models.JSONField()
+    copied_from_id = models.UUIDField(null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "image_analysis_results"
+
+
+class ImageCopyReservation(models.Model):
+    """Destination keys recorded before I/O, so interrupted copies can be erased."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(AccountProfile, to_field="public_id", on_delete=models.CASCADE)
+    storage_keys = models.JSONField(default=list)
+    expires_at = models.DateTimeField(db_index=True)
+    abandoned = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "image_copy_reservations"

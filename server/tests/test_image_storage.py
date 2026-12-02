@@ -41,7 +41,23 @@ def test_storage_preserves_bytes_and_private_metadata_using_the_same_key(s3):
     assert factory.call_args.kwargs["endpoint_url"] == "https://storage.example.test"
 
 
-@pytest.mark.parametrize("operation", ["put", "get", "delete"])
+def test_copy_duplicates_inside_private_storage_without_reading_or_moving_source(s3):
+    client, _ = s3
+    ImageStorage().copy("images/owner/source", "images/owner/copy", "image/png")
+    client.copy_object.assert_called_once_with(
+        Bucket="qa-private-images",
+        Key="images/owner/copy",
+        CopySource={"Bucket": "qa-private-images", "Key": "images/owner/source"},
+        MetadataDirective="REPLACE",
+        ContentType="image/png",
+        CacheControl="private, no-store",
+    )
+    client.get_object.assert_not_called()
+    client.put_object.assert_not_called()
+    client.delete_object.assert_not_called()
+
+
+@pytest.mark.parametrize("operation", ["put", "get", "delete", "copy"])
 @pytest.mark.parametrize("error_kind", ["client", "transport"])
 def test_storage_errors_are_mapped_to_retryable_service_unavailable(s3, operation, error_kind):
     client, _ = s3
@@ -52,7 +68,10 @@ def test_storage_errors_are_mapped_to_retryable_service_unavailable(s3, operatio
         else BotoCoreError()
     )
     getattr(client, f"{operation}_object").side_effect = error
-    args = ("images/key", b"data", "image/jpeg") if operation == "put" else ("images/key",)
+    args = {
+        "put": ("images/key", b"data", "image/jpeg"),
+        "copy": ("images/source", "images/destination", "image/jpeg"),
+    }.get(operation, ("images/key",))
     with pytest.raises(StorageUnavailable) as caught:
         getattr(storage, operation)(*args)
     assert caught.value.status_code == 503

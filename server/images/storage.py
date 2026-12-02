@@ -49,6 +49,20 @@ class ImageStorage:
         except (BotoCoreError, ClientError) as exc:
             raise StorageUnavailable() from exc
 
+    def copy(self, source_key: str, destination_key: str, content_type: str) -> None:
+        """Duplicate accepted bytes inside object storage; never move the source."""
+        try:
+            self.client.copy_object(
+                Bucket=self.bucket,
+                Key=destination_key,
+                CopySource={"Bucket": self.bucket, "Key": source_key},
+                MetadataDirective="REPLACE",
+                ContentType=content_type,
+                CacheControl="private, no-store",
+            )
+        except (BotoCoreError, ClientError) as exc:
+            raise StorageUnavailable() from exc
+
     def delete(self, key: str) -> None:
         try:
             self.client.delete_object(Bucket=self.bucket, Key=key)
