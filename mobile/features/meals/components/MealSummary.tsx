@@ -18,6 +18,7 @@ export function MealSummary({ model: m }: { model: MealFlow }) {
   const barColors = [colors.primary, colors.purple, colors.careTeam];
   return <>
     {!m.isMockMode && !!m.activeMeal.imageIds?.length ? <MealImages imageIds={m.activeMeal.imageIds} /> : null}
+    {m.viewed?.imageAnalysisResults?.some(result => result.status === "outdated") ? <Text testID="meal-image-analysis-outdated" variant="small" tone="muted">{t("meals:photo.editor.outdated")}</Text> : null}
     <Text variant="page-title">{m.activeMeal.name}</Text>
     <Text variant="body" tone="muted">{m.formatDateTime(m.activeMeal.measuredAt)}</Text>
     {m.previewLoading ? <ActivityIndicator accessibilityLabel={t("meals:search.loading")} /> : null}

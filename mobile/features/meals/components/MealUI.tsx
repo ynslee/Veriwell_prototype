@@ -26,8 +26,8 @@ export function MealField({ label, inset = false, error, inputRef, ...props }: T
       style={{ fontSize: inset ? typography["section-title"].size : typography.body.size, lineHeight: inset ? typography["section-title"].lineHeight : typography.body.lineHeight }} />
   </View>;
 }
-export function MealAction({ label, onPress, disabled, secondary = false }: { label: string; onPress: () => void; disabled?: boolean; secondary?: boolean }) {
-  return <PrimaryButton label={label} onPress={onPress} disabled={disabled} variant={secondary ? "secondary" : "primary"} />;
+export function MealAction({ label, onPress, disabled, secondary = false, testID }: { label: string; onPress: () => void; disabled?: boolean; secondary?: boolean; testID?: string }) {
+  return <PrimaryButton testID={testID} label={label} onPress={onPress} disabled={disabled} variant={secondary ? "secondary" : "primary"} />;
 }
 export function MealUseButton({ mealName, onPress }: { mealName: string; onPress: () => void }) {
   const { t } = useTranslation(["meals"]);

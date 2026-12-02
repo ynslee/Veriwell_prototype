@@ -3,6 +3,7 @@ import type { MealFlow } from "../hooks/useMealFlow";
 import { MealDetails } from "./LogMeal";
 import { MealAdvanced } from "./MealSummary";
 import { IngredientRows, MealAction, MealCard, MealField } from "./MealUI";
+import { MealImageEditor } from "./MealImageEditor";
 
 /** One editor for updating an existing record or adjusting a new copy. */
 export function MealEditor({ model: m }: { model: MealFlow }) {
@@ -11,6 +12,7 @@ export function MealEditor({ model: m }: { model: MealFlow }) {
   return <>
     <Text variant="small" tone="muted">{editing ? t("meals:editor.editDescription") : t("meals:editor.reuseDescription")}</Text>
     <MealDetails model={m} hint={editing ? t("meals:editor.editHint") : t("meals:editor.reuseHint")} />
+    <MealImageEditor model={m} />
     <MealCard>
       <Text variant="section-title">{t("meals:ingredients.editorCount", { count: m.session.draft.ingredients.length })}</Text>
       {!m.session.draft.ingredients.length ? <Text variant="small" tone="muted">{t("meals:ingredients.empty")}</Text> : null}

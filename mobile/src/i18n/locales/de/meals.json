@@ -229,6 +229,15 @@
     "saved": {
       "loading": "Mahlzeitenfoto wird geladen…",
       "error": "Das Mahlzeitenfoto konnte nicht geladen werden."
+    },
+    "editor": {
+      "title": "Mahlzeitfotos",
+      "empty": "Kein Bild. Deine Zutaten bleiben erhalten.",
+      "change": "Bild ändern",
+      "add": "Bild hinzufügen",
+      "keepIngredients": "Deine Zutaten bleiben erhalten, wenn du ein Foto behältst, änderst oder entfernst. Du kannst sie unten bearbeiten.",
+      "outdated": "Die vorherige Analyse bezieht sich auf ein früheres Bild. Deine Zutaten wurden beibehalten.",
+      "useImage": "Dieses Bild verwenden"
     }
   },
   "nutrition": {

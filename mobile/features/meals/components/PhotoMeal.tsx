@@ -32,8 +32,8 @@ export function PhotoMeal({ model: m }: { model: MealFlow }) {
     {m.photoIssue === "blocked" ? <MealAction secondary label={t("meals:photo.permissions.settingsAction")} onPress={() => { void m.openCameraSettings(); }} /> : null}
     {!photoForUpload ? <Text variant="small" tone="muted">{t("meals:photo.localNotice")}</Text> : null}
     <Text variant="body" tone="muted">{t(m.replacingPhoto ? "meals:photo.retake.replaceHint" : "meals:photo.manualHint")}</Text>
-    {!m.replacingPhoto ? <MealAction label={t("meals:photo.continueAction")} onPress={m.continuePhoto} disabled={!m.photo || m.photoPending || (!m.isMockMode && !m.uploadedPhotoId)} /> : null}
-    {m.isMockMode && !m.replacingPhoto ? <>
+    {!m.replacingPhoto ? <MealAction testID="meal-image-confirm" label={t(m.editingImage ? "meals:photo.editor.useImage" : "meals:photo.continueAction")} onPress={m.continuePhoto} disabled={!m.photo || m.photoPending || (!m.isMockMode && !m.uploadedPhotoId)} /> : null}
+    {m.isMockMode && !m.replacingPhoto && !m.editingImage ? <>
       <Text variant="caption" tone="muted">{t("meals:photo.demoAnalysisNotice")}</Text>
       <MealAction secondary label={t("meals:photo.analyseAction")} onPress={m.preparePhotoReview} disabled={!m.photo || m.photoPending} />
     </> : null}
