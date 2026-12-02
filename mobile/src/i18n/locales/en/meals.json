@@ -223,6 +223,15 @@
     "saved": {
       "loading": "Loading meal photo…",
       "error": "The meal photo could not be loaded."
+    },
+    "editor": {
+      "title": "Meal photos",
+      "empty": "No image. Your ingredients are kept.",
+      "change": "Change image",
+      "add": "Add image",
+      "keepIngredients": "Keeping, changing, or removing a photo keeps your ingredients. You can edit them below.",
+      "outdated": "The previous analysis describes an earlier image. Your ingredients were kept.",
+      "useImage": "Use this image"
     }
   },
   "nutrition": {

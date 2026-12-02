@@ -40,7 +40,7 @@ export function MealFlowScreen({ accountId, backend, initialMeal, onExit }: { ac
   return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
     <SafeAreaView edges={["top", "left", "right"]} className="bg-background px-screen-x pt-lg md:px-xxl lg:px-3xl">
       <Container maxWidth="form" className="flex-row items-center gap-sm">
-        <Pressable accessibilityRole="button" accessibilityLabel={m.t("meals:actions.back")} onPress={m.back} disabled={m.saving}
+        <Pressable testID="meal-back" accessibilityRole="button" accessibilityLabel={m.t("meals:actions.back")} onPress={m.back} disabled={m.saving}
           className={headerButtonClass}>
           <ArrowLeftIcon size={headerIconSize} color={colors.primary} />
         </Pressable>

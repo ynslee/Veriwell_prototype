@@ -223,6 +223,15 @@
     "saved": {
       "loading": "Ladataan aterian kuvaa…",
       "error": "Aterian kuvaa ei voitu ladata."
+    },
+    "editor": {
+      "title": "Ateriakuvat",
+      "empty": "Ei kuvaa. Ainesosat säilytetään.",
+      "change": "Vaihda kuva",
+      "add": "Lisää kuva",
+      "keepIngredients": "Kuvan säilyttäminen, vaihtaminen tai poistaminen säilyttää ainesosat. Voit muokata niitä alla.",
+      "outdated": "Aiempi analyysi koskee aiempaa kuvaa. Ainesosat säilytettiin.",
+      "useImage": "Käytä tätä kuvaa"
     }
   },
   "nutrition": {

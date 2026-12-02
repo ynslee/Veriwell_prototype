@@ -223,6 +223,15 @@
     "saved": {
       "loading": "Laddar måltidsfoto…",
       "error": "Måltidsfotot kunde inte laddas."
+    },
+    "editor": {
+      "title": "Måltidsbilder",
+      "empty": "Ingen bild. Dina ingredienser behålls.",
+      "change": "Byt bild",
+      "add": "Lägg till bild",
+      "keepIngredients": "Dina ingredienser behålls när du behåller, byter eller tar bort en bild. Du kan redigera dem nedan.",
+      "outdated": "Den tidigare analysen gäller en tidigare bild. Dina ingredienser behölls.",
+      "useImage": "Använd den här bilden"
     }
   },
   "nutrition": {

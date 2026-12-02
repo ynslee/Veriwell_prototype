@@ -22,16 +22,16 @@ export function PhotoMeal({ model: m }: { model: MealFlow }) {
     <Text variant="page-title">{t("meals:photo.title")}</Text>
     <Text variant="body" tone="muted">{t("meals:photo.description")}</Text>
     <PhotoPlaceholder model={m} />
-    <MealAction label={m.photo ? t("meals:photo.retakeAction") : t("meals:photo.takeAction")} onPress={() => { void m.takePhoto(); }} disabled={m.photoPending} />
-    <MealAction secondary label={t("meals:photo.galleryAction")} onPress={() => { void m.choosePhoto(); }} disabled={m.photoPending} />
-    {m.photo && !m.replacingPhoto ? <MealAction secondary label={t("meals:photo.removeAction")} onPress={m.removePhoto} disabled={m.photoPending} /> : null}
+    <MealAction testID="meal-image-camera" label={m.photo ? t("meals:photo.retakeAction") : t("meals:photo.takeAction")} onPress={() => { void m.takePhoto(); }} disabled={m.photoPending} />
+    <MealAction secondary testID="meal-image-gallery" label={t("meals:photo.galleryAction")} onPress={() => { void m.choosePhoto(); }} disabled={m.photoPending} />
+    {m.photo && !m.replacingPhoto ? <MealAction secondary testID="meal-image-discard-selection" label={t("meals:photo.removeAction")} onPress={m.removePhoto} disabled={m.photoPending} /> : null}
     {m.photoPending ? <View accessibilityLiveRegion="polite" className="gap-sm"><ActivityIndicator color={colors.primary} /><Text variant="small">{t("meals:photo.opening")}</Text></View> : null}
     {m.photoIssue ? <Text accessibilityRole="alert" variant="small" tone="danger">{t(m.photoIssue === "blocked" ? "meals:photo.permissions.blocked" : m.photoIssue === "denied" ? "meals:photo.permissions.denied" : m.photoIssue === "interrupted" ? "meals:photo.permissions.interrupted" : "meals:photo.permissions.error")}</Text> : null}
-    {m.photoIssue === "blocked" ? <MealAction secondary label={t("meals:photo.permissions.settingsAction")} onPress={() => { void m.openCameraSettings(); }} /> : null}
+    {m.photoIssue === "blocked" ? <MealAction secondary testID="meal-image-settings" label={t("meals:photo.permissions.settingsAction")} onPress={() => { void m.openCameraSettings(); }} /> : null}
     {m.photo && !m.isMockMode ? <ImageUpload photo={m.photo} uploadedImageId={m.uploadedPhotoId} onUploaded={m.onPhotoUploaded} /> : <Text variant="small" tone="muted">{t("meals:photo.localNotice")}</Text>}
     <Text variant="body" tone="muted">{t(m.replacingPhoto ? "meals:photo.retake.replaceHint" : "meals:photo.manualHint")}</Text>
-    {!m.replacingPhoto ? <MealAction label={t("meals:photo.continueAction")} onPress={m.continuePhoto} disabled={!m.photo || m.photoPending || (!m.isMockMode && !m.uploadedPhotoId)} /> : null}
-    {m.isMockMode && !m.replacingPhoto ? <>
+    {!m.replacingPhoto ? <MealAction testID="meal-image-confirm" label={t(m.editingImage ? "meals:photo.editor.useImage" : "meals:photo.continueAction")} onPress={m.continuePhoto} disabled={!m.photo || m.photoPending || (!m.isMockMode && !m.uploadedPhotoId)} /> : null}
+    {m.isMockMode && !m.replacingPhoto && !m.editingImage ? <>
       <Text variant="caption" tone="muted">{t("meals:photo.demoAnalysisNotice")}</Text>
       <MealAction secondary label={t("meals:photo.analyseAction")} onPress={m.preparePhotoReview} disabled={!m.photo || m.photoPending} />
     </> : null}
