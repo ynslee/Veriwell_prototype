@@ -1229,6 +1229,101 @@
           }
         }
       }
+    },
+    "/meals/{meal_id}/copy": {
+      "parameters": [
+        {
+          "name": "meal_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/UUID"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "copyMeal",
+        "summary": "Copy a saved meal with independent images and frozen ingredient snapshots",
+        "tags": [
+          "Meal logging"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meal"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[1-9][0-9]*\"$"
+                },
+                "description": "Current revision, quoted integer."
+              },
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          },
+          "default": {
+            "$ref": "#/components/responses/default"
+          },
+          "412": {
+            "$ref": "#/components/responses/412"
+          },
+          "428": {
+            "$ref": "#/components/responses/428"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealPatch"
+              }
+            }
+          }
+        },
+        "description": "No analysis is started. If-Match identifies the source revision. Unchanged ingredients may use reuse_snapshot; retained source images are duplicated in storage."
+      }
     }
   },
   "components": {
@@ -3710,6 +3805,12 @@
                 "type": "null"
               }
             ]
+          },
+          "image_analysis_results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoredImageAnalysisResult"
+            }
           }
         },
         "required": [
@@ -4595,6 +4696,65 @@
         },
         "required": [
           "error"
+        ],
+        "additionalProperties": true
+      },
+      "StoredImageAnalysisResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "image_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UUID"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "image_sha256": {
+            "$ref": "#/components/schemas/Sha256"
+          },
+          "backend": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "outdated"
+            ]
+          },
+          "copied_from_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UUID"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          }
+        },
+        "required": [
+          "id",
+          "image_id",
+          "image_sha256",
+          "backend",
+          "payload",
+          "status",
+          "copied_from_id",
+          "created_at"
         ],
         "additionalProperties": true
       }

@@ -465,6 +465,23 @@ class MealDetailView(MealAPIView):
         return Response(status=204)
 
 
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
+class MealCopyView(MealAPIView):
+    throttle_scope = "meal_write"
+
+    def post(self, request: Request, meal_id: UUID) -> Response:
+        from meals.copying import copy_meal
+
+        result = copy_meal(
+            self.profile,
+            meal_id,
+            request.data,
+            request.headers.get("If-Match"),
+            request.headers.get("Idempotency-Key"),
+        )
+        return self.answer(result, 201, location=f"/api/v1/meals/{result['id']}")
+
+
 def revision_data(row: MealRevision) -> dict[str, Any]:
     event = MealAuditEvent.objects.get(meal=row.meal, after_revision=row.number)
     return {

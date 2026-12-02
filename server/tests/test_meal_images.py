@@ -336,12 +336,29 @@ def test_edit_racing_meal_deletion_cannot_attach_an_image_to_a_deleted_meal(obje
     )
     assert (edited.status_code, deleted.status_code) in {(200, 412), (404, 204)}
     with owner_transaction(profile):
-        assert not ImageDeletionJob.objects.exists()
         if deleted.status_code == 204:
+            assert not ImageDeletionJob.objects.exists()
             assert Image.objects.get(pk=candidate.data["id"]).meal_id is None
             assert Image.objects.get(pk=old.data["id"]).purged_at is not None
             assert len(objects) == 1
         else:
             assert Meal.objects.get().deleted_at is None
             assert str(Image.objects.get(pk=candidate.data["id"]).meal_id) == created.data["id"]
+            assert list(ImageDeletionJob.objects.values_list("image_id", flat=True)) == [
+                Image.objects.get(pk=old.data["id"]).pk
+            ]
+            assert Image.objects.get(pk=old.data["id"]).deleted_at is not None
+            assert Image.objects.get(pk=old.data["id"]).purged_at is None
+            assert not AnalysisJob.objects.filter(image_id=old.data["id"]).exists()
             assert len(objects) == 2
+    assert owner.get(old["Location"]).status_code == 404
+    assert owner.get(f"{old['Location']}/content").status_code == 404
+    assert owner.get(candidate["Location"]).status_code == 200
+    if edited.status_code == 200:
+        assert owner.get(created["Location"]).data["image_ids"] == [candidate.data["id"]]
+        call_command("purge_image_deletions", owner=profile.public_id)
+        with owner_transaction(profile):
+            assert not ImageDeletionJob.objects.exists()
+            assert Image.objects.get(pk=old.data["id"]).purged_at is not None
+            candidate_key = Image.objects.get(pk=candidate.data["id"]).storage_key
+        assert objects == {candidate_key: image_bytes()}

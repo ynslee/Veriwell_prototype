@@ -13,6 +13,7 @@ urlpatterns = [
     path("meal-previews", views.MealPreviewView.as_view()),
     path("meals", views.MealCollectionView.as_view()),
     path("meals/<uuid:meal_id>", views.MealDetailView.as_view()),
+    path("meals/<uuid:meal_id>/copy", views.MealCopyView.as_view()),
     path("meals/<uuid:meal_id>/revisions", views.MealRevisionsView.as_view()),
     path("meals/<uuid:meal_id>/revisions/<int:revision>", views.MealRevisionView.as_view()),
     path("symptoms", views.SymptomsView.as_view()),
