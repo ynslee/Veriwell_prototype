@@ -76,6 +76,12 @@ export function useUpdateMeal(backend: MealBackend | undefined) {
     mutationFn: ({ mealId, changes, revision }: { mealId: string; changes: MealChanges; revision: number }) => required(backend).service.updateMeal(mealId, changes, revision),
     onSuccess: () => invalidateMeals(client, backend) });
 }
+export function useCopyMeal(backend: MealBackend | undefined) {
+  const client = useQueryClient();
+  return useMutation({ mutationKey: [...root(backend), "copy"], retry: false,
+    mutationFn: ({ mealId, changes, revision, idempotencyKey }: { mealId: string; changes: MealChanges; revision: number; idempotencyKey: string }) => required(backend).service.copyMeal(mealId, changes, revision, idempotencyKey),
+    onSuccess: () => invalidateMeals(client, backend) });
+}
 export function useDeleteMeal(backend: MealBackend | undefined) {
   const client = useQueryClient();
   return useMutation({ mutationKey: [...root(backend), "delete"], retry: false,

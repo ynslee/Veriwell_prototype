@@ -6,6 +6,7 @@ import { createMockMealService } from "../services/mockMealService";
 import { MealTestProvider, settleMeals, resetMockMeals } from "../__fixtures__/render";
 import { useMealFlow, type MealFlow } from "./useMealFlow";
 import type { MealBackend } from "./useMeals";
+import { pickMealPhoto } from "../__fixtures__/mealPhotos";
 
 jest.mock("../services/mealPhotos", () => jest.requireActual("../__fixtures__/mealPhotos"));
 
@@ -19,7 +20,7 @@ function addRice() { act(() => model.changeMetadata("name", "Lunch")); act(() =>
 beforeEach(() => { resetMockMeals(); backend = undefined; });
 afterEach(() => { act(() => renderer?.unmount()); jest.restoreAllMocks(); });
 
-it("saves an uploaded photo with its meal and preserves it when editing rather than reusing", async () => {
+it("saves an uploaded photo and retains its source ID for editing and reuse previews", async () => {
   const id = "916da53d-8017-4c77-a1f6-c0d80af4dbe9";
   const service = createMockMealService("hook-account");
   const original = service.save;
@@ -44,7 +45,8 @@ it("saves an uploaded photo with its meal and preserves it when editing rather t
   act(() => model.editSaved(saved));
   expect(model.session.draft.imageIds).toEqual([id]);
   act(() => model.reuse(saved));
-  expect(model.session.draft.imageIds).toEqual([]);
+  expect(model.session.draft.imageIds).toEqual([id]);
+  expect(model.session.draft.imageIds).not.toBe(saved.imageIds);
 });
 
 it("opens mock mode without login or HTTP and shares canonical records after remount", async () => {
@@ -173,4 +175,98 @@ it("keeps exact decimal amounts when units change, including repeating serving f
   act(() => model.changeUnit("g")); expect(model.grams).toBe(100.12345678);
   act(() => model.addPortion());
   expect(model.session.draft.ingredients[0].portion).toMatchObject({ kind: "defined", quantity: "1", measuredOverride: { quantity: "100.12345678", unit: "g" } });
+});
+
+it.each(["edit", "reuse"] as const)("stages image replacement only after confirmation and preserves ingredients in %s", async mode => {
+  await mount();
+  const saved = { ...model.session.saved[0], imageIds: ["source-image"] };
+  const before = JSON.stringify(saved);
+  act(() => mode === "edit" ? model.editSaved(saved) : model.reuse(saved));
+  const ingredients = JSON.stringify(model.session.draft.ingredients);
+  act(() => model.changeImage("source-image"));
+  expect(model.step).toBe("photo");
+  expect(model.editingImage).toBe(true);
+  jest.mocked(pickMealPhoto).mockResolvedValueOnce({ status: "cancelled" });
+  await act(async () => { await model.choosePhoto(); });
+  expect(model.session.draft.imageIds).toEqual(["source-image"]);
+  act(() => model.back());
+  expect(model.step).toBe("editor");
+  expect(model.session.draft.imageIds).toEqual(["source-image"]);
+  act(() => model.changeImage("source-image"));
+  await act(async () => { await model.choosePhoto(); });
+  act(() => model.onPhotoUploaded("new-image"));
+  expect(model.session.draft.imageIds).toEqual(["source-image"]);
+  act(() => model.continuePhoto());
+  expect(model.step).toBe("editor");
+  expect(model.session.draft.imageIds).toEqual(["new-image"]);
+  expect(JSON.stringify(model.session.draft.ingredients)).toBe(ingredients);
+  expect(model.analysing).toBe(false);
+  expect(model.suggestions).toEqual([]);
+  expect(JSON.stringify(saved)).toBe(before);
+  act(() => model.removeImage("new-image"));
+  expect(model.session.draft.imageIds).toEqual([]);
+  expect(JSON.stringify(model.session.draft.ingredients)).toBe(ingredients);
+  expect(model.canSave).toBe(true);
+  act(() => model.back());
+  expect(JSON.stringify(saved)).toBe(before);
+  expect(model.session.editor).toBeUndefined();
+});
+
+it("keeps the original attachment when an uploaded replacement is cancelled", async () => {
+  await mount();
+  const saved = { ...model.session.saved[0], imageIds: ["source-image"] };
+  act(() => model.editSaved(saved));
+  act(() => model.changeImage("source-image"));
+  await act(async () => { await model.choosePhoto(); });
+  act(() => model.onPhotoUploaded("unused-upload"));
+  act(() => model.back());
+  expect(model.session.draft.imageIds).toEqual(["source-image"]);
+  expect(model.uploadedPhotoId).toBeNull();
+  expect(model.photo).toBeNull();
+  expect(saved.imageIds).toEqual(["source-image"]);
+});
+
+it("uses copy rather than create/update, retains retry keys, and allocates new keys for distinct drafts", async () => {
+  const service = createMockMealService("hook-account");
+  backend = { accountId: "hook-account", service };
+  const copy = jest.spyOn(service, "copyMeal").mockRejectedValueOnce(Object.assign(new Error("Offline"), { kind: "network" }));
+  const create = jest.spyOn(service, "save"), update = jest.spyOn(service, "updateMeal");
+  await mount();
+  const saved = model.session.saved[0];
+  act(() => model.reuse(saved));
+  await act(async () => { await model.save(); });
+  expect(model.error).toBe("save");
+  await act(async () => { await model.save(); });
+  expect(copy.mock.calls[0][3]).toBe(copy.mock.calls[1][3]);
+  expect(copy.mock.calls[0][0]).toBe(saved.id);
+  expect(copy.mock.calls[0][2]).toBe(saved.revision);
+  expect(copy.mock.calls[0][1].ingredients).toEqual(saved.ingredients.map(row => ({ entryId: row.entryId, reuseSnapshot: true })));
+  const firstCopy = model.viewed!;
+  expect(firstCopy.id).not.toBe(saved.id);
+  act(() => model.reuse(saved));
+  await act(async () => { await model.save(); });
+  expect(copy.mock.calls[2][3]).not.toBe(copy.mock.calls[1][3]);
+  expect(model.viewed!.id).not.toBe(firstCopy.id);
+  expect(create).not.toHaveBeenCalled();
+  expect(update).not.toHaveBeenCalled();
+});
+
+it("keeps copy mode through a source revision conflict and explicit reload", async () => {
+  const service = createMockMealService("hook-account");
+  backend = { accountId: "hook-account", service };
+  const copy = jest.spyOn(service, "copyMeal");
+  await mount();
+  const saved = model.session.saved[0];
+  act(() => model.reuse(saved));
+  await service.updateMeal(saved.id, { notes: "Changed elsewhere" }, saved.revision);
+  await act(async () => { await model.save(); });
+  expect(model.error).toBe("conflict");
+  expect(model.session.editor?.mode).toBe("reuse");
+  await act(async () => { await model.reloadEditor(); });
+  expect(model.session.editor?.mode).toBe("reuse");
+  expect(model.session.editor?.original.revision).toBe(2);
+  await act(async () => { await model.save(); });
+  expect(copy.mock.calls[1][2]).toBe(2);
+  expect(copy.mock.calls[1][3]).not.toBe(copy.mock.calls[0][3]);
+  expect(model.viewed!.id).not.toBe(saved.id);
 });

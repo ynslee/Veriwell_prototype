@@ -8,10 +8,10 @@ import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { earliestLogDate, getMeasurementDateTimeInputs } from "../../../utils/date";
 import { customFoodNameSchema, mealNameSchema, photoDescriptionSchema, validateMealTimestamp } from "../schemas/mealEditor";
 import { analyseDemoPhoto } from "../services/mealDemo";
-import { beginMealEditor, cancelMealEditor, cookingMethod, confirmedDraft, defaultDefinition, draftFromSavedMeal, filterSavedMeals, loadMealSession, mealChanges, mealId, mealMetadataPatch, mergeReviewedPhotoIngredients, newMeal, nutritionDisplay, photoMealIngredients, portionFromFields, portionGrams, removeMealIngredient, toggleMealSymptom, unchangedSnapshot, upsertMealIngredient } from "../services/meals";
+import { beginMealEditor, cancelMealEditor, cookingMethod, confirmedDraft, defaultDefinition, draftFromSavedMeal, filterSavedMeals, loadMealSession, mealChanges, mealCopyChanges, mealId, mealMetadataPatch, mergeReviewedPhotoIngredients, newMeal, nutritionDisplay, photoMealIngredients, portionFromFields, portionGrams, removeMealIngredient, toggleMealSymptom, unchangedSnapshot, upsertMealIngredient } from "../services/meals";
 import { useMealPhoto } from "./useMealPhoto";
 import { useMealDebounce } from "./useMealDebounce";
-import { mealKeys, useFoodSearch, useMealBackend, useMealHistory, useMealPreview, useMealSymptoms, useNutritionDisplayPreferences, useSaveMeal, useUpdateMeal, useDeleteMeal, useUpdateNutritionPreferences, type MealBackend } from "./useMeals";
+import { mealKeys, useFoodSearch, useMealBackend, useMealHistory, useMealPreview, useMealSymptoms, useNutritionDisplayPreferences, useSaveMeal, useUpdateMeal, useCopyMeal, useDeleteMeal, useUpdateNutritionPreferences, type MealBackend } from "./useMeals";
 import type { Ingredient, MealSession, MealStep, PortionUnit } from "../editorTypes";
 import type { CookingMethod, Food, Meal, PortionDefinition, PortionInput } from "../types";
 import { foodNameMatchesExactly, localizeFood } from "../services/foodLanguage";
@@ -25,7 +25,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const history = useMealHistory(backend);
   const vocabulary = useMealSymptoms(backend);
   const preferences = useNutritionDisplayPreferences(backend);
-  const saveMutation = useSaveMeal(backend), updateMutation = useUpdateMeal(backend), deleteMutation = useDeleteMeal(backend), preferencesMutation = useUpdateNutritionPreferences(backend);
+  const saveMutation = useSaveMeal(backend), updateMutation = useUpdateMeal(backend), copyMutation = useCopyMeal(backend), deleteMutation = useDeleteMeal(backend), preferencesMutation = useUpdateNutritionPreferences(backend);
   const timePreferences = useTimePreferences();
   const [state, setSession] = useState(loadMealSession);
   const session = useMemo(() => ({ ...state, saved: history.data?.pages.flatMap(page => page.items) ?? [], showCalories: preferences.data?.componentCodes.includes("ENERC") ?? false }), [state, history.data, preferences.data]);
@@ -63,6 +63,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const photoActions = useMealPhoto(onPhotoSelected);
   const { photo } = photoActions;
   const [uploadedPhotoId, setUploadedPhotoId] = useState<string | null>(null);
+  const [attachmentTarget, setAttachmentTarget] = useState<string | null | undefined>(undefined);
   const [retakeOpen, setRetakeOpen] = useState(false);
   const [photoReplacement, setPhotoReplacement] = useState<{ origin: "photo-confirm" | "analysis"; reanalyse: boolean } | null>(null);
   const [photoDescription, setPhotoDescription] = useState("");
@@ -89,6 +90,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     if (retakeOpen) { setRetakeOpen(false); return; }
     photoActions.cancelPending();
     if (photoReplacement && step === "photo") setPhotoReplacement(null);
+    if (attachmentTarget !== undefined && step === "photo") { photoActions.remove(); setUploadedPhotoId(null); setAttachmentTarget(undefined); }
     operation.current++;
     Keyboard.dismiss();
     if (pendingDelete) { if (!savingRef.current) setPendingDelete(null); return; }
@@ -201,7 +203,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   }
   function removeIngredient(id: string) { updateDraft({ ingredients: removeMealIngredient(sessionRef.current.draft.ingredients, id) }); }
   function onPhotoSelected() {
-    if (uploadedPhotoId) updateDraft({ imageIds: (sessionRef.current.draft.imageIds ?? []).filter(id => id !== uploadedPhotoId) });
+    if (uploadedPhotoId && attachmentTarget === undefined) updateDraft({ imageIds: (sessionRef.current.draft.imageIds ?? []).filter(id => id !== uploadedPhotoId) });
     setUploadedPhotoId(null);
     operation.current++; setAnalysing(false); setError(null);
     if (photoReplacement) {
@@ -221,10 +223,23 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     setPhotoDescription(""); setConfirmedPhotoDescription(""); setSuggestions([]);
   }
   function removePhoto() {
-    if (uploadedPhotoId) updateDraft({ imageIds: (sessionRef.current.draft.imageIds ?? []).filter(id => id !== uploadedPhotoId) });
+    if (uploadedPhotoId && attachmentTarget === undefined) updateDraft({ imageIds: (sessionRef.current.draft.imageIds ?? []).filter(id => id !== uploadedPhotoId) });
     setUploadedPhotoId(null);
     photoActions.remove(); operation.current++; setAnalysing(false);
     setPhotoDescription(""); setConfirmedPhotoDescription(""); setSuggestions([]);
+  }
+  function changeImage(id: string | null) {
+    photoActions.remove(); setUploadedPhotoId(null); setAttachmentTarget(id); go("photo");
+  }
+  function removeImage(id: string) {
+    updateDraft({ imageIds: (sessionRef.current.draft.imageIds ?? []).filter(value => value !== id) });
+  }
+  function continuePhoto() {
+    if (attachmentTarget === undefined) { go("search"); return; }
+    if (!uploadedPhotoId || photoActions.pending) return;
+    const ids = sessionRef.current.draft.imageIds ?? [];
+    updateDraft({ imageIds: attachmentTarget === null ? [...ids, uploadedPhotoId] : ids.map(id => id === attachmentTarget ? uploadedPhotoId : id) });
+    back();
   }
   function preparePhotoReview() {
     if (!appConfig.useMocks || !photo || analysing) return;
@@ -284,7 +299,12 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
       const current = sessionRef.current, editing = current.editor?.mode === "edit";
       let meal: Meal;
       if (editing && current.editor) meal = await updateMutation.mutateAsync({ mealId: current.editor.original.id, revision: current.editor.original.revision, changes: mealChanges(current.draft) });
-      else {
+      else if (current.editor?.mode === "reuse") {
+        const changes = mealCopyChanges(current.draft), original = current.editor.original;
+        const fingerprint = JSON.stringify({ draftId: current.draft.id, sourceId: original.id, revision: original.revision, changes });
+        if (pendingSave.current?.fingerprint !== fingerprint) pendingSave.current = { fingerprint, key: mealId() };
+        meal = await copyMutation.mutateAsync({ mealId: original.id, changes, revision: original.revision, idempotencyKey: pendingSave.current.key });
+      } else {
         const draft = confirmedDraft(current.draft), fingerprint = JSON.stringify({ id: current.draft.id, draft });
         if (pendingSave.current?.fingerprint !== fingerprint) pendingSave.current = { fingerprint, key: mealId() };
         meal = await saveMutation.mutateAsync({ draft, idempotencyKey: pendingSave.current.key });
@@ -320,19 +340,19 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     finally { savingRef.current = false; if (mounted.current) setSaving(false); }
   }
   function startNew() { setNameAttempted(false); setTouchedDateTime({ date: false, time: false }); const draft = newMeal(); commit({ ...cancelMealEditor(sessionRef.current), draft }); setMetadata({ name: draft.name, ...getMeasurementDateTimeInputs(draft.measuredAt) }); setViewed(null); setAdvanced(false); removePhoto(); setSuggestions([]); setTrail([]); setStep("log"); }
-  function openEditor(meal: Meal, mode: "edit" | "reuse") { setNameAttempted(false); setTouchedDateTime({ date: false, time: false }); const next = beginMealEditor(sessionRef.current, meal, mode); editorViewed.current = viewed; commit(next); setMetadata({ name: next.draft.name, ...getMeasurementDateTimeInputs(next.draft.measuredAt) }); setViewed(null); setAdvanced(false); removePhoto(); setSuggestions([]); go("editor"); }
+  function openEditor(meal: Meal, mode: "edit" | "reuse") { setNameAttempted(false); setTouchedDateTime({ date: false, time: false }); const next = beginMealEditor(sessionRef.current, meal, mode); editorViewed.current = viewed; commit(next); setMetadata({ name: next.draft.name, ...getMeasurementDateTimeInputs(next.draft.measuredAt) }); setViewed(null); setAdvanced(false); photoActions.remove(); setUploadedPhotoId(null); setAttachmentTarget(undefined); setSuggestions([]); go("editor"); }
   async function reloadEditor() {
     const id = sessionRef.current.editor?.original.id ?? pendingDelete?.id;
     if (!backend || !id || savingRef.current) return;
     const current = ++operation.current;
-    try { const meal = await backend.service.getMeal(id); if (mounted.current && current === operation.current) { if (pendingDelete) { setPendingDelete(meal); setError(null); } else openEditor(meal, "edit"); } }
+    try { const meal = await backend.service.getMeal(id); if (mounted.current && current === operation.current) { if (pendingDelete) { setPendingDelete(meal); setError(null); } else openEditor(meal, sessionRef.current.editor?.mode ?? "edit"); } }
     catch { if (mounted.current) setError("save"); }
   }
   function finishIngredients() { if (sessionRef.current.editor) back(); else { setViewed(null); go("summary"); } }
   function review() { setViewed(null); go("summary"); }
   const activeMeal = viewed && step === "summary" ? draftFromSavedMeal(viewed) : session.draft;
-  const original = session.editor?.mode === "edit" ? session.editor.original : undefined;
-  const frozenNutrition = viewed && step === "summary" ? viewed.nutrition : original && original.ingredients.length === activeMeal.ingredients.length && activeMeal.ingredients.every(unchangedSnapshot) ? original.nutrition : undefined;
+  const original = session.editor?.original;
+  const frozenNutrition = viewed && step === "summary" ? viewed.nutrition : original && original.ingredients.length === activeMeal.ingredients.length && activeMeal.ingredients.every(row => unchangedSnapshot(session.editor?.mode === "reuse" && row.original ? { ...row, id: row.original.entryId } : row)) ? original.nutrition : undefined;
   const previewInput = useMemo(() => { try { return !frozenNutrition && metadataValid && activeMeal.ingredients.length ? confirmedDraft(activeMeal) : undefined; } catch { return undefined; } }, [activeMeal, frozenNutrition, metadataValid]);
   const settledPreview = useMealDebounce(previewInput);
   const previewCurrent = JSON.stringify(settledPreview) === JSON.stringify(previewInput);
@@ -372,8 +392,8 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     morePreparedFoods: preparationCurrent && preparedFoods.hasNextPage, loadMorePreparedFoods: preparedFoods.fetchNextPage, partialPreparedFoods: preparedFoods.data?.pages.some(page => page.partial),
     photo, uploadedPhotoId, onPhotoUploaded: (id: string) => {
       setUploadedPhotoId(id);
-      updateDraft({ imageIds: [...new Set([...(sessionRef.current.draft.imageIds ?? []), id])] });
-    }, takePhoto: () => photoActions.choose("camera"), choosePhoto: () => photoActions.choose("gallery"), removePhoto, photoPending: photoActions.pending, photoIssue: photoActions.issue, reportPhotoError: photoActions.reportPreviewError, openCameraSettings: photoActions.settings, continuePhoto: () => go("search"), photoDescription, setPhotoDescription, confirmedPhotoDescription, photoDescriptionValid: photoDescriptionSchema.safeParse(photoDescription).success, preparePhotoReview, requestRetakePhoto, retakePhoto, retakeOpen, closeRetake: () => setRetakeOpen(false), replacingPhotoOnly: !!photoReplacement && !photoReplacement.reanalyse, replacingPhoto: !!photoReplacement, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
+      if (attachmentTarget === undefined) updateDraft({ imageIds: [...new Set([...(sessionRef.current.draft.imageIds ?? []), id])] });
+    }, takePhoto: () => photoActions.choose("camera"), choosePhoto: () => photoActions.choose("gallery"), removePhoto, photoPending: photoActions.pending, photoIssue: photoActions.issue, reportPhotoError: photoActions.reportPreviewError, openCameraSettings: photoActions.settings, continuePhoto, changeImage, removeImage, editingImage: attachmentTarget !== undefined, photoDescription, setPhotoDescription, confirmedPhotoDescription, photoDescriptionValid: photoDescriptionSchema.safeParse(photoDescription).success, preparePhotoReview, requestRetakePhoto, retakePhoto, retakeOpen, closeRetake: () => setRetakeOpen(false), replacingPhotoOnly: !!photoReplacement && !photoReplacement.reanalyse, replacingPhoto: !!photoReplacement, analysing, analyse, suggestions, setSuggestions, acceptPhoto,
     advanced, setAdvanced, giOpen, setGiOpen, caloriesOpen, setCaloriesOpen,
     preferencesSaving: preferencesMutation.isPending,
     toggleCalories: async (enabled = !session.showCalories) => {
