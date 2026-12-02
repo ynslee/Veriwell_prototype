@@ -1,9 +1,9 @@
 import { createDemoMeals, demoFoods } from "../../../fixtures/meals";
 import { validateMealTimestamp } from "../schemas/mealEditor";
 import { getMeasurementDateTimeInputs } from "../../../utils/date";
-import { beginMealEditor, cancelMealEditor, confirmedDraft, defaultDefinition, draftFromSavedMeal, loadMealSession, mealChanges, mealMetadataPatch, newMeal, nutritionDisplay, portionFromFields, portionGrams, upsertMealIngredient } from "./meals";
+import { beginMealEditor, cancelMealEditor, confirmedDraft, defaultDefinition, draftFromSavedMeal, loadMealSession, mealChanges, mealCopyChanges, mealMetadataPatch, newMeal, nutritionDisplay, portionFromFields, portionGrams, upsertMealIngredient } from "./meals";
 
-it("keeps uploaded image IDs in meal saves/edits but does not copy them when reusing a meal", () => {
+it("keeps uploaded IDs in saves and inherited source IDs in reusable drafts for server copying", () => {
   const id = "916da53d-8017-4c77-a1f6-c0d80af4dbe9";
   const ingredients = upsertMealIngredient([], demoFoods[0], { kind: "measured", quantity: "100", unit: "g" }, "raw");
   const draft = { ...newMeal(), name: "Photo meal", ingredients, imageIds: [id] };
@@ -12,7 +12,38 @@ it("keeps uploaded image IDs in meal saves/edits but does not copy them when reu
   const meal = { ...createDemoMeals()[0], imageIds: [id] };
   expect(draftFromSavedMeal(meal).imageIds).toEqual([id]);
   expect(beginMealEditor(loadMealSession(), meal, "edit").draft.imageIds).toEqual([id]);
-  expect(beginMealEditor(loadMealSession(), meal, "reuse").draft.imageIds).toEqual([]);
+  const reused = beginMealEditor(loadMealSession(), meal, "reuse");
+  expect(reused.draft.imageIds).toEqual([id]);
+  expect(reused.draft.imageIds).not.toBe(meal.imageIds);
+  reused.draft.imageIds!.splice(0, 1);
+  expect(meal.imageIds).toEqual([id]);
+});
+
+it("copies frozen ingredients using source entry IDs even when catalogue IDs are unavailable", () => {
+  const source = createDemoMeals()[0];
+  source.ingredients[0].foodId = null;
+  source.ingredients[0].sourceRecordId = null;
+  const before = JSON.stringify(source);
+  const { draft } = beginMealEditor(loadMealSession(), source, "reuse");
+  expect(draft.ingredients[0].id).not.toBe(source.ingredients[0].entryId);
+  const changes = mealCopyChanges(draft);
+  expect(changes.ingredients).toEqual(source.ingredients.map(row => ({ entryId: row.entryId, reuseSnapshot: true })));
+  draft.ingredients[0].original!.nutrients[0].per100Value = "999";
+  expect(JSON.stringify(source)).toBe(before);
+});
+
+it.each(["keep", "replace", "remove"])("keeps edited portions in a copy with %s image", imageMode => {
+  const source = { ...createDemoMeals()[0], imageIds: ["source-image"] };
+  const before = JSON.stringify(source);
+  const { draft } = beginMealEditor(loadMealSession(), source, "reuse");
+  const row = draft.ingredients[0];
+  const ingredients = upsertMealIngredient(draft.ingredients, demoFoods[0], { kind: "measured", quantity: "175", unit: "g" }, "steamed", row.id);
+  const imageIds = imageMode === "keep" ? draft.imageIds : imageMode === "replace" ? ["new-image"] : [];
+  const changes = mealCopyChanges({ ...draft, ingredients, imageIds });
+  expect(changes.imageIds).toEqual(imageIds);
+  expect(changes.ingredients?.[0]).toMatchObject({ entryId: row.id, portion: { kind: "measured", quantity: "175", unit: "g" }, cookingMethod: "steamed" });
+  expect(changes.ingredients?.slice(1)).toEqual(source.ingredients.slice(1).map(item => ({ entryId: item.entryId, reuseSnapshot: true })));
+  expect(JSON.stringify(source)).toBe(before);
 });
 
 it("starts with unfinished fields and confirms only a valid draft", () => {

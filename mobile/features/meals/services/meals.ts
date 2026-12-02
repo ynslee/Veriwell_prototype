@@ -74,8 +74,7 @@ export function beginMealEditor(session: MealSession, meal: Meal, mode: "edit" |
     draft.id = mealId(); draft.measuredAt = new Date().toISOString(); draft.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     draft.ingredients = draft.ingredients.map(item => ({ ...item, id: mealId() }));
     draft.notes = ""; draft.symptoms = []; draft.symptomsAnswer = "unanswered";
-    // Reusing food/portions must not move another meal's private images.
-    draft.imageIds = [];
+    // These are preview/source IDs; the copy endpoint duplicates retained objects on save.
   }
   return { ...session, draft, editor: { mode, original: meal, previousDraft: session.editor?.previousDraft ?? session.draft } };
 }
@@ -111,6 +110,14 @@ export function mealChanges(draft: EditorDraft): MealChanges {
     symptomsAnswer: draft.symptoms.length ? "reported" : draft.symptomsAnswer, symptoms: draft.symptoms.map(symptomCode => ({ symptomCode })),
     ingredients: draft.ingredients.map(row => unchangedSnapshot(row) ? { entryId: row.id, reuseSnapshot: true } : ingredientInput(row)),
     imageIds: [...(draft.imageIds ?? [])] };
+}
+export function mealCopyChanges(draft: EditorDraft): MealChanges {
+  return mealChanges({ ...draft, ingredients: draft.ingredients.map(row => {
+    const original = row.original;
+    return original && unchangedSnapshot({ ...row, id: original.entryId })
+      ? { ...row, id: original.entryId }
+      : row;
+  }) });
 }
 /** Read the server's frozen values. Never calculate live nutrient totals in the editor. */
 export function nutritionDisplay(summary?: NutritionSummary) {
