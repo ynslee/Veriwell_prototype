@@ -69,5 +69,9 @@ BEGIN
     IF to_regclass('image_deletion_jobs') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE image_deletion_jobs TO veriwell_app;
     END IF;
+    IF to_regclass('image_analysis_results') IS NOT NULL THEN
+      GRANT SELECT, INSERT ON TABLE image_analysis_results TO veriwell_app;
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE image_copy_reservations TO veriwell_app;
+    END IF;
   END IF;
 END $$;
