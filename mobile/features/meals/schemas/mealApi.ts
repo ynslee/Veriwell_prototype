@@ -440,6 +440,17 @@ export const NutritionSummarySchema = z.object({
   warnings: z.array(z.string()),
 }).passthrough();
 
+export const StoredImageAnalysisResultSchema = z.object({
+  id: UUIDSchema,
+  image_id: z.union([UUIDSchema, z.null()]),
+  image_sha256: Sha256Schema,
+  backend: z.string(),
+  payload: z.record(z.string(), z.unknown()),
+  status: z.enum(["current", "outdated"]),
+  copied_from_id: z.union([UUIDSchema, z.null()]),
+  created_at: TimestampSchema,
+}).passthrough();
+
 export const MealSchema = z.object({
   id: UUIDSchema,
   revision: z.number().finite().int().min(1),
@@ -452,22 +463,13 @@ export const MealSchema = z.object({
   symptoms: z.array(SymptomObservationSchema),
   ingredients: z.array(IngredientSnapshotSchema),
   image_ids: z.array(UUIDSchema),
-  image_analysis_results: z.array(z.object({
-    id: UUIDSchema,
-    image_id: UUIDSchema.nullable(),
-    image_sha256: Sha256Schema,
-    backend: z.string(),
-    payload: z.record(z.string(), z.unknown()),
-    status: z.enum(["current", "outdated"]),
-    copied_from_id: UUIDSchema.nullable(),
-    created_at: TimestampSchema,
-  }).passthrough()).optional(),
   analysis_name_reviews: z.array(AnalysisNameReviewSchema),
   suggestion_reviews: z.array(SuggestionReviewSchema),
   nutrition: NutritionSummarySchema,
   created_at: TimestampSchema,
   updated_at: TimestampSchema,
   deleted_at: z.union([TimestampSchema, z.null()]),
+  image_analysis_results: z.array(StoredImageAnalysisResultSchema).optional(),
 }).passthrough();
 
 export const MealPreviewSchema = z.object({
