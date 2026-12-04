@@ -4,6 +4,83 @@ import { renderAuthenticatedApp } from "../../test-utils/renderApp";
 import { API, createHandlers, json } from "../../test-utils/network/handlers";
 import { server } from "../../test-utils/network/server";
 import { requestGate } from "../../test-utils/requestGate";
+import { tag } from "../../test-utils/network/fixtures";
+
+it("saves custom tags before a reading and finds them again after restarting the app", async () => {
+  const api = createHandlers();
+  const savedTag = { ...tag, id: "00000000-0000-4000-8000-000000000201", name: "Before walk" };
+  const catalog = [{ ...tag, usage_count: 0, recent_usage_count: 0 }];
+  let tagWrites = 0;
+  server.use(...api.handlers);
+  server.use(
+    http.get(`${API}/api/v1/tags`, () => json("tagPage", { items: catalog, next_cursor: null })),
+    http.post(`${API}/api/v1/tags`, async ({ request }) => {
+      expect(await request.json()).toEqual({ name: savedTag.name });
+      expect(request.headers.get("Authorization")).toBe("Bearer synthetic-access");
+      tagWrites++;
+      catalog.push({ ...savedTag, usage_count: 0, recent_usage_count: 0 });
+      return json("tag", savedTag, 201);
+    })
+  );
+  const user = userEvent.setup();
+  const app = await renderAuthenticatedApp();
+  await user.press(await screen.findByRole("button", { name: "Add your first glucose measurement" }));
+  await user.press(await screen.findByRole("button", { name: "See more tags" }));
+  await user.type(screen.getByLabelText("Search glucose tags"), savedTag.name);
+  await user.press(screen.getByRole("button", { name: "Create glucose tag" }));
+  await user.press(screen.getByRole("button", { name: "Save new tag" }));
+  expect(await screen.findByRole("checkbox", { name: "Select tag Before walk" })).toBeChecked();
+  expect(tagWrites).toBe(1);
+  expect(api.requests).toEqual([]);
+  await app.unmount();
+
+  await renderAuthenticatedApp();
+  await user.press(await screen.findByRole("button", { name: "Add your first glucose measurement" }));
+  await user.type(await screen.findByLabelText("Blood glucose value"), "6.4");
+  await user.press(screen.getByRole("button", { name: "Fasting" }));
+  await user.press(screen.getByRole("button", { name: "See more tags" }));
+  await user.type(screen.getByLabelText("Search glucose tags"), "bEfOrE");
+  await user.press(await screen.findByRole("checkbox", { name: "Select tag Before walk" }));
+  await user.press(screen.getByRole("button", { name: "Apply glucose tags" }));
+  await user.press(screen.getByRole("button", { name: "Save glucose measurement" }));
+  await screen.findByRole("button", { name: "View glucose history" });
+  expect(api.requests.filter(request => request.path === "/glucose-entries")).toMatchObject([
+    { method: "POST", body: { tag_ids: [savedTag.id] } }
+  ]);
+  expect(tagWrites).toBe(1);
+});
+
+it("waits for tag creation and keeps a failed tag available for explicit retry", async () => {
+  const gate = requestGate();
+  let attempts = 0;
+  server.use(http.post(`${API}/api/v1/tags`, async () => {
+    attempts++;
+    if (attempts === 1) { await gate.response; return HttpResponse.error(); }
+    return json("tag", { ...tag, name: "Before walk" }, 201);
+  }));
+  const user = userEvent.setup();
+  try {
+    await renderAuthenticatedApp();
+    await user.press(await screen.findByRole("button", { name: "Add your first glucose measurement" }));
+    await user.press(await screen.findByRole("button", { name: "See more tags" }));
+    await user.type(screen.getByLabelText("Search glucose tags"), "Before walk");
+    await user.press(screen.getByRole("button", { name: "Create glucose tag" }));
+    await user.press(screen.getByRole("button", { name: "Save new tag" }));
+    expect(screen.getByRole("button", { name: "Save new tag" })).toBeDisabled();
+    await user.press(screen.getByRole("button", { name: "Save new tag" }));
+    gate.release();
+    expect(await screen.findByText("Could not reach the VeriWell API.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Save new tag" })).toBeEnabled();
+    expect(screen.queryByRole("checkbox", { name: "Select tag Before walk" })).not.toBeOnTheScreen();
+    expect(attempts).toBe(1);
+    // Keep the catalog unavailable after a successful retry to check that a read
+    // failure cannot turn the completed write into a failed tag creation.
+    server.use(http.get(`${API}/api/v1/tags`, () => HttpResponse.error()));
+    await user.press(screen.getByRole("button", { name: "Save new tag" }));
+    expect(await screen.findByRole("checkbox", { name: "Select tag Before walk" })).toBeChecked();
+    expect(attempts).toBe(2);
+  } finally { gate.release(); }
+});
 
 it("validates a reading before sending it, then saves its context, tag and notes and returns to Today", async () => {
   const api = createHandlers();

@@ -530,7 +530,7 @@ describe("glucose forms", () => {
     act(() => button("Cancel tag action").props.onPress());
     expect(input("Search glucose tags").props.value).toBe("Before walk");
     act(() => button("Create glucose tag").props.onPress());
-    act(() => button("Save new tag").props.onPress());
+    await act(async () => button("Save new tag").props.onPress());
     expect(button("Select tag Before walk").props.accessibilityState.checked).toBe(true);
     act(() => button("Close tag picker").props.onPress());
     expect(state.tags.some((tag) => tag.name === "Before walk")).toBe(true);
@@ -564,7 +564,7 @@ describe("glucose forms", () => {
     act(() => input("Search glucose tags").props.onChangeText("After walk 2"));
     expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Special characters are not allowed")).toBe(false);
     act(() => button("Create glucose tag").props.onPress());
-    act(() => button("Save new tag").props.onPress());
+    await act(async () => button("Save new tag").props.onPress());
     expect(state.tags.some((tag) => tag.name === "After walk 2")).toBe(true);
     expect(button("Select tag After walk 2").props.accessibilityState.checked).toBe(true);
   });

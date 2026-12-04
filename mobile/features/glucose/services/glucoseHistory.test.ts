@@ -17,6 +17,19 @@ function makeApi(): GlucoseEntriesApi {
   };
 }
 
+it("creates a reusable tag through the API without submitting a reading", async () => {
+  const api = makeApi();
+  jest.mocked(api.createTag).mockResolvedValue({
+    id: tagId, name: "Before walk", archived_at: null,
+    created_at: entry.created_at, updated_at: entry.updated_at
+  });
+  await expect(createGlucoseHistoryService(api).createTag("  Before   walk  ")).resolves.toEqual({
+    id: tagId, name: "Before walk", usageCount: 0, recentUsageCount: 0
+  });
+  expect(api.createTag).toHaveBeenCalledWith("Before walk");
+  expect(api.create).not.toHaveBeenCalled();
+});
+
 it("preserves canonical precision and resolves archived tag names across bounded pages", async () => {
   const api = makeApi();
   const signal = new AbortController().signal;

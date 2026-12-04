@@ -18,7 +18,7 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
         <Container maxWidth="dashboard" className="flex-row items-stretch px-xs">
           {state.routes.map((route, index) => {
             const { options } = descriptors[route.key];
-            // Expo Router translates href:null into display:none for hidden routes.
+            // Menu destinations remain routable without a visible tab button.
             if (StyleSheet.flatten(options.tabBarItemStyle)?.display === "none") return null;
             const focused = state.index === index;
             const color = focused ? options.tabBarActiveTintColor ?? colors.primary

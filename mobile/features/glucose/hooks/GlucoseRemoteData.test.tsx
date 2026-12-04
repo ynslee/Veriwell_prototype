@@ -30,7 +30,7 @@ it("loads server history without demo records and follows the next cursor", asyn
   const listPage = jest.fn()
     .mockResolvedValueOnce({ measurements: [first], nextCursor: "cursor-2" })
     .mockResolvedValueOnce({ measurements: [first, older], nextCursor: null });
-  await render({ accountId: "user-a", service: { listTags: jest.fn().mockResolvedValue([]), listPage, submit: jest.fn(), update: jest.fn(), remove: jest.fn() } });
+  await render({ accountId: "user-a", service: { createTag: jest.fn(), listTags: jest.fn().mockResolvedValue([]), listPage, submit: jest.fn(), update: jest.fn(), remove: jest.fn() } });
   expect(state.measurements).toEqual([first]);
   expect(state.hasMoreHistory).toBe(true);
   await act(async () => { await state.loadMoreHistory(); await tick(); });
@@ -42,7 +42,7 @@ it("loads server history without demo records and follows the next cursor", asyn
 it("exposes a read failure without pretending that history is empty or loading mock records", async () => {
   const listPage = jest.fn().mockRejectedValueOnce(new Error("Offline"))
     .mockResolvedValueOnce({ measurements: [first], nextCursor: null });
-  await render({ accountId: "user-a", service: { listTags: jest.fn().mockResolvedValue([]), listPage, submit: jest.fn(), update: jest.fn(), remove: jest.fn() } });
+  await render({ accountId: "user-a", service: { createTag: jest.fn(), listTags: jest.fn().mockResolvedValue([]), listPage, submit: jest.fn(), update: jest.fn(), remove: jest.fn() } });
   expect(state.historyLoading).toBe(false);
   expect(state.historyError).toBe("Offline");
   expect(state.measurements).toEqual([]);
@@ -56,7 +56,7 @@ it("refreshes history only after a completed write and retains its success if re
   const listPage = jest.fn().mockResolvedValueOnce({ measurements: [first], nextCursor: null })
     .mockRejectedValueOnce(new Error("Refresh unavailable"));
   const submit = jest.fn().mockResolvedValue(newer);
-  await render({ accountId: "user-a", service: { listTags: jest.fn().mockResolvedValue([]), listPage, submit, update: jest.fn(), remove: jest.fn() } });
+  await render({ accountId: "user-a", service: { createTag: jest.fn(), listTags: jest.fn().mockResolvedValue([]), listPage, submit, update: jest.fn(), remove: jest.fn() } });
   await act(async () => { await expect(state.submitMeasurement(newer)).resolves.toEqual(newer); await tick(); });
   expect(submit).toHaveBeenCalledTimes(1);
   expect(listPage).toHaveBeenCalledTimes(2);
@@ -72,7 +72,7 @@ it("updates and removes remote entries only after the API confirms each write", 
     .mockResolvedValue({ measurements: [], nextCursor: null });
   const update = jest.fn().mockResolvedValue(updated);
   const remove = jest.fn().mockResolvedValue(undefined);
-  await render({ accountId: "user-a", service: { listTags: jest.fn().mockResolvedValue([]), listPage, submit: jest.fn(), update, remove } });
+  await render({ accountId: "user-a", service: { createTag: jest.fn(), listTags: jest.fn().mockResolvedValue([]), listPage, submit: jest.fn(), update, remove } });
 
   await act(async () => { await state.updateMeasurement(first.id, { value: 125 }); await tick(); });
   expect(update).toHaveBeenCalledWith(first, { value: 125 });
@@ -89,6 +89,7 @@ it("does not repopulate a disposed account cache when a pending save finishes", 
   const remote = {
     accountId: "user-a",
     service: {
+      createTag: jest.fn(),
       listTags: jest.fn().mockResolvedValue([]),
       listPage: jest.fn().mockResolvedValue({ measurements: [first], nextCursor: null }),
       submit: jest.fn(() => new Promise<GlucoseMeasurement>(resolve => { complete = resolve; })),
@@ -109,7 +110,7 @@ it("uses full-history tag counts and refreshes them after an entry is removed", 
     .mockResolvedValueOnce([{ id: "frequent", name: "Frequent", usageCount: 70, recentUsageCount: 70 }])
     .mockResolvedValue([{ id: "frequent", name: "Frequent", usageCount: 69, recentUsageCount: 69 }]);
   await render({ accountId: "tag-user", service: {
-    listTags, listPage: jest.fn().mockResolvedValue({ measurements: [first], nextCursor: null }),
+    createTag: jest.fn(), listTags, listPage: jest.fn().mockResolvedValue({ measurements: [first], nextCursor: null }),
     submit: jest.fn(), update: jest.fn(), remove: jest.fn().mockResolvedValue(undefined)
   } });
   expect(state.tags).toEqual([{ id: "frequent", name: "Frequent", usageCount: 70, recentUsageCount: 70 }]);
@@ -122,7 +123,7 @@ it("exposes a tag catalog failure and supports retry without hiding loaded readi
   const listTags = jest.fn().mockRejectedValueOnce(new Error("Tags unavailable"))
     .mockResolvedValue([{ id: "recovered", name: "Recovered", usageCount: 4, recentUsageCount: 4 }]);
   await render({ accountId: "tag-user", service: {
-    listTags, listPage: jest.fn().mockResolvedValue({ measurements: [first], nextCursor: null }),
+    createTag: jest.fn(), listTags, listPage: jest.fn().mockResolvedValue({ measurements: [first], nextCursor: null }),
     submit: jest.fn(), update: jest.fn(), remove: jest.fn()
   } });
   expect(state.tagsError).toBe("Tags unavailable");

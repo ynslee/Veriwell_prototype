@@ -2,8 +2,9 @@ import { t } from "i18next";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { GlucoseHistoryPage, GlucoseRemoteBackend } from "../services/glucoseHistory";
-import type { GlucoseMeasurement, GlucoseMeasurementChanges } from "../types";
+import type { GlucoseMeasurement, GlucoseMeasurementChanges, GlucoseTagOption } from "../types";
 import { sortMeasurements } from "../services/glucose";
+import { sortGlucoseTagOptions } from "../services/glucoseTags";
 
 async function refreshRanges(client: ReturnType<typeof useQueryClient>, accountId: string) {
   const filters = { queryKey: ["glucose", accountId, "range"] };
@@ -40,6 +41,21 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     getNextPageParam: page => page.nextCursor ?? undefined,
     retry: false
   });
+
+  const createTag = useCallback(async (name: string) => {
+    if (!remote) throw new Error(t("glucose:errors.signInTags"));
+    const tag = await remote.service.createTag(name);
+    if (!active.current) return tag;
+    const key = ["glucose", remote.accountId, "tags"] as const;
+    // Prevent an older catalog response from replacing the newly saved tag.
+    await client.cancelQueries({ queryKey: key });
+    if (!active.current) return tag;
+    client.setQueryData<GlucoseTagOption[]>(key, old =>
+      sortGlucoseTagOptions([...(old ?? []).filter(item => item.id !== tag.id), tag])
+    );
+    void client.invalidateQueries({ queryKey: key });
+    return tag;
+  }, [remote, client]);
 
   const submit = useCallback(async (measurement: Parameters<GlucoseRemoteBackend["service"]["submit"]>[0]) => {
     if (!remote) throw new Error(t("glucose:errors.signInSave"));
@@ -109,5 +125,5 @@ export function useGlucoseHistory(remote?: GlucoseRemoteBackend) {
     }
     return sortMeasurements([...unique.values()]);
   }, [query.data]);
-  return { query, tagsQuery, measurements, submit, update, remove };
+  return { query, tagsQuery, measurements, createTag, submit, update, remove };
 }
