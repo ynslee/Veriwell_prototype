@@ -4,7 +4,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Case, Q, Value, When
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -93,12 +93,13 @@ def available_foods(profile: Any):
     )
 
 
-def food_name_query(query: str) -> Q:
+def food_name_query(query: str, *, exact: bool = False) -> Q:
+    lookup = "iexact" if exact else "icontains"
     return (
-        Q(name__icontains=query)
-        | Q(localized_names__fi__icontains=query)
-        | Q(localized_names__sv__icontains=query)
-        | Q(localized_names__en__icontains=query)
+        Q(**{f"name__{lookup}": query})
+        | Q(**{f"localized_names__fi__{lookup}": query})
+        | Q(**{f"localized_names__sv__{lookup}": query})
+        | Q(**{f"localized_names__en__{lookup}": query})
     )
 
 
@@ -194,7 +195,11 @@ class FoodSearchView(MealAPIView):
                 available_foods(self.profile)
                 .filter(food_name_query(query), provider__in=providers)
                 .select_related("current_source_record__dataset__provider")
-                .order_by("name", "id")
+                .order_by(
+                    Case(When(food_name_query(query, exact=True), then=Value(0)), default=Value(1)),
+                    "name",
+                    "id",
+                )
             )
             if preparation is not None:
                 matches = matches.filter(

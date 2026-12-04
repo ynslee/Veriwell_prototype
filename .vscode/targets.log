@@ -7,8 +7,10 @@ make all --print-data-base --no-builtin-variables --no-builtin-rules --question
 
 # This program built for i386-apple-darwin11.3.0
  
+make: *** No rule to make target `all'.  Stop.
 
-# Make data base, printed on Mon Nov 30 12:54:06 2026
+
+# Make data base, printed on Tue Dec  1 16:38:58 2026
 
 # Variables
 
@@ -49,7 +51,7 @@ USER = yoonseonlee
 # environment
 VSCODE_CWD = /
 # environment
-PATH = /Users/yoonseonlee/miniconda3/bin:/Users/yoonseonlee/miniconda3/condabin:/opt/homebrew/bin:/Users/yoonseonlee/bin:/usr/local/bin:/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Library/Frameworks/Python.framework/Versions/3.12/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/opt/X11/bin:/Library/Apple/usr/bin:/usr/local/go/bin:/Applications/Visual Studio Code.app/Contents/Resources/app/bin:/Users/yoonseonlee/go/bin
+PATH = /Applications/Android Studio.app/Contents/jbr/Contents/Home/bin:/Users/yoonseonlee/Library/Android/sdk/platform-tools:/Users/yoonseonlee/Library/Android/sdk/emulator:/Users/yoonseonlee/miniconda3/bin:/Users/yoonseonlee/miniconda3/condabin:/opt/homebrew/bin:/Users/yoonseonlee/bin:/usr/local/bin:/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Library/Frameworks/Python.framework/Versions/3.12/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/opt/X11/bin:/Library/Apple/usr/bin:/usr/local/go/bin:/Applications/Visual Studio Code.app/Contents/Resources/app/bin:/Users/yoonseonlee/go/bin
 # environment
 LSCOLORS = Gxfxcxdxbxegedabagacad
 # environment
@@ -60,6 +62,8 @@ FPATH = /Users/yoonseonlee/.oh-my-zsh/plugins/git:/Users/yoonseonlee/.oh-my-zsh/
 GOPATH = /Users/yoonseonlee/go
 # environment
 ELECTRON_RUN_AS_NODE = 1
+# environment
+ANDROID_HOME = /Users/yoonseonlee/Library/Android/sdk
 # default
 .FEATURES := target-specific order-only second-expansion else-if archives jobserver check-symlink
 # environment
@@ -87,7 +91,7 @@ HOME = /Users/yoonseonlee
 # default
 MAKEFILEPATH := /Applications/Xcode.app/Contents/Developer/Makefiles
 # environment
-VSCODE_CODE_CACHE_PATH = /Users/yoonseonlee/Library/Application Support/Code/CachedData/8a14f0cc1b08d531eb83255ea3764ae22aa932b5
+VSCODE_CODE_CACHE_PATH = /Users/yoonseonlee/Library/Application Support/Code/CachedData/661626d0e72f97806550790a98fb87116c9db825
 # environment
 LOGNAME = yoonseonlee
 # environment
@@ -114,6 +118,8 @@ BACKEND_TEST_MODE = compose
 SHLVL = 1
 # environment
 VSCODE_ESM_ENTRYPOINT = vs/workbench/api/node/extensionHostProcess
+# environment
+JAVA_HOME = /Applications/Android Studio.app/Contents/jbr/Contents/Home
 # default
 MAKE_VERSION := 3.81
 # environment
@@ -149,13 +155,11 @@ MFLAGS = -Rrqp
 # automatic
 *D = $(patsubst %/,%,$(dir $*))
 # environment
-XPC_SERVICE_NAME = application.com.microsoft.VSCode.41953112.41953118
+XPC_SERVICE_NAME = application.com.microsoft.VSCode.44072546.44072552
 # environment
 HOMEBREW_PREFIX = /opt/homebrew
 # automatic
 +D = $(patsubst %/,%,$(dir $+))
-# environment
-VSCODE_L10N_BUNDLE_LOCATION = 
 # automatic
 +F = $(notdir $+)
 # environment
@@ -185,11 +189,11 @@ MAKELEVEL := 0
 # environment
 CONDA_PREFIX = /Users/yoonseonlee/miniconda3
 # environment
-VSCODE_PID = 75866
+VSCODE_PID = 5734
 # environment
 LANG = C
 # variable set hash-table stats:
-# Load=88/1024=9%, Rehash=0, Collisions=4/114=4%
+# Load=89/1024=9%, Rehash=0, Collisions=4/115=3%
 
 # Pattern-specific Variable Values
 
@@ -284,8 +288,6 @@ test-backend-stop:
 # strcache size: total = 4096 / max = 4096 / min = 4096 / avg = 4096
 # strcache free: total = 4087 / max = 4087 / min = 4087 / avg = 4087
 
-# Finished Make data base on Mon Nov 30 12:54:06 2026
+# Finished Make data base on Tue Dec  1 16:38:58 2026
 
  
-make: *** No rule to make target `all'.  Stop.
-

@@ -413,6 +413,17 @@ def test_search_sessions_pin_local_source_revisions_and_report_source_outages(mo
     )
 
 
+def test_food_search_returns_exact_name_before_partial_matches():
+    client, _ = account()
+    custom(client, name="A hot dog")
+    exact = custom(client, name="Dog")
+
+    page = client.get("/api/v1/foods", {"q": " dog ", "sources": "user-entered", "limit": 1})
+    assert page.status_code == 200, page.data
+    assert page.data["items"][0]["id"] == exact["food"]["id"]
+    assert page.data["next_cursor"] is not None
+
+
 def test_barcode_lookup_exact_match_retains_leading_zeroes():
     from meals.catalogue import persist_food
 
