@@ -18,7 +18,7 @@ jest.mock("expo-router", () => {
 });
 jest.mock("phosphor-react-native", () => ({
   HouseIcon: () => null, ChartBarIcon: () => null, PlusIcon: () => null, ChatCircleDotsIcon: () => null,
-  DropIcon: () => null, ForkKnifeIcon: () => null, XIcon: () => null
+  DropIcon: () => null, ForkKnifeIcon: () => null, PillIcon: () => null, XIcon: () => null
 }));
 jest.mock("../assets/icons/care-team.svg", () => () => null);
 
@@ -37,9 +37,7 @@ describe("navigation sizing and safe-area ownership", () => {
     const screens = renderer.root.findAllByType(Tabs.Screen).map((node) => node.props);
     const routes = screens.map((props) => ({ key: props.name, name: props.name, params: { preserved: true } }));
     const descriptors = Object.fromEntries(screens.map((props) => [props.name, {
-      options: { ...commonOptions, ...props.options,
-        // Match Expo Router's translation of href:null before calling a custom bar.
-        ...(props.options.href === null ? { tabBarItemStyle: { display: "none" } } : {}) }
+      options: { ...commonOptions, ...props.options }
     }]));
     const navigateToTab = jest.fn();
     const emit = jest.fn((event: { type: string; target: string }) => {
@@ -87,7 +85,8 @@ describe("navigation sizing and safe-area ownership", () => {
 
   it.each([
     ["Add glucose", "/glucose/add"],
-    ["Log meal", "/meals/add"]
+    ["Log meal", "/meals/add"],
+    ["Medications", "/medications"]
   ])("opens the chooser before navigating through %s", (label, destination) => {
     act(() => { renderer = create(<TabsLayout />); });
     expect(renderer.root.findByType(Modal).props.visible).toBe(false);

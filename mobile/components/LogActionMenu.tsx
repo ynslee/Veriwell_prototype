@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { DropIcon, ForkKnifeIcon, XIcon } from "phosphor-react-native";
+import { DropIcon, ForkKnifeIcon, PillIcon, XIcon } from "phosphor-react-native";
 
 import { colors, opacity, shadows, sizing } from "../constants/tokens";
 import { Text } from "./ui/Text";
@@ -9,12 +9,12 @@ import { Text } from "./ui/Text";
 interface LogActionMenuProps {
   visible: boolean;
   onClose: () => void;
-  onSelect: (kind: "glucose" | "meal") => void;
+  onSelect: (kind: "glucose" | "meal" | "medication") => void;
 }
 
 /** A compact chooser above the central add button, with native back dismissal. */
 export function LogActionMenu({ visible, onClose, onSelect }: LogActionMenuProps) {
-  const { t } = useTranslation(["navigation", "today", "meals", "common"]);
+  const { t } = useTranslation(["navigation", "today", "meals", "medications", "common"]);
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 justify-end" accessibilityViewIsModal>
@@ -24,8 +24,8 @@ export function LogActionMenu({ visible, onClose, onSelect }: LogActionMenuProps
           onPress={onClose}
           className="absolute inset-0 bg-text opacity-placeholder-soft"
         />
-        <SafeAreaView edges={["left", "right", "bottom"]} pointerEvents="box-none" className="items-center pb-sm">
-          <View className="mb-lg flex-row items-start justify-center gap-xl rounded-dialog bg-surface px-xl py-lg" style={{ boxShadow: shadows.popover }}>
+        <SafeAreaView edges={["left", "right", "bottom"]} pointerEvents="box-none" className="items-center px-md pb-sm">
+          <View className="mb-lg max-w-full flex-row flex-wrap items-start justify-center gap-lg rounded-dialog bg-surface px-lg py-lg" style={{ boxShadow: shadows.popover }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("navigation:screens.addGlucoseTitle")}
@@ -50,6 +50,19 @@ export function LogActionMenu({ visible, onClose, onSelect }: LogActionMenuProps
                   <ForkKnifeIcon size={sizing["icon-md"]} color={colors.accent} />
                 </View>
                 <Text variant="small" weight="bold">{t("today:areas.mealLabel")}</Text>
+              </>}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("medications:screen.title")}
+              onPress={() => onSelect("medication")}
+              className="min-h-touch min-w-touch items-center gap-sm"
+            >
+              {({ pressed }) => <>
+                <View className="size-button items-center justify-center rounded-full bg-surface-muted" style={{ opacity: pressed ? opacity.mock : 1 }}>
+                  <PillIcon size={sizing["icon-md"]} color={colors.purple} />
+                </View>
+                <Text variant="small" weight="bold">{t("today:areas.medicationLabel")}</Text>
               </>}
             </Pressable>
           </View>

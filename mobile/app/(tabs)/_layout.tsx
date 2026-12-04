@@ -76,7 +76,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="medications"
           options={{
-            href: null,
+            tabBarItemStyle: { display: "none" },
             title: t("navigation:screens.medicationsTitle")
           }}
         />

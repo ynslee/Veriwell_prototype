@@ -11,10 +11,11 @@ export function useLogActionMenu() {
       setVisible(true);
     },
     onClose: () => setVisible(false),
-    onSelect: (kind: "glucose" | "meal") => {
+    onSelect: (kind: "glucose" | "meal" | "medication") => {
       setVisible(false);
       if (kind === "glucose") router.push("/glucose/add");
-      else router.push("/meals/add");
+      else if (kind === "meal") router.push("/meals/add");
+      else router.push("/medications");
     }
   };
 }
