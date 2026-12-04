@@ -1,10 +1,15 @@
+import re
 from copy import deepcopy
 from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.search import TrigramStrictWordSimilarity
 from django.db import transaction
-from django.db.models import Case, Q, Value, When
+from django.db.models import Case, F, Func, Q, TextField, Value, When
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Coalesce, Collate, Greatest, Least, Lower, NullIf, Trim
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -93,14 +98,31 @@ def available_foods(profile: Any):
     )
 
 
-def food_name_query(query: str, *, exact: bool = False) -> Q:
-    lookup = "iexact" if exact else "icontains"
-    return (
-        Q(**{f"name__{lookup}": query})
-        | Q(**{f"localized_names__fi__{lookup}": query})
-        | Q(**{f"localized_names__sv__{lookup}": query})
-        | Q(**{f"localized_names__en__{lookup}": query})
-    )
+FOOD_LOCALES = ("fi", "sv", "en")
+FOOD_NAME_FIELDS = ("name", *(f"localized_names__{locale}" for locale in FOOD_LOCALES))
+
+
+def food_name_query(query: str, lookup: str) -> Q:
+    matches = Q()
+    for field in FOOD_NAME_FIELDS:
+        matches |= Q(**{f"{field}__{lookup}": query})
+    return matches
+
+
+def food_words_query(words: list[str]) -> Q:
+    matches = Q()
+    for field in FOOD_NAME_FIELDS:
+        name_matches = Q()
+        for word in words:
+            name_matches &= Q(**{f"{field}__iregex": rf"\m{word}\M"})
+        matches |= name_matches
+    return matches
+
+
+def food_name_similarity(words: list[str], name):
+    # A close match for one word should not mask an unrelated word in the query.
+    scores = [TrigramStrictWordSimilarity(word, name) for word in words]
+    return Least(*scores) if len(scores) > 1 else scores[0]
 
 
 class ProviderListView(MealAPIView):
@@ -163,18 +185,19 @@ class FoodSearchView(MealAPIView):
         else:
             providers = selected_sources(request)
             locale = request.query_params.get("locale", "fi")
-            if locale not in {"fi", "sv", "en"}:
+            if locale not in FOOD_LOCALES:
                 raise MealError("VALIDATION_ERROR", "Supported food locales are fi, sv and en.")
+            words = list(dict.fromkeys(re.findall(r"[^\W_]+", query)))
+            all_words = food_words_query(words)
+            lexical = food_name_query(query, "icontains") | all_words
+            available = available_foods(self.profile).filter(provider__in=providers)
             failures = []
             for provider in providers:
-                local = available_foods(self.profile).filter(
-                    food_name_query(query), provider=provider
-                )
                 if (
-                    local.exists()
-                    or provider.cache_policy.get("lookup_mode") == "local"
+                    provider.cache_policy.get("lookup_mode") == "local"
                     or not provider.capabilities.get("search")
                     or not provider.adapter_key.startswith("meals.providers.")
+                    or available.filter(lexical, provider=provider).exists()
                 ):
                     continue
                 try:
@@ -191,21 +214,52 @@ class FoodSearchView(MealAPIView):
                             "retryable": error.status_code == 503,
                         }
                     )
-            matches = (
-                available_foods(self.profile)
-                .filter(food_name_query(query), provider__in=providers)
-                .select_related("current_source_record__dataset__provider")
-                .order_by(
-                    Case(When(food_name_query(query, exact=True), then=Value(0)), default=Value(1)),
-                    "name",
-                    "id",
-                )
-            )
+            available = available.select_related("current_source_record__dataset__provider")
             if preparation is not None:
-                matches = matches.filter(
+                available = available.filter(
                     current_source_record__preparation__in=PREPARATION_CODES[preparation]
                 )
+            # Use the same name fallback as the mobile display.
+            name_locales = ("en",) if locale == "en" else (locale, "en")
+            display_name = Coalesce(
+                *(
+                    NullIf(Trim(KeyTextTransform(key, "localized_names")), Value(""))
+                    for key in name_locales
+                ),
+                F("name"),
+                output_field=TextField(),
+            )
+            # PostgreSQL compares arrays element by element, so later parts only break ties.
+            alphabetical = Func(
+                Lower(Collate(Trim(display_name), f"{locale}-x-icu")),
+                Value(r"[[:space:]]*,[[:space:]]*"),
+                function="REGEXP_SPLIT_TO_ARRAY",
+                output_field=ArrayField(TextField()),
+            )
+            ranks = [
+                When(food_name_query(query, "iexact"), then=Value(0)),
+                When(food_name_query(query, "istartswith"), then=Value(1)),
+            ]
+            if words:
+                ranks.append(When(all_words, then=Value(2)))
+            matches = available.filter(lexical).order_by(
+                Case(*ranks, default=Value(3)), alphabetical, "id"
+            )
             items = [food_data(food.current_source_record) for food in matches[:500]]
+            query_length = sum(map(len, words))
+            if not items and query_length >= 3:
+                names = [
+                    F("name"),
+                    *(KeyTextTransform(key, "localized_names") for key in FOOD_LOCALES),
+                ]
+                similarity = Greatest(*(food_name_similarity(words, name) for name in names))
+                threshold = 0.5 if query_length <= 4 else 0.3
+                fuzzy = (
+                    available.alias(similarity=similarity)
+                    .filter(similarity__gte=threshold)
+                    .order_by("-similarity", alphabetical, "id")
+                )
+                items = [food_data(food.current_source_record) for food in fuzzy[:500]]
             if not items and failures:
                 raise MealError(
                     "SOURCE_UNAVAILABLE", "Selected nutrition sources are unavailable.", status=503

@@ -414,15 +414,130 @@ def test_search_sessions_pin_local_source_revisions_and_report_source_outages(mo
     )
 
 
-def test_food_search_returns_exact_name_before_partial_matches():
+def test_food_search_ranks_exact_prefix_and_word_matches_across_pages():
     client, _ = account()
-    custom(client, name="A hot dog")
-    exact = custom(client, name="Dog")
+    names = [
+        "Chicken breast",
+        "Chicken breast grilled",
+        "Breast of chicken",
+        "A chicken breastbone",
+    ]
+    for name in reversed(names):
+        custom(client, name=name)
+    custom(client, name="Chicken thigh")
 
-    page = client.get("/api/v1/foods", {"q": " dog ", "sources": "user-entered", "limit": 1})
-    assert page.status_code == 200, page.data
-    assert page.data["items"][0]["id"] == exact["food"]["id"]
-    assert page.data["next_cursor"] is not None
+    params = {"q": " chicken breast ", "sources": "user-entered", "limit": 1}
+    for expected in names:
+        page = client.get("/api/v1/foods", params)
+        assert page.status_code == 200, page.data
+        assert [item["name"] for item in page.data["items"]] == [expected]
+        params["cursor"] = page.data["next_cursor"]
+    assert params["cursor"] is None
+
+
+def test_food_search_breaks_relevance_ties_by_the_display_language():
+    from meals.catalogue import persist_food
+
+    client, _ = account()
+    provider = FoodProvider.objects.get(slug="fineli")
+    entries = [
+        ("Rice", {"en": "Zed, rice", "fi": "Zed, rice", "sv": "Zed, rice"}),
+        ("Rice aardvark", {"en": "Rice zebra", "fi": "Rice Äyrä", "sv": "Rice Ål"}),
+        ("Rice mango", {"en": "Rice Äpple", "fi": "Rice Zeta", "sv": "Rice Äpple"}),
+        ("Rice zulu", {"en": "   ", "sv": ""}),
+        ("Rice zz", {"en": "rice Apricot", "fi": ""}),
+    ]
+    for food_id, (name, localized_names) in enumerate(entries, start=1):
+        raw = {"id": food_id, "unit": "G", "amount": 100, "name": localized_names}
+        item = FineliProvider().normalize(raw)
+        persist_food(provider, {**item, "name": name})
+
+    for locale, expected in {
+        "en": ["Rice", "Rice mango", "Rice zz", "Rice aardvark", "Rice zulu"],
+        "fi": ["Rice", "Rice zz", "Rice mango", "Rice zulu", "Rice aardvark"],
+        "sv": ["Rice", "Rice zz", "Rice zulu", "Rice aardvark", "Rice mango"],
+    }.items():
+        params = {"q": "rice", "sources": "fineli", "locale": locale, "limit": 2}
+        names = []
+        while True:
+            page = client.get("/api/v1/foods", params)
+            assert page.status_code == 200, page.data
+            names.extend(item["name"] for item in page.data["items"])
+            if not page.data["next_cursor"]:
+                break
+            params["cursor"] = page.data["next_cursor"]
+        assert names == expected, locale
+
+
+def test_food_search_orders_comma_separated_name_parts_in_locale_order():
+    client, _ = account()
+    common = [
+        "Rice, brown",
+        "Rice, white",
+        "Rice, white ,  plain",
+        "Rice, white,salted",
+        "Rice, Zebra",
+    ]
+    accented = "Rice, Äpple"
+    product = "Rice ice cream"
+    for name in [product, *reversed(common), accented, "Rice"]:
+        custom(client, name=name)
+
+    for locale, qualified in {
+        "en": [accented, *common],
+        "fi": [*common, accented],
+        "sv": [*common, accented],
+    }.items():
+        page = client.get(
+            "/api/v1/foods", {"q": "rice", "sources": "user-entered", "locale": locale}
+        )
+        assert page.status_code == 200, page.data
+        assert [item["name"] for item in page.data["items"]] == ["Rice", *qualified, product]
+
+
+def test_food_search_matches_localized_words_and_recovers_typos():
+    from meals.catalogue import persist_food
+
+    client, _ = account()
+    provider = FoodProvider.objects.get(slug="fineli")
+    provider.cache_policy = {**provider.cache_policy, "lookup_mode": "local"}
+    provider.save(update_fields=["cache_policy"])
+    names = {
+        "fi": "BROILERI, RINTAFILEE, PAISTETTU, NAHATON",
+        "sv": "KYCKLING, BRÖSTFILÉ UTAN SKINN, STEKT",
+        "en": "CHICKEN BREAST WITHOUT SKIN, FRIED",
+    }
+    item = FineliProvider().normalize({"id": 7530, "unit": "G", "amount": 100, "name": names})
+    record = persist_food(provider, {**item, "preparation": "FRIE"})
+    custom(client, name=f"A {names['en']}")
+    exact = client.get("/api/v1/foods", {"q": names["en"].lower(), "locale": "en", "limit": 1})
+    assert exact.status_code == 200, exact.data
+    assert [item["id"] for item in exact.data["items"]] == [str(record.food_id)]
+    assert exact.data["next_cursor"] is not None
+
+    for locale, query in [
+        ("fi", "rintafilee broileri"),
+        ("sv", "bröstfilé kyckling"),
+        ("en", names["en"].lower()),
+        ("fi", "broilerri"),
+        ("sv", "kycklign"),
+        ("en", "chikcen"),
+        ("en", "chikcen breast"),
+    ]:
+        page = client.get("/api/v1/foods", {"q": query, "sources": "fineli", "locale": locale})
+        assert page.status_code == 200, (query, page.data)
+        assert [item["id"] for item in page.data["items"]] == [str(record.food_id)], query
+
+    for query in ("xy", "zzzzzz", "unmatched breast", "rintafilee kyckling"):
+        page = client.get("/api/v1/foods", {"q": query, "sources": "fineli"})
+        assert page.status_code == 200, (query, page.data)
+        assert page.data["items"] == [], query
+
+    boiled = client.get(
+        "/api/v1/foods", {"q": "chikcen", "sources": "fineli", "preparation": "boiled"}
+    )
+    assert boiled.status_code == 200, boiled.data
+    assert boiled.data["items"] == []
 
 
 def test_barcode_lookup_exact_match_retains_leading_zeroes():
