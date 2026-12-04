@@ -47,7 +47,10 @@ export function DateTimeFields({ date, time, dateRef, timeRef, readOnly = false 
           </Pressable>
         </View>
         <Text variant="caption" tone="muted" className="mt-xs pl-md">{datePlaceholder}</Text>
-        {date.error ? <Text variant="caption" weight="bold" tone="danger" accessibilityLiveRegion="polite" className="mt-xs">{date.error}</Text> : null}
+        {/* Error text fills the field without contributing to its intrinsic width. */}
+        {date.error ? <View className="mt-xs flex-row">
+          <Text variant="caption" weight="bold" tone="danger" accessibilityLiveRegion="polite" className="w-0 flex-1">{date.error}</Text>
+        </View> : null}
       </View>
       <View ref={timeRef} collapsable={false} className="min-w-0 max-w-full grow shrink-0">
         <Text variant="small" tone="muted" className="mb-sm">{time.label}</Text>
@@ -62,7 +65,9 @@ export function DateTimeFields({ date, time, dateRef, timeRef, readOnly = false 
             <ClockIcon size={sizing["icon-sm"]} color={colors.primary} />
           </Pressable>
         </View>
-        {time.error ? <Text variant="caption" weight="bold" tone="danger" accessibilityLiveRegion="polite" className="mt-xs">{time.error}</Text> : null}
+        {time.error ? <View className="mt-xs flex-row">
+          <Text variant="caption" weight="bold" tone="danger" accessibilityLiveRegion="polite" className="w-0 flex-1">{time.error}</Text>
+        </View> : null}
       </View>
       {!readOnly && picker === "date" ? <CalendarPicker value={date.value} onSelect={date.onChange} onClose={closePicker} minimumDate={date.minimum} /> : null}
       {!readOnly && picker === "time" ? <ClockPicker value={time.value} onSelect={time.onChange} onClose={closePicker} /> : null}
