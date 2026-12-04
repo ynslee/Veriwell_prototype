@@ -58,7 +58,7 @@ it("queries the authenticated meal API with local-day bounds and retries without
 it("offers pagination instead of a false empty state when older readings have not loaded", async () => {
   const today = { ...glucoseTestMeasurements[0], measuredAt: atDay(0) }, yesterday = { ...glucoseTestMeasurements[1], measuredAt: atDay(1) };
   const listPage = jest.fn(async (cursor?: string) => cursor ? { measurements: [yesterday], nextCursor: null } : { measurements: [today], nextCursor: "older" });
-  remote = { accountId: "review-live", service: { listPage, listTags: async () => [], submit: jest.fn(), update: jest.fn(), remove: jest.fn() } };
+  remote = { accountId: "review-live", service: { listPage, listTags: async () => [], createTag: jest.fn(), submit: jest.fn(), update: jest.fn(), remove: jest.fn() } };
   jest.spyOn(globalThis, "fetch").mockResolvedValue({ ok: true, status: 200, json: async () => ({ items: [], next_cursor: null }) } as Response);
   await mount(); await press("History category Glucose"); await press("History date filter"); await press("Yesterday");
   expect(renderer.root.findAllByType(GlucoseHistoryRow)).toHaveLength(0); expect(hasText("No records match these filters.")).toBe(false);

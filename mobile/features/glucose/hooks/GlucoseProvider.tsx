@@ -41,7 +41,7 @@ interface GlucoseState {
   tagsLoading: boolean;
   tagsError: string | null;
   refreshTags: () => Promise<void>;
-  createTag: (name: string) => GlucoseTag;
+  createTag: (name: string) => GlucoseTag | Promise<GlucoseTag>;
   renameTag: (id: string, name: string) => GlucoseTag;
   deleteTag: (id: string) => void;
   trendBackendConnected: boolean;
@@ -82,7 +82,7 @@ export function GlucoseProvider({
   suggestTrendFromBackend,
   submitGlucoseEntry
 }: GlucoseProviderProps) {
-  const { query: historyQuery, tagsQuery, measurements: serverMeasurements, submit: submitRemote, update: updateRemote, remove: removeRemote } = useGlucoseHistory(remote);
+  const { query: historyQuery, tagsQuery, measurements: serverMeasurements, createTag: createRemoteTag, submit: submitRemote, update: updateRemote, remove: removeRemote } = useGlucoseHistory(remote);
   const { data: serverTags, isPending: tagsLoading, error: tagsError, refetch: refetchTags } = tagsQuery;
   const refreshTags = useCallback(async () => { if (remote) await refetchTags(); }, [remote, refetchTags]);
   const {
@@ -235,11 +235,12 @@ export function GlucoseProvider({
     commitRecords({ ...current, measurements: current.measurements.filter((measurement) => measurement.id !== id) });
   }, [commitRecords, remote, serverMeasurements, removeRemote]);
   const createTag = useCallback((name: string) => {
+    if (remote) return createRemoteTag(validateGlucoseTagName(name, tags));
     const current = currentRecords.current;
     const tag = { id: createLocalTagId(), name: validateGlucoseTagName(name, current.tags) };
     commitRecords({ ...current, tags: [...current.tags, tag] });
     return tag;
-  }, [commitRecords]);
+  }, [commitRecords, remote, createRemoteTag, tags]);
   const renameTag = useCallback((id: string, name: string) => {
     if (remote) throw new Error(t("glucose:errors.renameUnavailable"));
     const current = currentRecords.current;

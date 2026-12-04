@@ -1,5 +1,5 @@
 import { t } from "i18next";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Keyboard } from "react-native";
 
 import { cleanGlucoseTagName, filterGlucoseTagOptions, glucoseTagKey, validateGlucoseTagName } from "../services/glucoseTags";
@@ -8,7 +8,7 @@ import type { GlucoseTag, GlucoseTagOption } from "../types";
 export interface GlucoseTagPickerProps {
   availableTags: GlucoseTagOption[];
   selectedTags: string[];
-  onCreate: (name: string) => GlucoseTag;
+  onCreate: (name: string) => GlucoseTag | Promise<GlucoseTag>;
   onRename: (id: string, name: string) => GlucoseTag;
   onDelete: (id: string) => void;
   onApply: (tags: string[]) => void;
@@ -26,6 +26,8 @@ export function useGlucoseTagPicker(props: GlucoseTagPickerProps) {
   const [selectedIds, setSelectedIds] = useState(() => availableTags.filter((tag) => initialTags.some((name) => glucoseTagKey(name) === glucoseTagKey(tag.name))).map((tag) => tag.id));
   const [dialog, setDialog] = useState<TagDialog | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const createPending = useRef(false);
   const selectedTags = selectedIds.flatMap((id) => {
     const tag = availableTags.find((tag) => tag.id === id);
     return tag ? [tag.name] : [];
@@ -33,13 +35,14 @@ export function useGlucoseTagPicker(props: GlucoseTagPickerProps) {
   const results = filterGlucoseTagOptions(availableTags, query);
   const dialogTag = dialog && "id" in dialog ? availableTags.find((tag) => tag.id === dialog.id) : undefined;
   const cancelDialog = () => {
+    if (createPending.current) return;
     setError(null);
     setDialog((current) => current?.kind === "rename" ? { ...current, kind: "edit" } : null);
   };
   const openDialog = (next: TagDialog) => { setError(null); setDialog(next); };
   const handleError = (caught: unknown) => setError(caught instanceof Error ? caught.message : t("glucose:tags.updateError"));
   return {
-    query, dialog, dialogTag, error,
+    query, dialog, dialogTag, error, creating,
     results: results.map((tag) => ({ ...tag, label: tag.name, checked: selectedIds.includes(tag.id), usageLabel: tag.usageCount ? t("glucose:tags.usage", { count: tag.usageCount }) : t("glucose:tags.unusedLabel") })),
     resultsLabel: query.trim() ? t("glucose:tags.matches", { count: results.length }) : t("glucose:tags.allLabel"),
     selectedLabel: t("glucose:tags.selected", { count: selectedTags.length }),
@@ -49,8 +52,8 @@ export function useGlucoseTagPicker(props: GlucoseTagPickerProps) {
     clearQuery: () => { setQuery(""); setError(null); },
     toggleTag: (id: string) => setSelectedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]),
     applySelection: () => props.onApply(selectedTags),
-    close: props.onClose,
-    dismiss: () => { if (dialog) cancelDialog(); else props.onClose(); },
+    close: () => { if (!createPending.current) props.onClose(); },
+    dismiss: () => { if (createPending.current) return; if (dialog) cancelDialog(); else props.onClose(); },
     cancelDialog,
     beginCreate: () => {
       try {
@@ -59,15 +62,18 @@ export function useGlucoseTagPicker(props: GlucoseTagPickerProps) {
         openDialog({ kind: "create", name });
       } catch (caught) { handleError(caught); }
     },
-    confirmCreate: () => {
-      if (dialog?.kind !== "create") return;
+    confirmCreate: async () => {
+      if (dialog?.kind !== "create" || createPending.current) return;
+      createPending.current = true;
+      setCreating(true);
       try {
-        const tag = props.onCreate(dialog.name);
+        const tag = await props.onCreate(dialog.name);
         setSelectedIds((current) => [...current, tag.id]);
         setQuery("");
         setError(null);
         setDialog(null);
       } catch (caught) { handleError(caught); }
+      finally { createPending.current = false; setCreating(false); }
     },
     beginEdit: (id: string) => {
       const tag = availableTags.find((tag) => tag.id === id);

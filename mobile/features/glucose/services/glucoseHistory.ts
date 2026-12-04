@@ -4,7 +4,7 @@ import { createMockGlucoseEntriesApi } from "../api/mockGlucoseEntriesApi";
 import { createGlucoseEntriesApi, type GlucoseEntriesApiOptions, type GlucoseEntriesApi } from "../api/glucoseEntriesApi";
 import { createGlucoseSubmissionService } from "./glucoseSubmission";
 import type { GlucoseMeasurement, GlucoseMeasurementChanges, GlucoseTagOption, NewGlucoseMeasurement } from "../types";
-import { sortGlucoseTagOptions } from "./glucoseTags";
+import { sortGlucoseTagOptions, validateGlucoseTagName } from "./glucoseTags";
 
 export interface GlucoseHistoryPage {
   measurements: GlucoseMeasurement[];
@@ -13,6 +13,7 @@ export interface GlucoseHistoryPage {
 
 export interface GlucoseHistoryService {
   listTags: (signal?: AbortSignal) => Promise<GlucoseTagOption[]>;
+  createTag: (name: string) => Promise<GlucoseTagOption>;
   listPage: (cursor?: string, signal?: AbortSignal) => Promise<GlucoseHistoryPage>;
   submit: (measurement: NewGlucoseMeasurement) => Promise<GlucoseMeasurement>;
   update: (measurement: GlucoseMeasurement, changes: GlucoseMeasurementChanges) => Promise<GlucoseMeasurement>;
@@ -23,6 +24,10 @@ export function createGlucoseHistoryService(api: GlucoseEntriesApi) {
   const submission = createGlucoseSubmissionService(api);
   return {
     submit: submission.submit,
+    async createTag(name: string): Promise<GlucoseTagOption> {
+      const tag = await api.createTag(validateGlucoseTagName(name, []));
+      return { id: tag.id, name: tag.name, usageCount: 0, recentUsageCount: 0 };
+    },
     async listTags(signal?: AbortSignal): Promise<GlucoseTagOption[]> {
       const catalog: GlucoseTagOption[] = [];
       const seenCursors = new Set<string>();
