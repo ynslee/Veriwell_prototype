@@ -288,6 +288,13 @@
     "none": "No symptoms",
     "hint": "Optional · Select any that apply",
     "unanswered": "Not recorded",
+    "empty": "No symptoms registered",
+    "addAction": "Add symptoms",
+    "editAction": "Edit symptoms",
+    "searchLabel": "Search symptoms",
+    "noMatches": "No matching symptoms",
+    "createAction": "Create symptom “{{name}}”",
+    "createError": "Could not create the symptom. Try again.",
     "loadError": "Could not load symptom choices.",
     "labels": {
       "bloating": "Bloating",

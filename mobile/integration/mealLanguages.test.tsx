@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Text as NativeText, TextInput } from "react-native";
+import { PrimaryButton } from "../components/PrimaryButton";
 import i18n, { registerLanguageResources } from "../src/i18n";
 import { useMealFlow, type MealFlow } from "../features/meals/hooks/useMealFlow";
 import { MealTestProvider, resetMockMeals, settleMeals } from "../features/meals/__fixtures__/render";
@@ -45,6 +46,10 @@ it.each(["fi", "sv", "de"])("renders %s meal fields, errors, portions and photo 
   act(() => model.beginLogging("search"));
   expect(texts()).toContain(meals.form.name.required);
   act(() => { model.changeMetadata("name", "Lunch"); model.go("editor"); model.setAdvanced(true); });
+  expect(texts()).toContain(meals.symptoms.empty);
+  const addSymptoms = renderer.root.findAllByType(PrimaryButton).find(button => button.props.label === meals.symptoms.addAction);
+  if (!addSymptoms) throw new Error("Add symptoms button is missing");
+  act(() => addSymptoms.props.onPress());
   expect(texts()).toContain(meals.symptoms.labels.bloating);
   expect(texts()).not.toContain("Bloating");
   act(() => model.go("photo"));

@@ -8,10 +8,10 @@ import { useTimePreferences } from "../../../hooks/useTimePreferences";
 import { earliestLogDate, getMeasurementDateTimeInputs } from "../../../utils/date";
 import { customFoodNameSchema, mealNameSchema, photoDescriptionSchema, validateMealTimestamp } from "../schemas/mealEditor";
 import { analyseDemoPhoto } from "../services/mealDemo";
-import { beginMealEditor, cancelMealEditor, cookingMethod, confirmedDraft, defaultDefinition, draftFromSavedMeal, filterSavedMeals, loadMealSession, mealChanges, mealCopyChanges, mealId, mealMetadataPatch, mergeReviewedPhotoIngredients, newMeal, nutritionDisplay, photoMealIngredients, portionFromFields, portionGrams, removeMealIngredient, toggleMealSymptom, unchangedSnapshot, upsertMealIngredient } from "../services/meals";
+import { beginMealEditor, cancelMealEditor, cookingMethod, confirmedDraft, defaultDefinition, draftFromSavedMeal, filterSavedMeals, loadMealSession, mealChanges, mealCopyChanges, mealId, mealMetadataPatch, mergeReviewedPhotoIngredients, newMeal, nutritionDisplay, photoMealIngredients, portionFromFields, portionGrams, removeMealIngredient, unchangedSnapshot, upsertMealIngredient } from "../services/meals";
 import { useMealPhoto } from "./useMealPhoto";
 import { useMealDebounce } from "./useMealDebounce";
-import { mealKeys, useFoodSearch, useMealBackend, useMealHistory, useMealPreview, useMealSymptoms, useNutritionDisplayPreferences, useSaveMeal, useUpdateMeal, useCopyMeal, useDeleteMeal, useUpdateNutritionPreferences, type MealBackend } from "./useMeals";
+import { mealKeys, useFoodSearch, useMealBackend, useMealHistory, useMealPreview, useMealSymptoms, useCreateMealSymptom, useNutritionDisplayPreferences, useSaveMeal, useUpdateMeal, useCopyMeal, useDeleteMeal, useUpdateNutritionPreferences, type MealBackend } from "./useMeals";
 import type { Ingredient, MealSession, MealStep, PortionUnit } from "../editorTypes";
 import type { CookingMethod, Food, Meal, PortionDefinition, PortionInput } from "../types";
 import { foodNameMatchesExactly, localizeFood } from "../services/foodLanguage";
@@ -24,6 +24,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const [step, setStep] = useState<MealStep>(initialMeal ? "summary" : "log"), [trail, setTrail] = useState<MealStep[]>([]);
   const history = useMealHistory(backend);
   const vocabulary = useMealSymptoms(backend);
+  const symptomCreation = useCreateMealSymptom(backend);
   const preferences = useNutritionDisplayPreferences(backend);
   const saveMutation = useSaveMeal(backend), updateMutation = useUpdateMeal(backend), copyMutation = useCopyMeal(backend), deleteMutation = useDeleteMeal(backend), preferencesMutation = useUpdateNutritionPreferences(backend);
   const timePreferences = useTimePreferences();
@@ -285,7 +286,11 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     } catch { if (mounted.current) setError("custom"); }
     finally { savingRef.current = false; if (mounted.current) setSaving(false); }
   }
-  function toggleSymptom(id: string) { const symptoms = toggleMealSymptom(sessionRef.current.draft.symptoms, id); updateDraft({ symptoms, symptomsAnswer: symptoms.length ? "reported" : "none" }); }
+  function setSymptoms(symptoms: string[]) {
+    const previous = sessionRef.current.draft.symptoms;
+    if (symptoms.length === previous.length && symptoms.every((id, index) => id === previous[index])) return;
+    updateDraft({ symptoms, symptomsAnswer: symptoms.length ? "reported" : "none" });
+  }
   async function save() {
     if (savingRef.current || !backend) return;
     const dateTimeValid = validateDateTimeOnSubmit();
@@ -408,8 +413,9 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
       finally { preferencesSavingRef.current = false; }
     },
     customName, setCustomName, customOpen, openCustom, closeCustom: () => setCustomOpen(false), addCustom, customValid: !!backend && customFoodNameSchema.safeParse(customName).success,
-    updateDraft, toggleSymptom, setNoSymptoms: () => updateDraft({ symptoms: [], symptomsAnswer: "none" }),
-    symptomOptions: symptomOptions.map(row => ({ id: row.code, label: row.localizedLabels[language] ?? symptomLabels[row.code] ?? row.localizedLabels.en ?? row.code, retired: row.retiredAt !== null })), vocabularyError: vocabulary.error,
+    updateDraft, setSymptoms, createSymptom: symptomCreation.mutateAsync, creatingSymptom: symptomCreation.isPending,
+    symptomOptions: symptomOptions.map(row => ({ id: row.code, label: row.localizedLabels[language] ?? symptomLabels[row.code] ?? row.localizedLabels.en ?? row.code, retired: row.retiredAt !== null })),
+    vocabularyError: vocabulary.error, vocabularyLoading: vocabulary.isLoading, retryVocabulary: vocabulary.refetch,
     save, savedWasEdit, isMockMode: appConfig.useMocks, connected: !!backend, canManageMeals: !!backend && !saving, canSave: !!backend && !saving && metadataValid && activeMeal.ingredients.length > 0, saving, startNew, reuse: (meal: Meal) => openEditor(meal, "reuse"), editSaved: (meal: Meal) => openEditor(meal, "edit"), viewed, activeMeal, finishIngredients,
     viewSaved: (meal: Meal) => { setViewed(meal); go("summary"); }, review, reloadEditor,
     reviewEditor: () => { if (validateDateTimeOnSubmit()) review(); },

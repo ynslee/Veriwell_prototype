@@ -288,6 +288,13 @@
     "none": "Keine Symptome",
     "hint": "Optional · Wähle alle zutreffenden Angaben",
     "unanswered": "Nicht erfasst",
+    "empty": "Keine Symptome erfasst",
+    "addAction": "Symptome hinzufügen",
+    "editAction": "Symptome bearbeiten",
+    "searchLabel": "Symptome suchen",
+    "noMatches": "Keine passenden Symptome",
+    "createAction": "Symptom „{{name}}“ erstellen",
+    "createError": "Das Symptom konnte nicht erstellt werden. Versuche es erneut.",
     "loadError": "Die Symptomoptionen konnten nicht geladen werden.",
     "labels": {
       "bloating": "Blähungen",

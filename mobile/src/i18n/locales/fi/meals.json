@@ -288,6 +288,13 @@
     "none": "Ei oireita",
     "hint": "Valinnainen · Valitse kaikki sopivat",
     "unanswered": "Ei kirjattu",
+    "empty": "Oireita ei ole kirjattu",
+    "addAction": "Lisää oireita",
+    "editAction": "Muokkaa oireita",
+    "searchLabel": "Hae oireita",
+    "noMatches": "Vastaavia oireita ei löytynyt",
+    "createAction": "Luo oire ”{{name}}”",
+    "createError": "Oireen luominen epäonnistui. Yritä uudelleen.",
     "loadError": "Oirevaihtoehtoja ei voitu ladata.",
     "labels": {
       "bloating": "Turvotus",

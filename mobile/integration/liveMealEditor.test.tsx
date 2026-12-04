@@ -37,7 +37,7 @@ it("uses authenticated transport for catalogue, preview, save and revision-aware
   expect(model.results[0].sourceRecordId).toBe(wireFood.source_record_id);
   act(() => model.changeMetadata("name", "Actual lunch")); act(() => model.openFood(model.results[0]));
   act(() => model.changeUnit("g")); act(() => model.setAmount("200")); act(() => model.addPortion());
-  act(() => model.toggleSymptom("bloating")); await settleMeals();
+  act(() => model.setSymptoms(["bloating"])); await settleMeals();
   expect(model.totals.carbs).toBe(wireMeal.nutrition.macro_split.items[0].grams);
   await act(async () => { await model.save(); }); await settleMeals();
   const createRequest = requests.find(row => row.path.endsWith("/meals") && row.init.method === "POST")!;

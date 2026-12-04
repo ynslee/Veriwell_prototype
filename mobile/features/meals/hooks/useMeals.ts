@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createAppMealBackendLease, type MealBackendOptions } from "../services/mealService";
 import type { FoodSearch, MealDataService, MealRange } from "../services/mealService.types";
-import type { MealChanges, MealDraft, NutritionDisplayChoices, NutritionDisplayPreferences } from "../types";
+import type { MealChanges, MealDraft, NutritionDisplayChoices, NutritionDisplayPreferences, Symptom } from "../types";
 import { foodLocale, localizeFood } from "../services/foodLanguage";
 
 export interface MealBackend { accountId: string; service: MealDataService }
@@ -58,6 +58,19 @@ export function useMealPreview(backend: MealBackend | undefined, draft: MealDraf
 export function useMealSymptoms(backend: MealBackend | undefined) {
   return useQuery({ queryKey: [...root(backend), "symptoms"], enabled: !!backend,
     queryFn: ({ signal }) => required(backend).service.listSymptoms(false, { signal }), retry: false });
+}
+export function useCreateMealSymptom(backend: MealBackend | undefined) {
+  const client = useQueryClient();
+  const queryKey = [...root(backend), "symptoms"];
+  return useMutation({
+    mutationFn: (name: string) => required(backend).service.createSymptom(name),
+    onSuccess: async symptom => {
+      await client.cancelQueries({ queryKey, exact: true });
+      client.setQueryData<Symptom[]>(queryKey, current =>
+        [...(current ?? []).filter(option => option.code !== symptom.code), symptom]);
+      void client.invalidateQueries({ queryKey, exact: true });
+    },
+  });
 }
 export function useNutritionDisplayPreferences(backend: MealBackend | undefined) {
   return useQuery({ queryKey: [...root(backend), "preferences"], enabled: !!backend,

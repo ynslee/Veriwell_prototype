@@ -619,6 +619,8 @@ export type SymptomListDto = {
   items: (SymptomDto)[];
 };
 
+export type SymptomWriteDto = { name: string };
+
 /** Ordered visible component codes. Empty array allowed. Does not hide missing-data warnings or change stored calculations. */
 export type DisplayPreferencesWriteDto = {
   component_codes: (string)[];
@@ -700,6 +702,8 @@ export interface MealApiOperations {
   cancelMealAnalysis: { request: { path: { "analysis_id": UUIDDto; } }; response: AnalysisDto };
   /** GET /symptoms */
   listSymptoms: { request: { query: { "include_retired"?: boolean; } }; response: SymptomListDto };
+  /** POST /symptoms */
+  createSymptom: { request: { body: SymptomWriteDto }; response: SymptomDto };
   /** GET /me/nutrition-display-preferences */
   getNutritionDisplayPreferences: { request: Record<string, never>; response: DisplayPreferencesDto };
   /** PUT /me/nutrition-display-preferences */

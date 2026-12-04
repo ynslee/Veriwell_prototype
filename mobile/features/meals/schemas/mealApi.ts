@@ -509,6 +509,10 @@ export const SymptomListSchema = z.object({
   items: z.array(SymptomSchema),
 }).passthrough();
 
+export const SymptomWriteSchema = z.object({
+  name: z.string().min(1).max(80),
+}).strict();
+
 export const DisplayPreferencesSchema = z.object({
   component_codes: z.array(z.string()).max(200).refine(values => new Set(values.map(value => JSON.stringify(value))).size === values.length),
   show_macro_split: z.boolean(),

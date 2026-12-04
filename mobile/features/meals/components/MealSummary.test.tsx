@@ -1,6 +1,7 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { useEffect } from "react";
 import { Text as NativeText } from "react-native";
+import { PrimaryButton } from "../../../components/PrimaryButton";
 import { createDemoMeals } from "../../../fixtures/meals";
 import { useMealFlow, type MealFlow } from "../hooks/useMealFlow";
 import { MealEditor } from "./MealEditor";
@@ -19,25 +20,43 @@ async function mount(editor = false) { await act(async () => { renderer = create
 beforeEach(() => resetMockMeals());
 afterEach(() => act(() => renderer?.unmount()));
 
-it("distinguishes unanswered symptoms from an explicit no-symptoms answer", async () => {
+it("shows the same empty symptom status for unanswered and explicit none", async () => {
   await mount(); act(() => model.review());
-  expect(text()).toContain("Not recorded"); expect(text()).not.toContain("Optional · Select any that apply");
-  act(() => model.setNoSymptoms()); expect(text()).toContain("No symptoms");
+  expect(text()).toContain("No symptoms registered");
+  act(() => model.updateDraft({ symptomsAnswer: "none" }));
+  expect(text()).toContain("No symptoms registered");
 });
-it("uses the service vocabulary in the editor and only selected symptoms in the summary", async () => {
-  await mount(true); act(() => model.setAdvanced(true));
+it("lets meal editors add and remove symptoms and shows only selected symptoms in the summary", async () => {
+  await mount(true);
+  const meal = { ...createDemoMeals()[0], symptoms: [], symptomsAnswer: "unanswered" as const };
+  act(() => { model.editSaved(meal); model.setAdvanced(true); });
+  const press = (label: string) => {
+    const control = renderer.root.findAllByType(PrimaryButton).find(node => node.props.label === label)
+      ?? renderer.root.find(node => node.props.accessibilityLabel === label && typeof node.props.onPress === "function" && typeof node.type !== "string");
+    act(() => control.props.onPress());
+  };
+  expect(text()).toContain("No symptoms registered");
+  press("Add symptoms");
   expect(text()).toContain("Bloating"); expect(text()).toContain("Fatigue");
-  const choose = renderer.root.find(node => node.props.accessibilityLabel === "Bloating" && typeof node.props.onPress === "function" && typeof node.type !== "string");
-  act(() => choose.props.onPress());
+  press("Fatigue");
+  press("Done");
+  press("Edit symptoms");
+  press("Fatigue");
+  press("Done");
+  expect(text()).toContain("No symptoms registered");
+  expect(model.session.draft.symptomsAnswer).toBe("none");
+  press("Add symptoms");
+  press("Bloating");
+  press("Done");
   act(() => { model.review(); renderer.update(<Harness />); });
-  expect(text()).toContain("Bloating"); expect(text()).not.toContain("Fatigue"); expect(text()).not.toContain("No symptoms");
+  expect(text()).toContain("Bloating"); expect(text()).not.toContain("Fatigue"); expect(text()).not.toContain("No symptoms registered");
   expect(renderer.root.findAll(node => node.props.accessibilityRole === "checkbox")).toHaveLength(0);
 });
 it("shows frozen saved symptoms and nutrition rather than the current draft", async () => {
   await mount(); const meal = createDemoMeals()[0];
   meal.symptoms = [{ symptomCode: "fatigue", labelSnapshot: { en: "Fatigue at the time" }, vocabularyVersion: "old" }];
   meal.nutrition.macroSplit.items[0].grams = "999.5";
-  act(() => model.toggleSymptom("bloating")); act(() => model.viewSaved(meal));
+  act(() => model.setSymptoms(["bloating"])); act(() => model.viewSaved(meal));
   expect(text()).toContain("Fatigue at the time"); expect(text()).not.toContain("Bloating");
   expect(model.totals.carbs).toBe("999.5");
 });

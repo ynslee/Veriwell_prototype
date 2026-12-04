@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from copy import deepcopy
 from datetime import timedelta
 from typing import Any
@@ -42,6 +43,7 @@ from meals.providers.registry import adapter_for
 from meals.schema import MealAutoSchema
 from meals.services import (
     append_revision,
+    available_symptoms,
     check_revision,
     create_meal,
     delete_meal,
@@ -575,22 +577,35 @@ class SymptomsView(MealAPIView):
         include = request.query_params.get("include_retired", "false")
         if include not in {"true", "false"}:
             raise MealError("VALIDATION_ERROR", "include_retired must be true or false.")
-        rows = Symptom.objects.order_by("code")
+        rows = available_symptoms(self.profile).order_by("code")
         if include == "false":
             rows = rows.filter(retired_at__isnull=True)
-        return self.answer(
-            {
-                "items": [
-                    {
-                        "code": r.code,
-                        "localized_labels": r.localized_labels,
-                        "vocabulary_version": r.vocabulary_version,
-                        "retired_at": iso(r.retired_at) if r.retired_at else None,
-                    }
-                    for r in rows
-                ]
-            }
+        return self.answer({"items": [self.symptom_data(row) for row in rows]})
+
+    def post(self, request: Request) -> Response:
+        body = validate("SymptomWrite", request.data)
+        name = " ".join(unicodedata.normalize("NFKC", body["name"]).split())
+        if not 1 <= len(name) <= 80 or any(unicodedata.category(char) == "Cc" for char in name):
+            raise MealError("VALIDATION_ERROR", "Enter a symptom name of 1–80 characters.")
+        symptom, created = Symptom.objects.get_or_create(
+            user=self.profile,
+            normalized_name=name.casefold(),
+            defaults={
+                "code": f"custom-{uuid4()}",
+                "localized_labels": {"en": name},
+                "vocabulary_version": "user-1",
+            },
         )
+        return self.answer(self.symptom_data(symptom), 201 if created else 200)
+
+    @staticmethod
+    def symptom_data(symptom: Symptom) -> dict[str, Any]:
+        return {
+            "code": symptom.code,
+            "localized_labels": symptom.localized_labels,
+            "vocabulary_version": symptom.vocabulary_version,
+            "retired_at": iso(symptom.retired_at) if symptom.retired_at else None,
+        }
 
 
 class DisplayPreferencesView(MealAPIView):

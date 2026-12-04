@@ -45,3 +45,6 @@ export function customChanges(v: Partial<Domain.CustomFoodInput>): Dto.CustomFoo
   };
 }
 export const customWrite = (v: Domain.CustomFoodInput): Dto.CustomFoodWriteDto => ({ name: v.name, basis_unit: v.basisUnit, nutrients: v.nutrients.map(r => ({ component_code: r.componentCode, value_per_100: r.valuePer100, status: r.status, original_label: r.originalLabel, missing_reason: r.missingReason })), portions: v.portions.map(r => ({ ...r })), density_g_per_ml: v.densityGPerMl, preparation: v.preparation });
+export const symptom = (v: Dto.SymptomDto): Domain.Symptom => ({
+  code: v.code, localizedLabels: v.localized_labels, vocabularyVersion: v.vocabulary_version, retiredAt: v.retired_at
+});

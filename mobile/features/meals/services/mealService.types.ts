@@ -34,6 +34,7 @@ export interface MealService {
   getAnalysis(id: string, options?: RequestOptions): Promise<MealAnalysis>;
   cancelAnalysis(id: string, options?: RequestOptions): Promise<MealAnalysis>;
   listSymptoms(includeRetired?: boolean, options?: RequestOptions): Promise<Symptom[]>;
+  createSymptom(name: string, options?: RequestOptions): Promise<Symptom>;
   getDisplayPreferences(options?: RequestOptions): Promise<NutritionDisplayPreferences>;
   updateDisplayPreferences(input: NutritionDisplayChoices, revision: number, options?: RequestOptions): Promise<NutritionDisplayPreferences>;
 }

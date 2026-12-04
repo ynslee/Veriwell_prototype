@@ -7,6 +7,7 @@ from typing import Any
 from uuid import uuid4
 
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -51,6 +52,10 @@ DEFAULT_CHOICES = {
     "show_ingredient_breakdown": True,
     "energy_unit": "kcal",
 }
+
+
+def available_symptoms(profile: AccountProfile):
+    return Symptom.objects.filter(Q(user=profile) | Q(user__isnull=True))
 
 
 def preferences(profile: AccountProfile) -> dict[str, Any]:
@@ -167,7 +172,9 @@ def prepare(
         if code in old_symptoms:
             observations.append(deepcopy(old_symptoms[code]))
             continue
-        symptom = get_object_or_404(Symptom, code=code, retired_at__isnull=True)
+        symptom = get_object_or_404(
+            available_symptoms(profile), code=code, retired_at__isnull=True
+        )
         observations.append(
             {
                 "symptom_code": code,
@@ -380,7 +387,7 @@ def append_revision(
         MealSymptom.objects.create(
             user=meal.user,
             revision=rev,
-            symptom=Symptom.objects.get(code=observation["symptom_code"]),
+            symptom=available_symptoms(meal.user).get(code=observation["symptom_code"]),
             label_snapshot=observation["label_snapshot"],
             vocabulary_version=observation["vocabulary_version"],
         )

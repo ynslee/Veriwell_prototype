@@ -63,7 +63,6 @@ export function photoMealIngredients(foods: Food[]): Ingredient[] {
   return foods.map(food => upsertMealIngredient([], food, defaultDefinition(food) ? { kind: "defined", definitionId: defaultDefinition(food)!.id, quantity: "1" } : { kind: "measured", quantity: "100", unit: food.basisUnit }, cookingMethod(food), undefined, "photo-demo")[0]);
 }
 export function mergeReviewedPhotoIngredients(ingredients: Ingredient[], suggestions: Ingredient[]) { return [...ingredients.filter(item => item.source !== "photo-demo"), ...suggestions]; }
-export function toggleMealSymptom(symptoms: string[], id: string) { return symptoms.includes(id) ? symptoms.filter(value => value !== id) : [...symptoms, id]; }
 export function draftFromSavedMeal(meal: Meal): EditorDraft {
   return { id: meal.id, name: meal.name, measuredAt: meal.loggedAt, timezone: meal.timezone, mealType: meal.mealType, notes: meal.notes ?? "", symptoms: meal.symptoms.map(row => row.symptomCode), symptomsAnswer: meal.symptomsAnswer,
     imageIds: [...meal.imageIds], ingredients: meal.ingredients.map(row => ({ id: row.entryId, original: copy(row), name: row.name, grams: row.portion.grams === null ? null : Number(row.portion.grams), portion: copy(row.portion.input), method: row.cookingMethod, source: "manual" })) };

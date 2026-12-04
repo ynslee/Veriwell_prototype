@@ -14,6 +14,7 @@ import type { CustomFoodInput, IngredientInput, IngredientSnapshot, Meal, MealDr
 /** Same domain contract as createMealService. All records are account-scoped and session-only. */
 export function createMockMealService(accountId: string): MealDataService {
   const store = () => mockMealStore(accountId);
+  const symptoms = () => [...mockMealSymptoms, ...store().customSymptoms];
   const fail = (status: number, code: string): never => { throw new MealApiError("http", code, status, code); };
   const check = (options?: RequestOptions) => { if (options?.signal?.aborted) throw new Error("ABORTED"); };
   function page<T>(rows: T[], options: PageRequest = {}) {
@@ -41,7 +42,7 @@ export function createMockMealService(accountId: string): MealDataService {
   function observations(input: MealDraft["symptoms"], previous?: Meal) {
     return input.map(row => {
       const historical = previous?.symptoms.find(item => item.symptomCode === row.symptomCode);
-      const symptom = mockMealSymptoms.find(item => item.code === row.symptomCode);
+      const symptom = symptoms().find(item => item.code === row.symptomCode);
       if (!symptom && !historical) fail(422, "UNKNOWN_SYMPTOM");
       return historical ?? { symptomCode: row.symptomCode, labelSnapshot: symptom!.localizedLabels, vocabularyVersion: symptom!.vocabularyVersion };
     });
@@ -177,7 +178,21 @@ export function createMockMealService(accountId: string): MealDataService {
     async deleteMeal(id, revision, options) { check(options); const old = meal(id); version(old.revision, revision); record({ ...copy(old), deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), revision: old.revision + 1 }, "deleted"); },
     async listRevisions(id, filters, options) { check(options); meal(id); return page([...(store().revisions.get(id) ?? [])].reverse(), filters); },
     async getRevision(id, revision, options) { check(options); meal(id); return copy(store().revisions.get(id)?.find(row => row.meal.revision === revision) ?? fail(404, "NOT_FOUND")); },
-    async listSymptoms(_includeRetired, options) { check(options); return copy(mockMealSymptoms); },
+    async listSymptoms(includeRetired, options) {
+      check(options);
+      return copy(symptoms().filter(symptom => includeRetired || symptom.retiredAt === null));
+    },
+    async createSymptom(rawName, options) {
+      check(options);
+      const name = rawName.normalize("NFKC").trim().replace(/\s+/g, " ");
+      if (!name || name.length > 80 || /\p{Cc}/u.test(name)) fail(422, "VALIDATION_ERROR");
+      const custom = store().customSymptoms;
+      const previous = custom.find(symptom => symptom.localizedLabels.en.toLowerCase() === name.toLowerCase());
+      if (previous) return copy(previous);
+      const symptom = { code: `custom-${uuid.v4()}`, localizedLabels: { en: name }, vocabularyVersion: "user-1", retiredAt: null };
+      custom.push(symptom);
+      return copy(symptom);
+    },
     async getDisplayPreferences(options) { check(options); return copy(store().preferences); },
     async updateDisplayPreferences(input, revision, options) { check(options); DisplayPreferencesWriteSchema.parse(map.preferenceWrite(input)); version(store().preferences.revision, revision); store().preferences = { ...copy(input), revision: revision + 1, updatedAt: new Date().toISOString() }; return copy(store().preferences); }
   };

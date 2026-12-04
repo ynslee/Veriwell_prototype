@@ -288,6 +288,13 @@
     "none": "Inga symtom",
     "hint": "Valfritt · Välj alla som stämmer",
     "unanswered": "Inte registrerat",
+    "empty": "Inga symtom registrerade",
+    "addAction": "Lägg till symtom",
+    "editAction": "Redigera symtom",
+    "searchLabel": "Sök symtom",
+    "noMatches": "Inga matchande symtom",
+    "createAction": "Skapa symtomet ”{{name}}”",
+    "createError": "Det gick inte att skapa symtomet. Försök igen.",
     "loadError": "Det gick inte att läsa in symtomvalen.",
     "labels": {
       "bloating": "Uppblåsthet",

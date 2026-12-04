@@ -112,6 +112,8 @@ export function createMealApi(options: MealApiOptions) {
     listRevisions: async (mealId: string, page: ApiPage = {}, config?: ApiRequestOptions): Promise<Dto.MealRevisionPageDto> => request("GET", `/meals/${id(mealId)}/revisions${query({ ...page })}`, schemas.MealRevisionPageSchema, undefined, {}, config),
     getRevision: async (mealId: string, version: number, config?: ApiRequestOptions): Promise<Dto.MealRevisionDto> => request("GET", `/meals/${id(mealId)}/revisions/${version}`, schemas.MealRevisionSchema, undefined, {}, config),
     listSymptoms: async (includeRetired = false, config?: ApiRequestOptions): Promise<Dto.SymptomListDto> => request("GET", `/symptoms${query({ include_retired: includeRetired })}`, schemas.SymptomListSchema, undefined, {}, config),
+    createSymptom: async (input: Dto.SymptomWriteDto, config?: ApiRequestOptions): Promise<Dto.SymptomDto> =>
+      request("POST", "/symptoms", schemas.SymptomSchema, schemas.SymptomWriteSchema.parse(input), {}, config),
     getPreferences: async (config?: ApiRequestOptions): Promise<Dto.DisplayPreferencesDto> => request("GET", "/me/nutrition-display-preferences", schemas.DisplayPreferencesSchema, undefined, {}, config),
     updatePreferences: async (input: Dto.DisplayPreferencesWriteDto, version: number, config?: ApiRequestOptions): Promise<Dto.DisplayPreferencesDto> => request("PUT", "/me/nutrition-display-preferences", schemas.DisplayPreferencesSchema, schemas.DisplayPreferencesWriteSchema.parse(input), revision(version), config)
   };

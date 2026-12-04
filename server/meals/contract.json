@@ -1113,7 +1113,42 @@
             "$ref": "#/components/responses/default"
           }
         },
-        "description": "Bounded curated vocabulary (max 200). Simple meal-level selections; no symptom inference, severity or onset fields. Retired codes are read-only on existing selections."
+        "description": "Shared symptom vocabulary and the authenticated account's custom symptoms. Retired codes are read-only on existing selections."
+      },
+      "post": {
+        "operationId": "createSymptom",
+        "summary": "Create a private reusable symptom",
+        "tags": ["Meal logging"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SymptomWrite" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account already has this normalized name",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Symptom" }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Symptom" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/401" },
+          "422": { "$ref": "#/components/responses/422" },
+          "429": { "$ref": "#/components/responses/429" },
+          "default": { "$ref": "#/components/responses/default" }
+        }
       }
     },
     "/me/nutrition-display-preferences": {
@@ -4562,6 +4597,18 @@
           "retired_at"
         ],
         "additionalProperties": true
+      },
+      "SymptomWrite": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
       },
       "SymptomList": {
         "type": "object",

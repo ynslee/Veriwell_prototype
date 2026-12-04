@@ -53,6 +53,7 @@ def assert_migrations_in_empty_database():
                 "glucose_entry_tags",
                 "meals",
                 "meal_revisions",
+                "symptoms",
                 "images",
                 "image_analysis_jobs",
                 "image_deletion_jobs",
@@ -88,9 +89,10 @@ def assert_migrations_in_empty_database():
             cursor.execute(
                 "SELECT has_table_privilege('veriwell_app','glucose_entries','INSERT'), "
                 "has_table_privilege('veriwell_app','meal_revisions','UPDATE'), "
-                "has_column_privilege('veriwell_app','meal_revisions','sealed_at','UPDATE')"
+                "has_column_privilege('veriwell_app','meal_revisions','sealed_at','UPDATE'), "
+                "has_table_privilege('veriwell_app','symptoms','INSERT')"
             )
-            assert cursor.fetchone() == (True, False, True)
+            assert cursor.fetchone() == (True, False, True, True)
     finally:
         if alias in connections.databases:
             connections[alias].close()

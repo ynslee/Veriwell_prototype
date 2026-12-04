@@ -162,6 +162,7 @@ for name in [
     "MealRevision",
     "MealRevisionPage",
     "SymptomList",
+    "SymptomWrite",
     "DisplayPreferences",
     "DisplayPreferencesWrite",
     "Error",

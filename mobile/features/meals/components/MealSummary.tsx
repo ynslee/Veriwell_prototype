@@ -3,10 +3,11 @@ import { CaretDownIcon, CaretUpIcon, InfoIcon, TrashIcon } from "phosphor-react-
 import { Text } from "../../../components/ui/Text";
 import { colors, sizing } from "../../../constants/tokens";
 import { formatNumber } from "../../../src/i18n/format";
-import { IngredientRows, MealAction, MealCard, MealChip, MealDialog, MealField, MealUseButton } from "./MealUI";
+import { IngredientRows, MealAction, MealCard, MealDialog, MealField, MealUseButton } from "./MealUI";
 import type { MealFlow } from "../hooks/useMealFlow";
 import { useFoodName } from "../hooks/useFoodName";
 import { MealHistoryStatus } from "./MealHistoryStatus";
+import { MealSymptoms } from "./MealSymptoms";
 import { MealImages } from "../../images/components/MealImages";
 
 export function MealSummary({ model: m }: { model: MealFlow }) {
@@ -147,26 +148,13 @@ export function SavedMeals({ model: m }: { model: MealFlow }) {
 
 export function MealAdvanced({ model: m, summary = false }: { model: MealFlow; summary?: boolean }) {
   const { t } = m;
-  const selectedSymptoms = m.symptomOptions.filter(symptom => m.activeMeal.symptoms.includes(symptom.id));
   return <View className="gap-md">
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: m.advanced }} aria-expanded={m.advanced} onPress={() => m.setAdvanced(!m.advanced)} className="min-h-button flex-row items-center justify-between gap-md">
         <Text variant="label">{t("meals:form.advanced")}</Text>
         {m.advanced ? <CaretUpIcon size={sizing["icon-sm"]} color={colors.muted} /> : <CaretDownIcon size={sizing["icon-sm"]} color={colors.muted} />}
       </Pressable>
       {m.advanced ? <View className="gap-md">
-        <Text variant="section-title">{t("meals:symptoms.title")}</Text>
-        {summary ? (
-          selectedSymptoms.length ? <View className="flex-row flex-wrap gap-sm">
-            {selectedSymptoms.map(symptom => <View key={symptom.id} className="rounded-pill bg-primary px-md py-sm">
-              <Text variant="small" weight="semibold" tone="inverse">{symptom.label}</Text>
-            </View>)}
-          </View> : <Text variant="body" tone="muted">{t(m.activeMeal.symptomsAnswer === "unanswered" ? "meals:symptoms.unanswered" : "meals:symptoms.none")}</Text>
-        ) : <>
-          <Text variant="caption" tone="muted">{t("meals:symptoms.hint")}</Text>
-          {m.vocabularyError ? <Text variant="small" tone="danger">{t("meals:symptoms.loadError")}</Text> : null}
-          <MealChip label={t("meals:symptoms.none")} selected={m.activeMeal.symptomsAnswer === "none"} onPress={m.setNoSymptoms} />
-          <View className="flex-row flex-wrap gap-sm">{m.symptomOptions.filter(symptom => !symptom.retired || m.activeMeal.symptoms.includes(symptom.id)).map(symptom => <MealChip key={symptom.id} label={symptom.label} selected={m.activeMeal.symptoms.includes(symptom.id)} onPress={() => m.toggleSymptom(symptom.id)} />)}</View>
-        </>}
+        <MealSymptoms model={m} readOnly={summary} />
       </View> : null}
     </View>;
 }

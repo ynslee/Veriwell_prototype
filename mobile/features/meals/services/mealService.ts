@@ -26,7 +26,8 @@ export function createMealService(api: MealApi): MealDataService {
     deleteMeal: api.deleteMeal,
     async listRevisions(id, page, options) { const p = await api.listRevisions(id, page, options); return { items: p.items.map(map.revision), nextCursor: p.next_cursor }; },
     async getRevision(id, version, options) { return map.revision(await api.getRevision(id, version, options)); },
-    async listSymptoms(includeRetired, options) { return (await api.listSymptoms(includeRetired, options)).items.map(r => ({ code: r.code, localizedLabels: r.localized_labels, vocabularyVersion: r.vocabulary_version, retiredAt: r.retired_at })); },
+    async listSymptoms(includeRetired, options) { return (await api.listSymptoms(includeRetired, options)).items.map(map.symptom); },
+    async createSymptom(name, options) { return map.symptom(await api.createSymptom({ name }, options)); },
     async getDisplayPreferences(options) { return map.preferences(await api.getPreferences(options)); },
     async updateDisplayPreferences(input, version, options) { return map.preferences(await api.updatePreferences(map.preferenceWrite(input), version, options)); }
   };

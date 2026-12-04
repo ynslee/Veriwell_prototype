@@ -216,6 +216,39 @@ def test_ownership_filtering_bound_cursors_and_private_food_selection():
     )
 
 
+def test_custom_symptoms_are_reusable_only_by_the_account_that_created_them():
+    client, _ = account()
+    other, _ = account("other")
+    url = "/api/v1/symptoms"
+    assert client.post(url, {"name": "   "}, format="json").status_code == 422
+    response = client.post(url, {"name": "  Dry   mouth  "}, format="json")
+    assert response.status_code == 201, response.data
+    symptom = response.data
+    assert schema("Symptom").is_valid(symptom)
+    assert symptom["localized_labels"] == {"en": "Dry mouth"}
+    code = symptom["code"]
+    repeated = client.post(url, {"name": "dry mouth"}, format="json")
+    assert repeated.status_code == 200 and repeated.data == symptom
+    assert code in {item["code"] for item in client.get(url).data["items"]}
+    assert code not in {item["code"] for item in other.get(url).data["items"]}
+    other_symptom = other.post(url, {"name": "Dry mouth"}, format="json")
+    assert other_symptom.status_code == 201 and other_symptom.data["code"] != code
+
+    for _ in range(2):
+        body = meal_request(custom(client))
+        body.update(symptoms_answer="reported", symptoms=[{"symptom_code": code}])
+        assert save(client, body).data["symptoms"] == [
+            {
+                "symptom_code": code,
+                "label_snapshot": {"en": "Dry mouth"},
+                "vocabulary_version": "user-1",
+            }
+        ]
+    body = meal_request(custom(other))
+    body.update(symptoms_answer="reported", symptoms=[{"symptom_code": code}])
+    assert other.post("/api/v1/meal-previews", body, format="json").status_code == 404
+
+
 def test_simple_symptoms_preferences_and_invalid_units_or_deferred_images():
     client, _ = account()
     request = meal_request(custom(client))

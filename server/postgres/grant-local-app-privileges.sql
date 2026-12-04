@@ -49,9 +49,9 @@ GRANT USAGE ON SEQUENCE i18n_release_keys_id_seq TO veriwell_app;
 DO $$
 BEGIN
   IF to_regclass('meals') IS NOT NULL THEN
-    GRANT SELECT ON TABLE food_providers, nutrient_components, symptoms TO veriwell_app;
+    GRANT SELECT ON TABLE food_providers, nutrient_components TO veriwell_app;
     GRANT SELECT, INSERT, UPDATE ON TABLE foods, custom_foods, meals TO veriwell_app;
-    GRANT SELECT, INSERT ON TABLE food_datasets, food_source_records, food_nutrients,
+    GRANT SELECT, INSERT ON TABLE symptoms, food_datasets, food_source_records, food_nutrients,
       portion_definitions, food_barcodes, meal_revisions, meal_ingredients,
       ingredient_nutrient_snapshots, meal_nutrient_snapshots, meal_derivations,
       meal_symptoms, meal_audit_events TO veriwell_app;

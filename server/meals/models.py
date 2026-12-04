@@ -396,6 +396,11 @@ class MealDerivation(OwnedRow):
 
 
 class Symptom(UUIDRow):
+    user = models.ForeignKey(
+        "accounts.AccountProfile", to_field="public_id", db_column="user_id",
+        null=True, on_delete=models.CASCADE,
+    )
+    normalized_name = models.CharField(max_length=240, null=True)
     code = models.CharField(max_length=64, unique=True)
     localized_labels = models.JSONField()
     vocabulary_version = models.CharField(max_length=64)
@@ -403,11 +408,21 @@ class Symptom(UUIDRow):
 
     class Meta:
         db_table = "symptoms"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "normalized_name"], name="symptoms_user_name_uniq"
+            ),
+            models.CheckConstraint(
+                condition=Q(user__isnull=True, normalized_name__isnull=True)
+                | Q(user__isnull=False, normalized_name__isnull=False),
+                name="symptoms_owner_name_pair",
+            ),
+        ]
 
 
 class MealSymptom(OwnedRow):
     revision = models.ForeignKey(MealRevision, on_delete=models.CASCADE)
-    symptom = models.ForeignKey(Symptom, on_delete=models.PROTECT)
+    symptom = models.ForeignKey(Symptom, on_delete=models.RESTRICT)
     label_snapshot = models.JSONField()
     vocabulary_version = models.CharField(max_length=64)
 

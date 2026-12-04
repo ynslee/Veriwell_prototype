@@ -54,7 +54,7 @@ it("opens mock mode without login or HTTP and shares canonical records after rem
   await mount();
   expect(model.results).toHaveLength(4); expect(model.session.saved).toHaveLength(2);
   expect(model.session.saved[0].ingredients[0].sourceRecordId).toBeTruthy();
-  addRice(); act(() => model.updateDraft({ mealType: "lunch", notes: "A note" })); act(() => model.toggleSymptom("bloating"));
+  addRice(); act(() => model.updateDraft({ mealType: "lunch", notes: "A note" })); act(() => model.setSymptoms(["bloating"]));
   await act(async () => { await model.save(); }); await settleMeals();
   expect(model.step).toBe("saved");
   expect(model.viewed).toMatchObject({ name: "Lunch", notes: "A note", symptomsAnswer: "reported", symptoms: [{ symptomCode: "bloating" }], revision: 1 });
