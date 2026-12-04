@@ -77,6 +77,12 @@ it("distinguishes loading, failed and empty food searches and recovers without l
     await user.clear(screen.getByLabelText("Search foods or ingredients"));
     expect(screen.queryByRole("button", customAction)).toBeNull();
     await user.type(screen.getByLabelText("Search foods or ingredients"), "Food");
+    expect(await screen.findByRole("button", { name: "Add Test food" })).toBeOnTheScreen();
+    expect(screen.getByText("Can’t find an ingredient?")).toBeOnTheScreen();
+    expect(screen.getByRole("button", customAction)).toBeOnTheScreen();
+    expect(screen.queryByText("No foods match. Try another search or add a custom ingredient.")).toBeNull();
+    await user.clear(screen.getByLabelText("Search foods or ingredients"));
+    await user.type(screen.getByLabelText("Search foods or ingredients"), "TEST FOOD");
     const match = await screen.findByRole("button", { name: "Add Test food" });
     expect(screen.queryByText("Can’t find an ingredient?")).toBeNull();
     expect(screen.queryByRole("button", customAction)).toBeNull();
@@ -84,7 +90,7 @@ it("distinguishes loading, failed and empty food searches and recovers without l
     await user.press(screen.getByRole("button", { name: "Back to ingredients" }));
     await user.press(screen.getByRole("button", { name: "Back" }));
     expect(await screen.findByLabelText("Meal name")).toHaveDisplayValue("Test lunch");
-    expect(searches).toBe(3);
+    expect(searches).toBe(4);
   } finally { gate.release(); }
 });
 

@@ -54,11 +54,17 @@
       }
     },
     "date": {
+      "format": "Ange datumet som DD-MM-ÅÅÅÅ (dag-månad-år).",
+      "futureYear": "Året får inte vara senare än innevarande år.",
+      "invalidDate": "Ange ett verkligt kalenderdatum med giltig månad och dag.",
       "tooOld": "Kontakta vårt supportteam om du vill logga en måltid från mer än fem år tillbaka.",
       "label": "Datum",
       "invalid": "Ange ett giltigt datum (DD-MM-ÅÅÅÅ) och en tid som inte ligger i framtiden."
     },
     "time": {
+      "invalidTime": "Ange ett giltigt klockslag med timmar och minuter.",
+      "invalidLocalTime": "Ange ett giltigt lokalt klockslag för det här datumet.",
+      "future": "Tidpunkten för måltiden kan inte ligga i framtiden.",
       "label": "Tid"
     },
     "hints": {

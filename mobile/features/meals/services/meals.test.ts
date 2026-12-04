@@ -78,9 +78,12 @@ it("reads nutrient values from the canonical summary without calculating substit
 it("validates metadata without changing timestamps on a name edit", () => {
   const metadata = { name: "  Lunch  ", date: "05-11-2020", time: "12:30" };
   expect(mealMetadataPatch(metadata, "name")).toEqual({ name: "Lunch" });
-  expect(validateMealTimestamp("31-02-2026", "12:30").error).toBe("invalid");
-  expect(validateMealTimestamp("06-11-2099", "12:30").error).toBe("invalid");
-  expect(validateMealTimestamp("05-11-2020", "99:99").error).toBe("invalid");
+  const now = new Date(2026, 6, 5, 15, 0);
+  expect(validateMealTimestamp("31-02-2026", "99:99", now).errors).toEqual({ date: "invalidDate", time: "invalidTime" });
+  expect(validateMealTimestamp("06-11-2099", "12:30", now).errors).toEqual({ date: "futureYear" });
+  expect(validateMealTimestamp("2026-07-05", "12:30", now).errors).toEqual({ date: "dateFormat" });
+  expect(validateMealTimestamp("06-07-2026", "12:30", now).errors).toEqual({ date: "futureMeasurement" });
+  expect(validateMealTimestamp("05-07-2026", "15:01", now).errors).toEqual({ time: "futureMeasurement" });
 });
 it("accepts meals from the cutoff and only preserves older timestamps on existing meals", () => {
   const now = new Date("2028-02-29T12:00:00Z");
@@ -89,7 +92,7 @@ it("accepts meals from the cutoff and only preserves older timestamps on existin
   const allowed = getMeasurementDateTimeInputs(cutoff);
   const older = getMeasurementDateTimeInputs(original);
   expect(validateMealTimestamp(allowed.date, allowed.time, now).timestamp).toBe(cutoff);
-  expect(validateMealTimestamp(older.date, older.time, now).error).toBe("tooOld");
+  expect(validateMealTimestamp(older.date, older.time, now).errors).toEqual({ date: "oldMeasurement" });
   expect(validateMealTimestamp(older.date, older.time, now, original).timestamp).toBe(original);
 });
 it("retains accepted decimal text instead of rounding it through a binary number", () => {

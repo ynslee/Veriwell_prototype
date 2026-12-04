@@ -7,6 +7,7 @@ import { MealApiError } from "../api/mealApi";
 import { CustomFoodWriteSchema, MealCreateSchema, MealPatchSchema, DisplayPreferencesWriteSchema } from "../schemas/mealApi";
 import * as map from "./mealMapping";
 import { foodPreparation } from "./foodPreparation";
+import { foodNameMatchesExactly } from "./foodLanguage";
 import type { MealDataService, PageRequest, RequestOptions } from "./mealService.types";
 import type { CustomFoodInput, IngredientInput, IngredientSnapshot, Meal, MealDraft, MealRevision } from "../types";
 
@@ -87,6 +88,8 @@ export function createMockMealService(accountId: string): MealDataService {
       const activeSources = new Set(store().foods.filter(row => row.deletedAt === null).map(row => row.id));
       const latest = new Map(store().foods.filter(row => activeSources.has(row.id) && row.deletedAt === null).map(row => [row.id, row]));
       const rows = [...latest.values()].filter(row => [row.name, ...Object.values(row.localizedNames)].some(name => name.toLowerCase().includes(term)) && (!filters.sources?.length || filters.sources.includes(row.source.providerSlug)) && (!filters.preparation || foodPreparation(row) === filters.preparation));
+      // Match the live API ordering so exact results reach the first page.
+      rows.sort((a, b) => Number(foodNameMatchesExactly(b, term)) - Number(foodNameMatchesExactly(a, term)));
       return { ...page(rows, filters), partial: false, providerFailures: [] };
     },
     async getFood(id, sourceId, options) { check(options); return copy(store().foods.find(row => row.id === id && (!sourceId || row.sourceRecordId === sourceId) && row.deletedAt === null) ?? fail(404, "NOT_FOUND")); },

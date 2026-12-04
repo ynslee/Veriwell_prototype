@@ -54,11 +54,17 @@
       }
     },
     "date": {
+      "format": "Enter the date as DD-MM-YYYY (day-month-year).",
+      "futureYear": "The year cannot be later than the current year.",
+      "invalidDate": "Enter a real calendar date with a valid month and day.",
       "tooOld": "To log a meal from more than five years ago, please contact our support team",
       "label": "Date",
       "invalid": "Enter a valid date (DD-MM-YYYY) and time, no later than now."
     },
     "time": {
+      "invalidTime": "Enter a valid time with hours and minutes.",
+      "invalidLocalTime": "Enter a valid local time for this date.",
+      "future": "Meal time cannot be in the future.",
       "label": "Time"
     },
     "hints": {

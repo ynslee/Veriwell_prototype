@@ -48,6 +48,15 @@ export function LogMeal({ model: m }: { model: MealFlow }) {
 
 export function MealDetails({ model: m, hint }: { model: MealFlow; hint?: string }) {
   const { t } = m;
+  const dateTimeMessages = {
+    dateFormat: () => t("meals:form.date.format"),
+    futureYear: () => t("meals:form.date.futureYear"),
+    invalidDate: () => t("meals:form.date.invalidDate"),
+    invalidTime: () => t("meals:form.time.invalidTime"),
+    invalidLocalTime: () => t("meals:form.time.invalidLocalTime"),
+    futureMeasurement: () => t("meals:form.time.future"),
+    oldMeasurement: () => t("meals:form.date.tooOld")
+  };
   return <MealCard>
       <MealField inputRef={m.mealNameRef} error={m.nameError ? t("meals:form.name.required") : undefined} label={t("meals:form.name.label")} value={m.metadata.name} maxLength={100} placeholder={t("meals:form.name.placeholder")} onChangeText={value => m.changeMetadata("name", value)} />
       <View className="gap-sm py-sm" accessibilityRole="radiogroup" accessibilityLabel={t("meals:form.type.label")}>
@@ -73,12 +82,18 @@ export function MealDetails({ model: m, hint }: { model: MealFlow; hint?: string
           label: t("meals:form.date.label"),
           value: m.metadata.date,
           minimum: m.minimumDate,
-          error: m.timestampError === "tooOld" ? t("meals:form.date.tooOld") : undefined,
-          onChange: value => m.changeMetadata("date", value)
+          error: m.dateError ? dateTimeMessages[m.dateError]() : undefined,
+          onChange: value => m.changeMetadata("date", value),
+          onBlur: () => m.blurDateTime("date")
         }}
-        time={{ label: t("meals:form.time.label"), value: m.metadata.time, onChange: value => m.changeMetadata("time", value) }}
+        time={{
+          label: t("meals:form.time.label"),
+          value: m.metadata.time,
+          error: m.timeError ? dateTimeMessages[m.timeError]() : undefined,
+          onChange: value => m.changeMetadata("time", value),
+          onBlur: () => m.blurDateTime("time")
+        }}
       />
-      {m.timestampError === "invalid" ? <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">{t("meals:form.date.invalid")}</Text> : null}
       <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">{!m.metadataValid ? t("meals:form.hints.incomplete") : hint ?? t("meals:form.hints.unsaved")}</Text>
     </MealCard>;
 }

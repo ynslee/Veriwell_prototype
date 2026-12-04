@@ -54,11 +54,17 @@
       }
     },
     "date": {
+      "format": "Anna päivämäärä muodossa PP-KK-VVVV (päivä-kuukausi-vuosi).",
+      "futureYear": "Vuosi ei voi olla kuluvaa vuotta myöhempi.",
+      "invalidDate": "Anna todellinen kalenteripäivämäärä, jossa kuukausi ja päivä ovat kelvollisia.",
       "tooOld": "Jos haluat kirjata yli viisi vuotta sitten syödyn aterian, ota yhteyttä tukitiimiimme.",
       "label": "Päivämäärä",
       "invalid": "Anna kelvollinen päivämäärä (PP-KK-VVVV) ja kellonaika, joka ei ole tulevaisuudessa."
     },
     "time": {
+      "invalidTime": "Anna kelvollinen kellonaika tunteina ja minuutteina.",
+      "invalidLocalTime": "Anna tälle päivämäärälle kelvollinen paikallinen kellonaika.",
+      "future": "Aterian ajankohta ei voi olla tulevaisuudessa.",
       "label": "Kellonaika"
     },
     "hints": {

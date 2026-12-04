@@ -94,3 +94,29 @@ export function getMeasurementDateTimeInputs(isoDate: string) {
     time: `${pad(date.getHours())}:${pad(date.getMinutes())}`
   };
 }
+
+export type LogDateTimeError = "dateFormat" | "futureYear" | "invalidDate" | "invalidTime"
+  | "invalidLocalTime" | "futureMeasurement" | "oldMeasurement";
+
+type LogDateTimeFields = { date: string; time: string };
+
+export function validateLogDateTime(dateInput: string, timeInput: string, now: Date, original?: LogDateTimeFields) {
+  const date = dateInput.trim();
+  const time = timeInput.trim();
+  const errors: Partial<Record<keyof LogDateTimeFields, LogDateTimeError>> = {};
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) errors.date = "dateFormat";
+  else if (Number(date.slice(6)) > now.getFullYear()) errors.date = "futureYear";
+  else if (!buildMeasuredAt(date, "12:00")) errors.date = "invalidDate";
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) errors.time = "invalidTime";
+  if (errors.date || errors.time) return { timestamp: null, errors };
+
+  const timestamp = buildMeasuredAt(date, time);
+  if (!timestamp) errors.time = "invalidLocalTime";
+  else if (Date.parse(timestamp) > now.getTime()) {
+    const today = getMeasurementDateTimeInputs(now.toISOString()).date;
+    errors[date === today ? "time" : "date"] = "futureMeasurement";
+  } else if (Date.parse(timestamp) < earliestLogDate(now).getTime() && (date !== original?.date || time !== original.time)) {
+    errors.date = "oldMeasurement";
+  }
+  return { timestamp: errors.date || errors.time ? null : timestamp, errors };
+}

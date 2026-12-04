@@ -1,11 +1,56 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text } from "../../../components/ui/Text";
-import { colors } from "../../../constants/tokens";
+import { colors, sizing } from "../../../constants/tokens";
 import { formatNumber } from "../../../src/i18n/format";
 import { IngredientRows, MealAction, MealCard, MealDialog, MealField } from "./MealUI";
 import type { MealFlow } from "../hooks/useMealFlow";
 import { MealAdvanced } from "./MealSummary";
+
+const visibleResultCount = 3;
+
+function IngredientSearchResults({ model: m }: { model: MealFlow }) {
+  const [visibleHeight, setVisibleHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const hasOverflow = m.results.length > visibleResultCount;
+  const scrollDistance = contentHeight - visibleHeight;
+  const thumbHeight = scrollDistance > 0
+    ? Math.min(visibleHeight, Math.max(sizing["icon-xs"], visibleHeight ** 2 / contentHeight)) : 0;
+  const thumbTop = scrollDistance > 0 && visibleHeight > 0
+    ? Math.min(1, Math.max(0, offset / scrollDistance)) * (visibleHeight - thumbHeight) : 0;
+  const { t } = m;
+
+  return <View className="relative overflow-hidden rounded-xl border border-border bg-surface px-lg">
+    <ScrollView
+      testID="ingredient-search-results"
+      nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+      scrollEnabled={hasOverflow} scrollEventThrottle={16}
+      style={{ maxHeight: hasOverflow && visibleHeight ? visibleHeight : undefined }}
+      onContentSizeChange={(_width, height) => setContentHeight(height)}
+      onScroll={event => setOffset(event.nativeEvent.contentOffset.y)}
+    >
+      {m.results.map((food, index) => <Pressable key={food.id}
+        accessibilityRole="button" accessibilityLabel={t("meals:ingredients.addLabel", { name: food.name })}
+        onPress={() => m.openFood(food)}
+        onLayout={index === visibleResultCount - 1 ? ({ nativeEvent: { layout } }) => setVisibleHeight(layout.y + layout.height) : undefined}
+        className={`min-h-touch flex-row items-center gap-sm py-sm ${index < m.results.length - 1 ? "border-b border-border" : ""}`}
+      >
+        <View className="min-w-0 flex-1 gap-xs">
+          <Text variant="body" weight="semibold">{food.name}</Text>
+          <Text variant="caption" tone="muted">{t("meals:search.choosePortion")}</Text>
+        </View>
+        <Text variant="small" tone="primary">{t("meals:actions.add")}</Text>
+      </Pressable>)}
+    </ScrollView>
+    {hasOverflow && thumbHeight > 0 ? <View
+      testID="ingredient-results-scrollbar" pointerEvents="none" accessible={false}
+      className="absolute inset-y-0 right-xs w-xs rounded-full bg-surface-muted"
+    >
+      <View className="w-full rounded-full bg-disabled" style={{ height: thumbHeight, marginTop: thumbTop }} />
+    </View> : null}
+  </View>;
+}
 
 export function ManualMeal({ model: m }: { model: MealFlow }) {
   const { t } = m;
@@ -15,19 +60,15 @@ export function ManualMeal({ model: m }: { model: MealFlow }) {
     {m.searchNeedsQuery ? <Text variant="small" tone="muted">{t("meals:search.minimum")}</Text> : null}
     {m.searchLoading ? <ActivityIndicator color={colors.primary} accessibilityLabel={t("meals:search.loading")} /> : null}
     {m.searchError ? <MealAction secondary label={t("meals:actions.retry")} onPress={m.retrySearch} /> : null}
-    {m.searchHasNoMatches ? <>
-      <Text variant="body" tone="muted">{t("meals:search.empty")}</Text>
+    {!m.results.length && m.searchHasNoExactMatch ? <Text variant="body" tone="muted">{t("meals:search.empty")}</Text> : null}
+    {m.results.length ? <IngredientSearchResults key={m.query} model={m} /> : null}
+    {m.partialFoods ? <Text variant="small" tone="muted">{t("meals:search.partial")}</Text> : null}
+    {m.moreFoods ? <MealAction secondary label={t("meals:actions.loadMore")} onPress={() => { void m.loadMoreFoods(); }} disabled={m.searchLoading} /> : null}
+    {m.searchHasNoExactMatch ? <>
       <Text variant="body" weight="semibold">{t("meals:search.missingIngredient")}</Text>
       <MealAction secondary label={t("meals:customFood.add")} onPress={m.openCustom} />
       <Text variant="caption" tone="muted">{t("meals:customFood.notice")}</Text>
     </> : null}
-    {m.results.length ? <View className="gap-sm rounded-xl border border-border bg-surface p-lg">{m.results.map((food, index) => <Pressable key={food.id} accessibilityRole="button" accessibilityLabel={t("meals:ingredients.addLabel", { name: food.name })}
-      onPress={() => m.openFood(food)} className={`min-h-touch flex-row items-center gap-sm py-sm ${index < m.results.length - 1 ? "border-b border-border" : ""}`}>
-      <View className="min-w-0 flex-1 gap-xs"><Text variant="body" weight="semibold">{food.name}</Text><Text variant="caption" tone="muted">{t("meals:search.choosePortion")}</Text></View>
-      <Text variant="small" tone="primary">{t("meals:actions.add")}</Text>
-    </Pressable>)}</View> : null}
-    {m.partialFoods ? <Text variant="small" tone="muted">{t("meals:search.partial")}</Text> : null}
-    {m.moreFoods ? <MealAction secondary label={t("meals:actions.loadMore")} onPress={() => { void m.loadMoreFoods(); }} disabled={m.searchLoading} /> : null}
     <MealCard>
       <Text variant="section-title">{t("meals:ingredients.count", { count: m.session.draft.ingredients.length })}</Text>
       {!m.session.draft.ingredients.length ? <Text variant="body" tone="muted">{t("meals:ingredients.empty")}</Text> : null}

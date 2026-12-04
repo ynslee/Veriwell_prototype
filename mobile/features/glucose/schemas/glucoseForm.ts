@@ -2,7 +2,7 @@ import { t } from "i18next";
 import { z } from "zod";
 
 import type { GlucoseContext, GlucoseFormDraft, GlucoseFormErrors } from "../types";
-import { buildMeasuredAt, earliestLogDate, getMeasurementDateTimeInputs } from "../../../utils/date";
+import { validateLogDateTime } from "../../../utils/date";
 import { convertGlucose, getGlucoseContextLabels, parseGlucoseValue } from "../services/glucose";
 
 /** Validate local form inputs together so Save can report every invalid field. */
@@ -37,32 +37,19 @@ export function createNewGlucoseFormSchema(now = new Date(), original?: Pick<Glu
     }
     if (!data.context) issue("context", t("glucose:errors.requiredContext"));
 
-    const date = data.dateInput.trim();
-    let validDate = false;
-    if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) {
-      issue("dateInput", t("glucose:errors.dateFormat"));
-    } else if (Number(date.slice(6)) > now.getFullYear()) {
-      issue("dateInput", t("glucose:errors.futureYear"));
-    } else if (!buildMeasuredAt(date, "12:00")) {
-      issue("dateInput", t("glucose:errors.invalidDate"));
-    } else {
-      validDate = true;
-    }
-
-    const validTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(data.timeInput.trim());
-    if (!validTime) issue("timeInput", t("glucose:errors.invalidTime"));
-    if (validDate && validTime) {
-      const measuredAt = buildMeasuredAt(date, data.timeInput);
-      if (!measuredAt) {
-        issue("timeInput", t("glucose:errors.invalidLocalTime"));
-      } else if (new Date(measuredAt).getTime() > now.getTime()) {
-        const today = getMeasurementDateTimeInputs(now.toISOString()).date;
-        issue(date === today ? "timeInput" : "dateInput", t("glucose:errors.futureMeasurement"));
-      } else if (new Date(measuredAt) < earliestLogDate(now)
-        && (date !== original?.dateInput || data.timeInput.trim() !== original.timeInput)) {
-        issue("dateInput", t("glucose:errors.oldMeasurement"));
-      }
-    }
+    const previous = original && { date: original.dateInput, time: original.timeInput };
+    const { errors } = validateLogDateTime(data.dateInput, data.timeInput, now, previous);
+    const messages = {
+      dateFormat: () => t("glucose:errors.dateFormat"),
+      futureYear: () => t("glucose:errors.futureYear"),
+      invalidDate: () => t("glucose:errors.invalidDate"),
+      invalidTime: () => t("glucose:errors.invalidTime"),
+      invalidLocalTime: () => t("glucose:errors.invalidLocalTime"),
+      futureMeasurement: () => t("glucose:errors.futureMeasurement"),
+      oldMeasurement: () => t("glucose:errors.oldMeasurement")
+    };
+    if (errors.date) issue("dateInput", messages[errors.date]());
+    if (errors.time) issue("timeInput", messages[errors.time]());
   });
 }
 

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Text as NativeText, TextInput } from "react-native";
+import { ScrollView, Text as NativeText, TextInput } from "react-native";
 import { demoFoods } from "../../../fixtures/meals";
 import { useMealFlow, type MealFlow } from "../hooks/useMealFlow";
 import { IngredientPortion, ManualMeal } from "./ManualMeal";
@@ -78,12 +78,18 @@ it("saves the date and time selected in Log Meal", async () => {
   const input = (label: string) => renderer.root.findAllByType(TextInput).find(node => node.props.accessibilityLabel === label)!;
   act(() => input("Meal name").props.onChangeText("Rice lunch"));
   act(() => input("Date").props.onChangeText("31-02-2000"));
-  expect(texts()).toContain("Enter a valid date (DD-MM-YYYY) and time, no later than now.");
+  expect(texts()).not.toContain("Enter a real calendar date with a valid month and day.");
+  act(() => input("Date").props.onBlur());
+  expect(texts()).toContain("Enter a real calendar date with a valid month and day.");
   act(() => input("Date").props.onChangeText("12-06-2000"));
   expect(texts()).toContain("To log a meal from more than five years ago, please contact our support team");
   press("Log manually");
   expect(model.step).toBe("log");
   act(() => input("Date").props.onChangeText("12-06-2025"));
+  act(() => input("Time").props.onChangeText("99:99"));
+  press("Log manually");
+  expect(model.step).toBe("log");
+  expect(texts()).toContain("Enter a valid time with hours and minutes.");
 
   press("Choose date");
   press("Previous month");
@@ -95,6 +101,7 @@ it("saves the date and time selected in Log Meal", async () => {
   press("Minute 35");
   press("Confirm time");
   expect(input("Time").props.value).toBe("09:35");
+  expect(texts()).not.toContain("Enter a valid time with hours and minutes.");
 
   press("Choose time");
   press("Hour 6");
@@ -119,6 +126,25 @@ it("offers prepared and raw foods, searches the catalog, and asks for a query on
   expect(model.results).toHaveLength(4);
   await act(async () => { search.props.onChangeText(""); }); await settleMeals();
   expect(model.results).toHaveLength(0); expect(model.searchNeedsQuery).toBe(true);
+});
+
+it("keeps all results scrollable in a viewport sized to the first three rows", async () => {
+  await act(async () => { renderer = create(<Harness />); }); await settleMeals();
+  const thirdResult = renderer.root.findAll(node => node.props.accessibilityLabel === "Add Basmati rice, cooked"
+    && typeof node.props.onLayout === "function")[0];
+  const list = () => renderer.root.findAllByType(ScrollView).find(node => node.props.testID === "ingredient-search-results")!;
+  act(() => {
+    thirdResult.props.onLayout({ nativeEvent: { layout: { y: 120, height: 65 } } });
+    list().props.onContentSizeChange(300, 240);
+  });
+  expect(list().props.style).toEqual({ maxHeight: 185 });
+  expect(list().props.scrollEnabled).toBe(true);
+  expect(renderer.root.findAllByProps({ testID: "ingredient-results-scrollbar" }).length).toBeGreaterThan(0);
+  expect(texts()).toContain("Brown rice, raw");
+
+  act(() => model.setQuery("chicken")); await settleMeals();
+  expect(list().props.scrollEnabled).toBe(false);
+  expect(renderer.root.findAllByProps({ testID: "ingredient-results-scrollbar" })).toHaveLength(0);
 });
 
 it("adds servings, changes preparation, edits a portion and reviews without mutating fixtures", async () => {

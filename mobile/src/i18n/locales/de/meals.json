@@ -54,11 +54,17 @@
       }
     },
     "date": {
+      "format": "Geben Sie das Datum im Format DD-MM-YYYY (Tag-Monat-Jahr) ein.",
+      "futureYear": "Das Jahr darf nicht nach dem aktuellen Jahr liegen.",
+      "invalidDate": "Geben Sie ein gültiges Kalenderdatum mit einem gültigen Monat und Tag ein.",
       "tooOld": "Wenn du eine Mahlzeit erfassen möchtest, die mehr als fünf Jahre zurückliegt, wende dich bitte an unser Supportteam.",
       "label": "Datum",
       "invalid": "Gib ein gültiges Datum (TT-MM-JJJJ) und eine Uhrzeit ein, die nicht in der Zukunft liegen."
     },
     "time": {
+      "invalidTime": "Geben Sie eine gültige Uhrzeit mit Stunden und Minuten ein.",
+      "invalidLocalTime": "Geben Sie eine gültige Ortszeit für dieses Datum ein.",
+      "future": "Der Zeitpunkt der Mahlzeit darf nicht in der Zukunft liegen.",
       "label": "Uhrzeit"
     },
     "hints": {

@@ -70,7 +70,7 @@ export function MealFlowScreen({ accountId, backend, initialMeal, onExit }: { ac
     </ScreenContainer>
     {m.step === "editor" ? <View className="border-t border-border bg-background"><SafeAreaView edges={["left", "right", "bottom"]}><View className="px-screen-x py-md md:px-xxl lg:px-3xl">
       <Container maxWidth="form"><MealAction label={m.session.editor?.mode === "edit" ? m.t("meals:actions.saveChanges") : m.t("meals:actions.review")}
-        onPress={m.session.editor?.mode === "edit" ? m.save : m.review} disabled={m.saving || !m.metadataValid || !m.session.draft.ingredients.length || (m.session.editor?.mode === "edit" && !m.canSave)} /></Container>
+        onPress={m.session.editor?.mode === "edit" ? m.save : m.reviewEditor} disabled={m.saving || !m.nameValid || !m.session.draft.ingredients.length || (m.session.editor?.mode === "edit" && !m.connected)} /></Container>
     </View></SafeAreaView></View> : null}
   </KeyboardAvoidingView>;
 }

@@ -14,7 +14,7 @@ import { useMealDebounce } from "./useMealDebounce";
 import { mealKeys, useFoodSearch, useMealBackend, useMealHistory, useMealPreview, useMealSymptoms, useNutritionDisplayPreferences, useSaveMeal, useUpdateMeal, useDeleteMeal, useUpdateNutritionPreferences, type MealBackend } from "./useMeals";
 import type { Ingredient, MealSession, MealStep, PortionUnit } from "../editorTypes";
 import type { CookingMethod, Food, Meal, PortionDefinition, PortionInput } from "../types";
-import { localizeFood } from "../services/foodLanguage";
+import { foodNameMatchesExactly, localizeFood } from "../services/foodLanguage";
 
 export function useMealFlow(accountId: string, onExit?: () => void, suppliedBackend?: MealBackend, initialMeal?: Meal) {
   const { t, i18n } = useTranslation(["meals", "common"]);
@@ -35,6 +35,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const [nameAttempted, setNameAttempted] = useState(false);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [metadata, setMetadata] = useState(() => ({ name: session.draft.name, ...getMeasurementDateTimeInputs(session.draft.measuredAt) }));
+  const [touchedDateTime, setTouchedDateTime] = useState({ date: false, time: false });
   const [savedQuery, setSavedQuery] = useState(""), [pendingDelete, setPendingDelete] = useState<Meal | null>(null);
   const [query, updateQuery] = useState(appConfig.useMocks ? "rice" : "");
   const [error, setError] = useState<"search" | "analysis" | "save" | "delete" | "custom" | "ingredient" | "conflict" | "preferences" | null>(null);
@@ -45,8 +46,9 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   const searchLoading = search.isFetching || (!searchCurrent && !searchNeedsQuery);
   const results = searchCurrent ? search.data?.pages.flatMap(page => page.items) ?? [] : [];
   const moreFoods = searchCurrent && search.hasNextPage;
-  const searchHasNoMatches = searchCurrent && search.isSuccess && !searchLoading
-    && !searchNeedsQuery && !moreFoods && results.length === 0;
+  // The API and mock sort exact matches first, so later pages cannot hide the first exact match.
+  const searchHasNoExactMatch = searchCurrent && search.isSuccess && !searchLoading
+    && !searchNeedsQuery && !results.some(food => foodNameMatchesExactly(food, searchQuery));
   const [selectedFood, setFood] = useState<Food | null>(null), [ingredientId, setIngredientId] = useState<string | null>(null);
   const food = useMemo(() => selectedFood ? localizeFood(selectedFood, i18n.language) : null, [selectedFood, i18n.language]);
   const [editingSuggestion, setEditingSuggestion] = useState(false), [amount, setAmountText] = useState("100");
@@ -99,11 +101,19 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   }
   useEffect(() => { const listener = BackHandler.addEventListener("hardwareBackPress", () => { if (giOpen) setGiOpen(false); else if (caloriesOpen) setCaloriesOpen(false); else if (customOpen) setCustomOpen(false); else back(); return true; }); return () => listener.remove(); });
   const originalTimestamp = session.editor?.mode === "edit" ? session.editor.original.loggedAt : undefined;
-  const { timestamp, error: timestampError } = validateMealTimestamp(metadata.date, metadata.time, new Date(), originalTimestamp);
+  const { timestamp, errors: dateTimeErrors } = validateMealTimestamp(metadata.date, metadata.time, new Date(), originalTimestamp);
   const nameValid = mealNameSchema.safeParse(metadata.name).success, metadataValid = nameValid && !!timestamp;
+  function blurDateTime(field: "date" | "time") {
+    setTouchedDateTime(current => ({ ...current, [field]: true }));
+  }
+  function validateDateTimeOnSubmit() {
+    setTouchedDateTime({ date: true, time: true });
+    return !!validateMealTimestamp(metadata.date, metadata.time, new Date(), originalTimestamp).timestamp;
+  }
   function beginLogging(next: "photo" | "search") {
+    const dateTimeValid = validateDateTimeOnSubmit();
     if (!nameValid) { setNameAttempted(true); scrollViewRef.current?.scrollTo({ y: 0, animated: true }); mealNameRef.current?.focus(); return; }
-    if (!timestamp) return;
+    if (!dateTimeValid) return;
     setNameAttempted(false); go(next);
   }
   function changeMetadata(field: "name" | "date" | "time", value: string) { const next = { ...metadata, [field]: value }; setMetadata(next); updateDraft(mealMetadataPatch(next, field, originalTimestamp)); }
@@ -263,8 +273,11 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
   function toggleSymptom(id: string) { const symptoms = toggleMealSymptom(sessionRef.current.draft.symptoms, id); updateDraft({ symptoms, symptomsAnswer: symptoms.length ? "reported" : "none" }); }
   async function save() {
     if (savingRef.current || !backend) return;
-    if (!nameValid || !validateMealTimestamp(metadata.date, metadata.time, new Date(), originalTimestamp).timestamp) {
-      go(sessionRef.current.editor ? "editor" : "log"); return;
+    const dateTimeValid = validateDateTimeOnSubmit();
+    if (!nameValid || !dateTimeValid) {
+      const detailsStep = sessionRef.current.editor ? "editor" : "log";
+      if (step !== detailsStep) go(detailsStep);
+      return;
     }
     savingRef.current = true; setSaving(true); Keyboard.dismiss();
     try {
@@ -306,8 +319,8 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     catch (cause) { if (mounted.current) setError(typeof cause === "object" && cause !== null && "status" in cause && cause.status === 412 ? "conflict" : "delete"); }
     finally { savingRef.current = false; if (mounted.current) setSaving(false); }
   }
-  function startNew() { setNameAttempted(false); const draft = newMeal(); commit({ ...cancelMealEditor(sessionRef.current), draft }); setMetadata({ name: draft.name, ...getMeasurementDateTimeInputs(draft.measuredAt) }); setViewed(null); setAdvanced(false); removePhoto(); setSuggestions([]); setTrail([]); setStep("log"); }
-  function openEditor(meal: Meal, mode: "edit" | "reuse") { setNameAttempted(false); const next = beginMealEditor(sessionRef.current, meal, mode); editorViewed.current = viewed; commit(next); setMetadata({ name: next.draft.name, ...getMeasurementDateTimeInputs(next.draft.measuredAt) }); setViewed(null); setAdvanced(false); removePhoto(); setSuggestions([]); go("editor"); }
+  function startNew() { setNameAttempted(false); setTouchedDateTime({ date: false, time: false }); const draft = newMeal(); commit({ ...cancelMealEditor(sessionRef.current), draft }); setMetadata({ name: draft.name, ...getMeasurementDateTimeInputs(draft.measuredAt) }); setViewed(null); setAdvanced(false); removePhoto(); setSuggestions([]); setTrail([]); setStep("log"); }
+  function openEditor(meal: Meal, mode: "edit" | "reuse") { setNameAttempted(false); setTouchedDateTime({ date: false, time: false }); const next = beginMealEditor(sessionRef.current, meal, mode); editorViewed.current = viewed; commit(next); setMetadata({ name: next.draft.name, ...getMeasurementDateTimeInputs(next.draft.measuredAt) }); setViewed(null); setAdvanced(false); removePhoto(); setSuggestions([]); go("editor"); }
   async function reloadEditor() {
     const id = sessionRef.current.editor?.original.id ?? pendingDelete?.id;
     if (!backend || !id || savingRef.current) return;
@@ -316,6 +329,7 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     catch { if (mounted.current) setError("save"); }
   }
   function finishIngredients() { if (sessionRef.current.editor) back(); else { setViewed(null); go("summary"); } }
+  function review() { setViewed(null); go("summary"); }
   const activeMeal = viewed && step === "summary" ? draftFromSavedMeal(viewed) : session.draft;
   const original = session.editor?.mode === "edit" ? session.editor.original : undefined;
   const frozenNutrition = viewed && step === "summary" ? viewed.nutrition : original && original.ingredients.length === activeMeal.ingredients.length && activeMeal.ingredients.every(unchangedSnapshot) ? original.nutrition : undefined;
@@ -346,10 +360,11 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     joint_pain: t("meals:symptoms.labels.joint_pain"), good_mood: t("meals:symptoms.labels.good_mood"), sluggish: t("meals:symptoms.labels.sluggish")
   };
   return {
-    t, step, go, back, goHome, showGi: preferences.data?.showGi ?? false, showMacroSplit: preferences.data?.showMacroSplit ?? true, scrollViewRef, mealNameRef, nameError: nameAttempted && !nameValid, beginLogging, session, metadata, metadataValid, nameValid, timestampError, minimumDate: earliestLogDate(), changeMetadata,
+    t, step, go, back, goHome, showGi: preferences.data?.showGi ?? false, showMacroSplit: preferences.data?.showMacroSplit ?? true, scrollViewRef, mealNameRef, nameError: nameAttempted && !nameValid, beginLogging, session, metadata, metadataValid, nameValid, minimumDate: earliestLogDate(), changeMetadata, blurDateTime,
+    dateError: touchedDateTime.date ? dateTimeErrors.date : undefined, timeError: touchedDateTime.time ? dateTimeErrors.time : undefined,
     savedQuery, setSavedQuery, filteredSavedMeals: filterSavedMeals(session.saved, savedQuery), pendingDelete, requestDelete, cancelDelete, confirmDelete,
     historyLoading: history.isPending && !!backend, historyError: history.isFetching ? null : history.error, historyHasData: history.data !== undefined, retryHistory: history.refetch, moreHistory: history.hasNextPage, loadMoreHistory: history.fetchNextPage,
-    query, setQuery: updateQuery, results, searchLoading, searchNeedsQuery, searchHasNoMatches, retrySearch: search.refetch, searchError: searchCurrent ? search.error : null, moreFoods, loadMoreFoods: search.fetchNextPage, partialFoods: search.data?.pages.some(page => page.partial), error,
+    query, setQuery: updateQuery, results, searchLoading, searchNeedsQuery, searchHasNoExactMatch, retrySearch: search.refetch, searchError: searchCurrent ? search.error : null, moreFoods, loadMoreFoods: search.fetchNextPage, partialFoods: search.data?.pages.some(page => page.partial), error,
     food, amount, setAmount, unit, changeUnit, definition, chooseDefinition, method, grams, portionValid: !!portion, openFood, openIngredient, addPortion, ingredientId, removeIngredient,
     preparationMethod, preparationQuery, setPreparationQuery, beginPreparation, cancelPreparation: () => setPreparationMethod(null), selectPreparedFood,
     preparedFoods: preparationCurrent ? preparedFoods.data?.pages.flatMap(page => page.items) ?? [] : [],
@@ -376,7 +391,8 @@ export function useMealFlow(accountId: string, onExit?: () => void, suppliedBack
     updateDraft, toggleSymptom, setNoSymptoms: () => updateDraft({ symptoms: [], symptomsAnswer: "none" }),
     symptomOptions: symptomOptions.map(row => ({ id: row.code, label: row.localizedLabels[language] ?? symptomLabels[row.code] ?? row.localizedLabels.en ?? row.code, retired: row.retiredAt !== null })), vocabularyError: vocabulary.error,
     save, savedWasEdit, isMockMode: appConfig.useMocks, connected: !!backend, canManageMeals: !!backend && !saving, canSave: !!backend && !saving && metadataValid && activeMeal.ingredients.length > 0, saving, startNew, reuse: (meal: Meal) => openEditor(meal, "reuse"), editSaved: (meal: Meal) => openEditor(meal, "edit"), viewed, activeMeal, finishIngredients,
-    viewSaved: (meal: Meal) => { setViewed(meal); go("summary"); }, review: () => { setViewed(null); go("summary"); }, reloadEditor,
+    viewSaved: (meal: Meal) => { setViewed(meal); go("summary"); }, review, reloadEditor,
+    reviewEditor: () => { if (validateDateTimeOnSubmit()) review(); },
     totals: nutritionDisplay(frozenNutrition ?? (previewCurrent ? preview.data?.nutrition : undefined)), previewLoading: !!previewInput && (!previewCurrent || preview.isPending) && !!backend, previewError: previewCurrent ? preview.error : null, retryPreview: preview.refetch,
     portionTotals: nutritionDisplay(portionCurrent ? portionPreview.data?.nutrition : undefined), portionLoading: !!portionInput && (!portionCurrent || portionPreview.isPending) && !!backend, portionError: portionCurrent ? portionPreview.error : null,
     formatDateTime: timePreferences.formatDateTime
